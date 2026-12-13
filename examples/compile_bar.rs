@@ -1,4 +1,4 @@
-//! Convert an editable score to an individual MirVM module. Bar numbers start at 1.
+//! Convert an editable score to a MirVM module or Rust source file. Bar numbers start at 1.
 use reflow::score::Score;
 fn main() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
@@ -16,8 +16,15 @@ fn main() -> Result<(), String> {
         return Err("Bar out of range".into());
     }
     score.page = bar - 1;
-    let bytes = reflow::vm::compile(&score, 0)?;
     let out = args.next().unwrap_or_else(|| format!("bar-{bar}.mirx"));
+    let bytes = match std::path::Path::new(&out)
+        .extension()
+        .and_then(|s| s.to_str())
+    {
+        Some("rs") => reflow::rust_bar(&score, 0).into_bytes(),
+        Some("mirx") => reflow::vm::compile(&score, 0)?,
+        _ => return Err("Use an output ending in .mirx or .rs".into()),
+    };
     std::fs::write(&out, bytes).map_err(|e| e.to_string())?;
     println!("Wrote {out}");
     Ok(())

@@ -1,3 +1,4 @@
+#![cfg(feature = "studio")]
 use reflow::{
     editor::{Action, Editor},
     harmony::{Change::*, Chord, Quality::*},

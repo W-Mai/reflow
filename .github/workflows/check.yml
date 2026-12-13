@@ -23,6 +23,9 @@ jobs:
           cargo fmt --check
           cargo test --locked
           cargo test --locked --all-features
+          cargo check --locked --no-default-features
+          cargo test --locked --no-default-features --features render --test render
+          cargo test --locked --no-default-features --features render,compiler --test render
           cargo clippy --locked --all-features --all-targets -- -D warnings
           cargo clippy --locked --all-features --target wasm32-unknown-unknown -- -D warnings
       - name: Build and verify offline files

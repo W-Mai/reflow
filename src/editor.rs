@@ -44,6 +44,7 @@ pub enum Action {
     Save,
     Export,
     Bundle,
+    Wave,
 }
 
 /// Only the sounding tree changes during a comparison. The document and
@@ -428,6 +429,7 @@ impl Editor {
             Save => self.command = 2,
             Export => self.command = 3,
             Bundle => self.command = 4,
+            Wave => self.command = 5,
         }
     }
     pub fn selected_sound(&self) -> Sound {

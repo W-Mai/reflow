@@ -43,7 +43,13 @@ def main():
     music = releases / f"Reflow-{version}-Soundtrack.zip"
     trailer = releases / f"Reflow-{version}-Preview.mp4"
     shutil.copyfile("docs/reflow.mp4", trailer)
+    sample = Path("target/Bar-2-G.mirx")
+    subprocess.run([
+        "cargo", "run", "--locked", "--example", "compile_bar", "--no-default-features",
+        "--features", "compiler", "--", "docs/C-to-G.json", "2", sample,
+    ], check=True)
     bundle(offline, {
+        sample.name: sample,
         "Reflow.html": player,
         "C-to-G.json": "docs/C-to-G.json",
         "Start Here.md": notes,

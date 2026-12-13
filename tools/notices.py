@@ -7,7 +7,7 @@ from pathlib import Path
 def notices():
     metadata = json.loads(subprocess.check_output([
         "cargo", "metadata", "--locked", "--format-version=1",
-        "--filter-platform", "wasm32-unknown-unknown", "--features", "compiler",
+        "--filter-platform", "wasm32-unknown-unknown", "--features", "compiler,render",
     ]))
     groups = {}
 

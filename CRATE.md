@@ -1,79 +1,122 @@
 # mirui-reflow · 排练
 
-把 Mirui 的布局当作乐谱。每个音块的起点和长度随布局变化。播放时使用宿主的时钟和音频后端。
+让 Mirui 的布局决定音符的起点与时长。工作室、动态模块和 Rust 组件共用同一套布局读谱逻辑。
 
-Reflow reads note timing from the visible geometry of a Mirui subtree. The host provides the clock, audio output and rendering surface.
+Reflow turns Mirui layout geometry into music. An editor, a MirVM module and a Rust component can play the same bar.
 
-## 本地接入 / Local development
+## 拿到文件之后 / Using an export
 
-This is a local 0.5.0 build. The package is named `mirui-reflow`, and its library is `reflow`. It has not been published to crates.io. The unrelated package named `reflow` on crates.io does not provide this API.
+| 文件 / File | 怎么用 | What to do |
+| --- | --- | --- |
+| `Reflow.score.json` | 拖回工作室继续编辑整首曲子。保留和弦、临时变音与轮换规则。 | Reopen the full score, including harmony and orbit rules. |
+| `bar.wav` | 双击听，或拖入编曲软件。 | Open in a media player or DAW. |
+| `bar.mirx` | 拖入离线工作室或点文件夹打开，按播放循环试听，也能下载 WAV。 | Drop into the studio to loop or convert. Load at runtime in a Reflow-enabled MirVM host. |
+| `bar.rs` | 放到 SDK 的 `player/src/bar.rs`，或作为模块编进自己的 Mirui 应用。 | Compile as a Rust module in the SDK player or your Mirui app. |
 
-在另一个 Rust 项目中，把下面的路径改为本仓库或解压后的 crate 目录。使用社区版 Mirui 0.61.2。精简播放器只需开启 `mirvm`。在宿主内部编译乐谱时开启 `compiler` 即可。
+后三种文件只取导出时选中的一个小节，固定当轮顺序和实际音高。试听 MIRX 不覆盖编辑中的作品。只加载可信来源的模块和源码。
 
-Set the path to this checkout or to the extracted crate directory. For example, if you extracted the SDK beside your project, use the following configuration.
+The three bar exports freeze pitches and order for the selected bar. Previewing a module leaves your project intact. Load only trusted modules and source code.
+
+### SDK 快速试听 / First run
+
+解压 SDK，先听 `player/sample.wav`。两个示例都取自 `C-to-G.json` 第二小节。使用支持 2024 版的 Rust 工具链，在解压目录运行下面的命令。首次构建可能需要联网下载依赖。
+
+Open `player/sample.wav` for a reference. From the extracted SDK folder, use a Rust toolchain with 2024 edition support. Open either WAV after rendering.
+
+```sh
+cd player
+cargo run --locked -- bar.mirx mirx.wav
+cargo run --locked -- --rust rust.wav
+```
+
+换一份 MIRX 只要改第一个命令的输入路径。换 Rust 源码需要替换 `player/src/bar.rs` 再编译。只用源码时还可以运行 `cargo run --locked --no-default-features -- --rust rust.wav`。
+
+Change the MIRX path at runtime or replace `player/src/bar.rs` and recompile. Disable default features on the SDK player for a Rust-only build.
+
+## 作为库接入 / Use as a library
+
+0.5.0 目前仅供本地验证，尚未发布到 crates.io。包名为 `mirui-reflow`，在 Rust 中使用 `reflow`。假设应用目录和解压的库目录并排，配置如下。
+
+This is a local 0.5.0 build. Set the path to the extracted library or this checkout. Add Mirui directly when compiling an exported Rust file or building a live host.
 
 ```toml
 [dependencies]
-reflow = { package = "mirui-reflow", path = "../mirui-reflow-0.5.0", features = ["mirvm"] }
+reflow = { package = "mirui-reflow", path = "../mirui-reflow-0.5.0", default-features = false, features = ["mirvm", "render"] }
 mirui = { version = "=0.61.2", default-features = false, features = ["audio", "std", "quad-aa"] }
 ```
 
-| Feature | 用法 / Purpose |
-| --- | --- |
-| Default | `reflow::install` mounts the editor. `music::install` plays a custom `Measure` with `Voice` components. |
-| `mirvm` | Play a compiled bar via `vm::install` and `vm::mount`. No compiler required. |
-| `compiler` | Adds `vm::compile` to generate MIRX bytes with mircc. Includes `mirvm`. |
+| Cargo feature | API | 用途 / Purpose |
+| --- | --- | --- |
+| 无 / none | `music`, `score`, `harmony`, `rust_bar` | 自定义布局与静态 Rust 小节 / Live Rust bars and layout instruments |
+| `studio` (default) | `reflow::install` | 含字体的完整编辑器 / The complete editor with fonts |
+| `mirvm` | `vm::install`, `vm::mount` | 动态加载、热替换 / Load and reload at runtime |
+| `render` | `render::Bar` | 读音符时间、取立体声采样和 WAV / Note timings, stereo frames and WAV |
+| `compiler` | `vm::compile` | 把乐谱编译为 MIRX，含 mirvm / Compile a score to MIRX, includes mirvm |
 
-## 小节和弦 / Bar harmony
+### 取音频 / Getting the audio
 
 ```rust
-use reflow::{harmony::{Change, Chord, Quality}, score::{Edit, preset}};
-
-let mut score = preset(6);
-let id = score.active().focus();
-score.apply(id, Edit::CopyBar).unwrap();
-score.apply(id, Edit::Reharmonize(Chord::new(7, Quality::Major), Change::Remap)).unwrap();
-assert_eq!(score.sound(id).unwrap().pitch, 67);
+# #[cfg(all(feature = "mirvm", feature = "render"))]
+fn convert(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
+    let bar = reflow::render::Bar::from_mirx(bytes)?;
+    println!("{} BPM, {} notes", bar.bpm(), bar.notes().len());
+    Ok(bar.wav())
+}
 ```
 
-根音按 C = 0 到 B = 11 编号。`Edit::Step` 按级数移动，`Edit::Pitch` 按半音移动。`Change::Replace` 只改基底。`Change::Remap` 保留级数并映射到新和弦。通过 `Score::from_json` 加载旧谱。JSON 保留每小节的和弦与临时变音，Rust 和 MirVM 导出实际音高。
+Rust 文件放在 `src/bar.rs`，入口写 `mod bar;`。用 `reflow::render::Bar::from_rust(bar::mount)?` 取得同一种结果。
+`notes()` 返回起音和时长，单位为采样帧。`stereo()` 返回双声道浮点帧。`wav()` 返回 32 kHz、16 位、立体声 PCM 文件。离线混音使用工作室的采样和合成音色，保留一个小节的长度，末尾淡出，不含浏览器混响。
 
-Root indices run from C = 0 to B = 11. Use `Edit::Step` for scale degrees and `Edit::Pitch` for semitones. `Change::Replace` retains pitches, while `Change::Remap` retains degrees. Load legacy files with `Score::from_json`. JSON preserves chord and spelling data. Rust and MirVM export the resolved pitches.
+For a source file, declare `mod bar;` and call `reflow::render::Bar::from_rust(bar::mount)?`. Both paths expose note times in frames, stereo f32 frames and 32 kHz 16-bit stereo WAV. The dry studio mix fades at the bar boundary. The browser's room effect is separate.
 
-## 演奏动态小节 / Playing a dynamic bar
+### 实时接入 / Live playback
 
-编辑器里点 **导出 → MirVM**。在宿主里安装默认控件、默认系统和 AudioPlugin，再调用下列函数。挂载后由用户操作触发 `clock.start()`。一个应用安装一次播放器，同时播放一个小节。
+宿主提供默认控件、默认系统、时钟及接到音频设备的 `AudioPlugin`，持续驱动 Mirui 帧循环。每个播放器同时挂一个小节。实时播放器默认用振荡器，可用 `clock.set_player` 接入自定义音源。
 
-Choose **Export → MirVM .mirx**. Install default widgets, default systems and an AudioPlugin on your Mirui app first. Call the following function once, then start the clock from a user gesture. Keep one active measure per player.
+The live host supplies default widgets, systems, a clock, an AudioPlugin connected to the audio device and a running Mirui frame loop. Keep one active measure per player. Live playback uses oscillators unless the host supplies a custom player.
+
+**Rust**　在用户操作时调用 `let clock = bar::mount(&mut app);`，它会安装播放器并自动开始。已有 `music::install` 返回的时钟时，用 `bar::attach(&mut app, parent, &clock);` 挂到指定父节点，再调用 `clock.start();`。
+
+Call `bar::mount` once to create and start a new player. To reuse an existing transport, call `bar::attach` under your chosen parent, then start the clock.
+
+**MIRX**　为宿主安装一次 Reflow 扩展并挂载模块。保留返回值，在用户操作时调用 `clock.start()`。
 
 ```rust
 use mirui::prelude::*;
 
-fn attach<B: Surface, F: RendererFactory<B>>(
+# #[cfg(feature = "mirvm")]
+fn load<B: Surface, F: RendererFactory<B>>(
     app: &mut App<B, F>,
     bytes: Vec<u8>,
-) -> Result<reflow::music::TransportHandle, String> {
+) -> Result<(reflow::music::TransportHandle, reflow::vm::MountedBar), String> {
     let clock = reflow::vm::install(app);
     let parent = app.spawn_root().id();
-    let _mounted = reflow::vm::mount(app, parent, bytes)
+    let mounted = reflow::vm::mount(app, parent, bytes)
         .map_err(|e| format!("{e:?}"))?;
-    Ok(clock)
+    Ok((clock, mounted))
 }
 ```
 
-已有 MirVM 资源插件的宿主可注册 `reflow::vm::ReflowApi` 并改用 `reflow::vm::bind`。模块导出 `bar` 组合，使用 `reflow` 命名空间的 `Meter` 和 `Note` 组件。通用 MirVM 宿主需要注册这套扩展。模块只包含当前小节以及当前轮换顺序。整首乐谱请用 JSON 保存。
+用 `mounted.reload(&mut app, bytes)` 热替换，`mounted.unmount(&mut app)` 卸载。已有 `ModuleResourcesPlugin` 时，注册 `reflow::vm::ReflowApi` 并用 `vm::bind` 代替 `vm::install`。Reflow 模块导出 `bar` 组合，依赖 `reflow` 命名空间下的 `Meter` 和 `Note`。
 
-Hosts with a configured ModuleResourcesPlugin can register `reflow::vm::ReflowApi` and call `reflow::vm::bind` instead of `vm::install`. Keep the returned `MountedBar` to call `reload(app, bytes)` or `unmount(app)`. The module exports a `bar` compose function and imports the Reflow extension. It captures the current bar and orbit order. The default Rust player uses oscillator voices. Browser samples and reverb stay in the studio. JSON retains the full editable score.
+Keep both handles. Call `clock.start()` from a user gesture. Use `MountedBar::reload` or `unmount` to replace or remove the module. A host with its own ModuleResourcesPlugin must register ReflowApi and call `vm::bind` instead of `vm::install`.
 
-### 运行示例 / Run the examples
+## 从完整乐谱生成文件 / Build from JSON
 
-Run these commands in the extracted crate directory. The compiler takes a score, a one-based bar number and an output path. The headless player counts audio commands without using the system speakers.
+在库目录内运行。小节从 1 开始计数，扩展名决定导出格式。命令行采用第一轮排列。
+
+Run from the library directory. Select a one-based bar number. The CLI freezes the first orbit order.
 
 ```sh
 cargo run --example compile_bar --features compiler -- Reflow.score.json 1 bar.mirx
-cargo run --example play_bar --features mirvm -- bar.mirx
+cargo run --example compile_bar --features compiler -- Reflow.score.json 1 bar.rs
+cargo run --example play_bar --features mirvm,render -- bar.mirx bar.wav
 ```
+
+`Score::from_json` 兼容旧谱。根音 C = 0，B = 11。`Edit::Step` 按级数移动，`Edit::Pitch` 按半音移动。`Change::Replace` 保留音高，`Change::Remap` 保留级数。
+
+Use `Score::from_json` for legacy scores. Root indices run from C = 0 to B = 11. Replace preserves pitches and Remap preserves degrees.
 
 ## 来源 / Credits
 
-Third-party notices for Mirui, fonts and recordings are included under `assets/`. The instrument recordings are credited in `assets/Instruments-CC-BY.txt`. A source license for Reflow itself has not yet been selected.
+Third-party notices are included under `assets/`. See `assets/Instruments-CC-BY.txt` for recording credits. A source license for Reflow itself has not yet been selected.

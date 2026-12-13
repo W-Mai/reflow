@@ -55,8 +55,23 @@ impl Reflow {
             JsValue::from_str(&e)
         })
     }
-    pub fn downloaded(&self) {
-        self.1.notice("已请求下载，请查看浏览器下载列表");
+    pub fn downloaded(&self, kind: u8) {
+        self.1.notice(match kind {
+            3 => "把源码放入 SDK 的 player/src/bar.rs",
+            4 => "拖入 MIRX 即可试听",
+            _ => "已请求下载，请查看浏览器下载列表",
+        });
+    }
+    pub fn begin_preview(&self) {
+        if self.2.running() {
+            self.2.stop();
+        }
+    }
+    pub fn rendering(&self) {
+        self.1.notice("正在生成音频");
+    }
+    pub fn preview_error(&self) {
+        self.1.notice("无法试听，请用排练导出的 MIRX");
     }
     pub fn english(&self) -> bool {
         self.1.english()
@@ -123,5 +138,34 @@ impl Reflow {
     }
     pub fn tick(&mut self) {
         self.0.step();
+    }
+}
+
+/// Render only in the preview worker, independent of the editor's audio graph.
+#[cfg(all(feature = "render", feature = "mirvm"))]
+#[wasm_bindgen]
+pub struct Audition {
+    pub bpm: u16,
+    pub beats: u8,
+    pub notes: u32,
+    wav: Vec<u8>,
+}
+
+#[cfg(all(feature = "render", feature = "mirvm"))]
+#[wasm_bindgen]
+impl Audition {
+    #[wasm_bindgen(constructor)]
+    pub fn new(bytes: Vec<u8>) -> Result<Self, JsValue> {
+        let bar =
+            crate::render::Bar::from_mirx(bytes).map_err(|error| JsValue::from_str(&error))?;
+        Ok(Self {
+            bpm: bar.bpm(),
+            beats: bar.beats(),
+            notes: bar.notes().len() as u32,
+            wav: bar.wav(),
+        })
+    }
+    pub fn wav(self) -> Vec<u8> {
+        self.wav
     }
 }

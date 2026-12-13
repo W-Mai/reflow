@@ -12,24 +12,26 @@ include = ["src/**", "assets/**", "tests/**", "examples/**", "Cargo.toml", "Carg
 publish = false
 
 [features]
-default = []
+default = ["studio"]
+studio = ["dep:ttf-parser", "dep:ab_glyph_rasterizer", "dep:mirx", "dep:wasm-bindgen", "dep:web-sys"]
+render = []
 mirvm = ["dep:mirvm"]
 compiler = ["mirvm", "dep:mircc"]
 
 [dependencies]
 mirvm = { version = "=0.61.2", optional = true, features = ["std"] }
 mircc = { version = "=0.61.2", optional = true, default-features = false }
-ttf-parser = "0.25.1"
-ab_glyph_rasterizer = "0.1.10"
+ttf-parser = { version = "0.25.1", optional = true }
+ab_glyph_rasterizer = { version = "0.1.10", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-mirx = "=0.61.2"
+mirx = { version = "=0.61.2", optional = true }
 mirui = { version = "=0.61.2", default-features = false, features = ["audio", "std", "quad-aa"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 mirui = { version = "=0.61.2", default-features = false, features = ["web-canvas", "web-audio"] }
-wasm-bindgen = "=0.2.130"
-web-sys = { version = "=0.3", features = ["HtmlCanvasElement", "AudioBuffer", "AudioBufferSourceNode", "AudioScheduledSourceNode", "ConvolverNode", "StereoPannerNode"] }
+wasm-bindgen = { version = "=0.2.130", optional = true }
+web-sys = { version = "=0.3", optional = true, features = ["HtmlCanvasElement", "AudioBuffer", "AudioBufferSourceNode", "AudioScheduledSourceNode", "ConvolverNode", "StereoPannerNode"] }
 
 [lib]
 name = "reflow"
@@ -45,7 +47,7 @@ opt-level = 2
 
 [[example]]
 name = "play_bar"
-required-features = ["mirvm"]
+required-features = ["render"]
 
 [[example]]
 name = "compile_bar"

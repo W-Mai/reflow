@@ -1,0 +1,112 @@
+ const preview = document.querySelector('#preview');
+ const player = preview.querySelector('audio');
+ const wav = preview.querySelector('a');
+ const close = preview.querySelector('button');
+ close.onclick = () => preview.close();
+ preview.onclose = () => {
+   player.pause();
+   player.removeAttribute('src');
+   player.load();
+   URL.revokeObjectURL(wav.href);
+   wav.removeAttribute('href');
+ };
+ preview.addEventListener('keydown', e => {
+   if (e.key !== ' ' || e.target === player) return;
+   e.preventDefault();
+   if (e.repeat) return;
+   if (player.paused) player.play().catch(() => {});
+   else player.pause();
+ });
+ function listen(name, {bytes,bpm,beats,notes}) {
+   synth.begin_preview();
+   document.querySelector('#clip').textContent = name;
+   const count = notes + (english ? (notes === 1 ? ' note' : ' notes') : ' 个音符');
+   preview.querySelector('small').textContent = bpm+' BPM · '+beats+'/4 · '+count;
+   close.setAttribute('aria-label', english ? 'Close' : '关闭');
+   preview.classList.toggle('light',light);
+   // Display the peak of each block of signed stereo PCM after the WAV header.
+   const samples = new DataView(bytes.buffer, bytes.byteOffset+44, bytes.length-44);
+   let path = '';
+   for (let i=0; i<96; ++i) {
+     let peak = 0;
+     const edge = Math.floor(samples.byteLength/2*(i+1)/96);
+     for (let j=Math.floor(samples.byteLength/2*i/96); j<edge; j++) {
+       peak = Math.max(peak, Math.abs(samples.getInt16(j*2,true)));
+     }
+     const h = 1+Math.round(37*Math.sqrt(peak/32768));
+     path += 'M'+(2+4*i)+' '+(40-h)+'v'+(2*h);
+   }
+   preview.querySelector('path').setAttribute('d',path);
+   wav.download = name.slice(0,-5)+'.wav';
+   player.src = wav.href = URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));
+   preview.showModal();
+ }
+ // Run MirVM in an isolated instance so loading a module never changes the score.
+ const renderer = new Blob([document.querySelector('#engine').textContent,
+   document.querySelector('#renderer').textContent], {type:'text/javascript'});
+ let busy = false;
+ async function render(bytes) {
+   busy = true;
+   synth.rendering();
+   const url = URL.createObjectURL(renderer);
+   let worker, timer;
+   try {
+     worker = new Worker(url);
+     return await new Promise((resolve,reject) => {
+       timer = setTimeout(reject, 12000);
+       worker.onerror = reject;
+       worker.onmessage = ({data}) => data ? resolve(data) : reject();
+       worker.postMessage({binary:module_or_path,bytes},[bytes.buffer]);
+     });
+   } finally {
+     clearTimeout(timer);
+     worker?.terminate();
+     URL.revokeObjectURL(url);
+     busy = false;
+   }
+ }
+ const picker = document.createElement('input');
+ picker.type = 'file';
+ picker.accept = '.json,application/json,.mirx';
+ async function openFile(file) {
+   if (!file || busy || preview.open) return;
+   const name = file.name.toLowerCase();
+   if (name.endsWith('.rs')) return synth.downloaded(3);
+   if (file.size > 524288) return synth.file_error();
+   const module = name.endsWith('.mirx');
+   try {
+     if (module) listen(file.name, await render(new Uint8Array(await file.arrayBuffer())));
+     else if (name.endsWith('.json') || file.type === 'application/json') synth.load(await file.text());
+     else synth.file_error();
+   } catch {
+     if (module) synth.preview_error();
+     else synth.file_error();
+   }
+ }
+ picker.onchange = () => openFile(picker.files[0]);
+ window.addEventListener('dragover', e => e.preventDefault());
+ window.addEventListener('drop', e => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
+ async function save(request) {
+   const a = document.createElement('a');
+   let payload;
+   try {
+     if (request === 5) {
+       if (busy) return;
+       payload = (await render(synth.bundle())).bytes;
+     } else payload = request === 4 ? synth.bundle() : request === 3 ? synth.rust() : synth.score();
+   } catch {
+     if (request === 5) synth.preview_error();
+     return;
+   }
+   const [name,type] = {
+     2:['Reflow.score.json','application/json'],
+     3:['bar.rs','text/plain'],
+     4:['bar.mirx','application/octet-stream'],
+     5:['bar.wav','audio/wav']
+   }[request];
+   a.download = name;
+   a.href = URL.createObjectURL(new Blob([payload], {type}));
+   a.click();
+   synth.downloaded(request);
+   setTimeout(() => URL.revokeObjectURL(a.href), 15000);
+ }

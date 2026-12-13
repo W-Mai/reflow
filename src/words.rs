@@ -57,7 +57,12 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         "下一小节" => "Next bar",
         "上一小节" => "Previous bar",
         "保存整首" => "Save score",
-        "导出 MirVM" => "Export MirVM",
+        "导出 MIRX" => "Export MIRX",
+        "导出本小节音频" => "Export bar audio",
+        "把源码放入 SDK 的 player/src/bar.rs" => "Put the source in SDK player/src/bar.rs",
+        "拖入 MIRX 即可试听" => "Drop the MIRX here to listen",
+        "无法试听，请用排练导出的 MIRX" => "Choose a Reflow MIRX to preview",
+        "正在生成音频" => "Rendering audio",
         "我的乐谱" => "My score",
         "点按试听   /   上下调音高   /   左右调音量   /   布局中拖动交换" => {
             "Tap to preview   /   Drag up or down for pitch, sideways for volume   /   Drag in Layout to swap"
@@ -69,7 +74,7 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         "上下调音高，左右调音量" => "Drag vertically for pitch, sideways for volume.",
         "亮点指音名，花瓣数指八度" => "Dot = note. Petals = octave.",
         "布局中拖动音块交换声音" => "Drag in Layout to swap sounds.",
-        "打开乐谱" => "Open score",
+        "打开 JSON / MIRX" => "Open JSON / MIRX",
         "删除音块" => "Delete pad",
         "亮色" => "Light",
         "暗色" => "Dark",

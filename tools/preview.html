@@ -1,0 +1,34 @@
+<style>
+#preview{box-sizing:border-box;width:min(92vw,430px);padding:22px;margin:auto;border:1px solid #7182d34a;border-radius:24px;background:var(--page,#090c16);font:500 15px system-ui;color:#ebefff;color-scheme:dark;--accent:#b5acff;box-shadow:0 22px 80px #080c2266}
+#preview.light{color:#161c42;color-scheme:light;--accent:#5843cb}
+#preview::backdrop{background:#0d102666;backdrop-filter:blur(7px)}
+#preview header{display:flex;gap:14px;align-items:center}
+#preview header div{min-width:0;flex:1}
+#preview strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#preview small{display:block;font-size:12px;opacity:.8;margin-top:4px}
+#preview a,#preview button{padding:9px 12px;background:#9181f424;color:var(--accent);border:0;font:inherit;border-radius:14px;cursor:pointer;text-decoration:none;transition:transform .15s,background .15s}
+#preview :is(a,button):hover{transform:translateY(-2px);background:#9181f442}
+#preview :is(a,button):active{transform:scale(.95)}
+#preview svg{display:block;width:100%;height:84px;margin:16px 0;color:var(--accent)}
+#preview audio{display:block;width:100%}
+</style>
+<dialog id="preview" aria-labelledby="clip">
+ <header><div><strong id="clip" dir="auto"></strong><small></small></div><a id="wav">↓ WAV</a><button autofocus>×</button></header>
+ <svg viewBox="0 0 384 80" preserveAspectRatio="none" aria-hidden="true">
+   <path stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+ </svg>
+ <audio controls loop></audio>
+</dialog>
+<script type="text/plain" id="renderer">
+self.onmessage = async ({data}) => {
+  try {
+    await wasm_bindgen({module_or_path:data.binary});
+    const bar = new wasm_bindgen.Audition(data.bytes);
+    const {bpm, beats, notes} = bar;
+    const bytes = bar.wav();
+    self.postMessage({bytes, bpm, beats, notes}, [bytes.buffer]);
+  } catch {
+    self.postMessage(null);
+  }
+};
+</script>

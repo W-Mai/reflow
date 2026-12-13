@@ -1,6 +1,7 @@
 //! Each editor owns its appearance. Theme changes never modify score data.
 use crate::{
     editor::EditorHandle,
+    export::{INK, rgb},
     music::{Instrument, Sound},
     print::mix,
 };
@@ -23,9 +24,6 @@ pub(crate) struct Palette {
     voices: [Color; 9],
 }
 
-const fn rgb(hex: u32) -> Color {
-    Color::rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
-}
 pub(crate) const NIGHT: Palette = Palette {
     canvas: rgb(0x090c16),
     surface: rgb(0x121828),
@@ -40,17 +38,7 @@ pub(crate) const NIGHT: Palette = Palette {
     pink: rgb(0xf586e3),
     coral: rgb(0xff84a1),
     blue: rgb(0x83a8ff),
-    voices: [
-        rgb(0x69daff),
-        rgb(0xae94ff),
-        rgb(0x72aaff),
-        rgb(0x829aff),
-        rgb(0xf686e3),
-        rgb(0xff84a1),
-        rgb(0xf094b3),
-        rgb(0xc2aeff),
-        rgb(0xa0d0fc),
-    ],
+    voices: INK,
 };
 const DAY: Palette = Palette {
     canvas: rgb(0xf2f5fc),

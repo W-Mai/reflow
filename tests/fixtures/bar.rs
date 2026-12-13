@@ -1,5 +1,7 @@
-// Reflow 0.5 / Mirui 0.61.2. A frozen bar, including the current orbit phase.
-// Install default widgets, default systems and an AudioPlugin before calling mount.
+// Reflow / Mirui 0.61.2 | Bar 1 | C | 104 BPM | 4/4 | fixed orbit order
+// SDK: save as player/src/bar.rs, then run: cargo run -- --rust out.wav
+// App: install default widgets, systems and AudioPlugin, then call mount(app).
+// Existing transport: attach(app, parent, &clock) once, then clock.start().
 use mirui::prelude::*;
 use reflow::music::{self, Direction, Measure, TransportHandle};
 #[allow(unused_imports)]
@@ -7,11 +9,15 @@ use reflow::music::{Instrument, Voice};
 
 pub fn mount<B: Surface, F: RendererFactory<B>>(app: &mut App<B, F>) -> TransportHandle {
     let clock = music::install(app);
-    clock.configure(104, 4, Direction::Right);
     let root = app.spawn_root().id();
-    app.compose(root, bar());
+    attach(app, root, &clock);
     clock.start();
     clock
+}
+
+pub fn attach<B: Surface, F: RendererFactory<B>>(app: &mut App<B, F>, parent: Entity, clock: &TransportHandle) {
+    clock.configure(104, 4, Direction::Right);
+    app.compose(parent, bar());
 }
 
 #[compose]

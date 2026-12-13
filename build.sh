@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 # Rust panic messages can otherwise contain the developer's home directory.
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/home/build"
-cargo build --locked --release --features compiler --target wasm32-unknown-unknown
+cargo build --locked --release --features compiler,render --target wasm32-unknown-unknown
 wasm-bindgen --target no-modules --out-dir target/pkg target/wasm32-unknown-unknown/release/reflow.wasm
 python3 - <<'PY'
 from pathlib import Path
@@ -28,8 +28,11 @@ canvas {width:min(100vw,181.81dvh,1600px);height:min(100dvh,111.66vw,1786px);dis
 </style>
 <div id="loading" role="status" style="position:absolute;color:#8294bc;font:18px system-ui">排练 · Loading Reflow…</div>
 <canvas width="1200" height="750" aria-label="排练，点音块试听，按空格播放或停止"></canvas>
-<script>
+__PREVIEW__
+<script id="engine">
 __GLUE__
+</script>
+<script>
 (async () => {
  const data = '__WASM__';
  let compressed;
@@ -72,33 +75,14 @@ __GLUE__
  try { synth.language(localStorage.getItem(localeKey)==='en'); } catch {}
  let english = synth.english();
  applyLanguage(english);
- const picker = document.createElement('input');
- picker.type = 'file';
- picker.accept = '.json,application/json';
- picker.addEventListener('change', async () => {
-   const f = picker.files[0];
-   if (!f) return;
-   if (f.size > 524288) return synth.file_error();
-   try { synth.load(await f.text()); } catch { synth.file_error(); }
- });
- const save = request => {
-   const a = document.createElement('a');
-   let payload;
-   try { payload = request === 4 ? synth.bundle() : request === 3 ? synth.rust() : synth.score(); }
-   catch (err) { console.error(err); return; }
-   a.download = request === 4 ? 'bar.mirx' : request === 3 ? 'bar.rs' : 'Reflow.score.json';
-   const type = request === 4 ? 'application/octet-stream' : request === 3 ? 'text/plain' : 'application/json';
-   a.href = URL.createObjectURL(new Blob([payload], {type}));
-   a.click();
-   synth.downloaded();
-   setTimeout(() => URL.revokeObjectURL(a.href), 15000);
- };
+__FILES__
  const cache = 'reflow.local.v1.' + location.pathname;
  let restored = null;
  try { restored = localStorage.getItem(cache); } catch {}
  if (restored) synth.load(restored); else synth.welcome();
  let last = synth.revision();
  window.addEventListener('keydown', e => {
+   if (preview.open) return;
    const command = e.metaKey || e.ctrlKey;
    const key = e.key.toLowerCase();
    const action = command && key === 'z' ? (e.shiftKey ? 'redo' : 'undo')
@@ -128,7 +112,7 @@ __GLUE__
    }
    const request = synth.take_request();
    if (request === 1) { picker.value = ''; picker.click(); }
-   if (request >= 2 && request <= 4) save(request);
+   if (request >= 2 && request <= 5) save(request);
    const rev = synth.revision();
    if (last !== rev) {
      last = rev;
@@ -148,6 +132,7 @@ __GLUE__
 '''
 credits = notices()
 Path('target/credits.txt').write_text(credits, encoding='utf-8')
+page = page.replace('__PREVIEW__', Path('tools/preview.html').read_text()).replace('__FILES__', Path('tools/files.js').read_text())
 page = page.replace('__GLUE__', js).replace('__WASM__', wasm).replace('__CREDITS__', escape(credits))
 Path('target/reflow.html').write_text(page, encoding='utf-8')
 PY

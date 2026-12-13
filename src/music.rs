@@ -271,6 +271,9 @@ impl Transport {
             now.wrapping_sub(last).min(100) as u16
         })
     }
+    pub fn tempo(&self) -> (u16, u8) {
+        (self.bpm, self.beats)
+    }
     fn timing(&self) -> (i32, i32, i32, bool) {
         (
             self.elapsed,
@@ -292,7 +295,7 @@ impl Transport {
 
 // Project all four corners, even for a rotated control. Keep the fractional pixels
 // until after clipping. The renderer and the scanner share the same geometry.
-fn extent(g: LayoutGeometryRead, vertical: bool) -> Option<(Fixed, Fixed)> {
+pub(crate) fn extent(g: LayoutGeometryRead, vertical: bool) -> Option<(Fixed, Fixed)> {
     let q = g.transform().apply_rect(g.border_rect())?;
     let clip = g.clip();
     let xs = q.map(|p| p.x);
@@ -305,6 +308,24 @@ fn extent(g: LayoutGeometryRead, vertical: bool) -> Option<(Fixed, Fixed)> {
         return None;
     }
     Some(if vertical { (y0, y1) } else { (x0, x1) })
+}
+
+/// Both the live playhead and offline hosts use exactly this projection.
+/// Positions are in milliseconds multiplied by BPM to avoid premature rounding.
+pub(crate) fn gate(
+    bounds: (Fixed, Fixed),
+    note: (Fixed, Fixed),
+    direction: Direction,
+    bar: i32,
+) -> (i32, i32) {
+    let (lo, hi) = bounds;
+    let time = |x: Fixed| {
+        let x = x.clamp(lo, hi);
+        let dx = if direction.reverse() { hi - x } else { x - lo };
+        (i64::from(dx.to_bits()) * i64::from(bar) / i64::from((hi - lo).to_bits())) as i32
+    };
+    let (a, b) = (time(note.0), time(note.1));
+    (a.min(b), a.max(b))
 }
 
 #[system]
@@ -363,11 +384,6 @@ fn scan(
     }
     let from = if fresh { 0 } else { phase };
     let span = hi - lo;
-    let time = |x: Fixed| {
-        let x = x.clamp(lo, hi);
-        let dx = if direction.reverse() { hi - x } else { x - lo };
-        (i64::from(dx.to_bits()) * i64::from(bar) / i64::from(span.to_bits())) as i32
-    };
     for (id, voice) in voices {
         let mut lit = false;
         let mut pulse = voice.pulse.get().and_then(|(age, length)| {
@@ -378,8 +394,7 @@ fn scan(
             && belongs(id)
             && let Some((a, b)) = read(id)
         {
-            let (a, b) = (time(a), time(b));
-            let (start, end) = (a.min(b), a.max(b));
+            let (start, end) = gate((lo, hi), (a, b), direction, bar);
             if end > start && (from..next).contains(&start) {
                 let length = ((end - start) / bpm).max(1) as u16;
                 // Late frames can carry several onsets. Preserve their spacing on

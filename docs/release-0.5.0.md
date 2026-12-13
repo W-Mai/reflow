@@ -20,12 +20,17 @@
 
 按 **Esc** 取消。确认后可一次撤销。上下方向键按级移动，按住 **Shift** 调半音。
 
-## Files
+## 使用导出的文件 / Files
+
+把包里的 **Bar-2-G.mirx** 拖进工作室，或点文件夹打开。点播放循环听 G4、B4、D5，点 **↓ WAV** 下载声音。关闭试听，编辑中的乐谱不会改变。WAV、Rust 和 MIRX 只包含当前小节，按导出时的轮换顺序演奏。
+
+Drop **Bar-2-G.mirx** into Reflow. Press Play to loop the second bar, or **↓ WAV** to save audio. The score stays intact. WAV, Rust and MIRX capture just one bar in its current orbit order.
 
 | 文件 / File | 用途 / Use |
 | --- | --- |
 | Reflow.score.json | 完整可编辑乐谱 / The whole editable score |
-| bar.rs | 在 Mirui 0.61.2 应用中嵌入当前小节 / Embed one bar as Rust |
+| bar.wav | 立体声干声，直接播放 / Play or import into a DAW |
+| bar.rs | 替换独立 SDK 的 `player/src/bar.rs` / In the separate SDK, replace `player/src/bar.rs` and run `cargo run -- --rust rust.wav` inside `player` |
 | bar.mirx | 在注册了 Reflow 扩展的 MirVM 宿主中加载当前小节 / Load one bar in a MirVM host with ReflowApi |
 
 ## First session

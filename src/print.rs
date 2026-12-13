@@ -11,9 +11,6 @@ use mirui::render::scene::{GradientStop, GradientUnits, RadialGradient, SpreadMo
 use mirui::types::Transform;
 use std::{borrow::Cow, cell::RefCell, f32::consts::TAU};
 
-pub fn accent(i: Instrument) -> Color {
-    crate::theme::NIGHT.voice(i)
-}
 pub fn mix(a: Color, b: Color, v: u8) -> Color {
     let c =
         |x, y| ((u16::from(x) * (255 - u16::from(v)) + u16::from(y) * u16::from(v)) / 255) as u8;

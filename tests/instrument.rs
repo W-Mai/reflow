@@ -1,3 +1,4 @@
+#![cfg(feature = "studio")]
 use mirui::app::plugins::AudioPlugin;
 use mirui::audio::{AudioBank, AudioCommand, AudioSink, AudioTone, Waveform};
 use mirui::prelude::*;

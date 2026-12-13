@@ -79,9 +79,15 @@
 
 **保存** 或 Cmd/Ctrl + S 下载 JSON 乐谱，包括每轮换位规则。用 **打开** 恢复。浏览器允许本地存储时会自动恢复最近的编辑。换电脑或移动网页文件前，建议先保存乐谱。
 
-**导出 → MirVM** 将当前小节及轮换顺序编译为动态模块。使用安装了 ReflowApi 的 MirVM 0.61.2 宿主播放，支持热替换。编辑器不会直接把任意模块导入为可编辑乐谱。[宿主示例](examples/play_bar.rs) · [JSON 转 MIRX](examples/compile_bar.rs)
+| 导出当前小节 | 怎么用 |
+| --- | --- |
+| **WAV** | 下载立体声音频，双击听或拖进编曲软件。 |
+| **MIRX** | 把文件拖回排练，或点文件夹打开，按播放循环试听。也能在自己的 MirVM 宿主中热替换。 |
+| **Rust** | 用导出的 `bar.rs` 替换 SDK 里的 `player/src/bar.rs`，进入 `player` 运行 `cargo run -- --rust rust.wav`。 |
 
-**导出 → Rust** 将当前小节的排列导出为 `bar.rs`，静音块变成 `Spacer`。这个静态版本依赖社区版 Mirui 和本仓库的 `reflow::music`，默认使用轻量振荡器音色，网页内置的采样库和效果器需单独接入。看 [实际导出样例](tests/fixtures/bar.rs)。
+三种格式都保留当前一轮的音块排列。试听 MIRX 不改动乐谱。WAV 用工作室的采样和合成音色，末尾淡出，不带房间混响。
+
+[SDK 与宿主接入](CRATE.md) · [Rust 实际导出](tests/fixtures/bar.rs) · [WAV 渲染器示例](examples/play_bar/main.rs) · [从 JSON 提取小节](examples/compile_bar.rs)
 
 ## 在自己的 Mirui 应用中演奏
 

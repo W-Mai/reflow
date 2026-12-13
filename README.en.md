@@ -59,9 +59,15 @@ Press **[** or **]** to audition adjacent pads. Drag vertically, use the pitch c
 
 **Save** or Cmd/Ctrl + S downloads the full score as JSON. **Open** restores it. Older single-bar files still work. The browser also remembers recent edits when local storage is available.
 
-**Export → MirVM** compiles the current bar and orbit order for a MirVM host with ReflowApi. Use [the local crate](CRATE.md) and [the host example](examples/play_bar.rs) to play or hot-reload a bar. Use JSON to keep editing.
+| Export the current bar | How to use it |
+| --- | --- |
+| **WAV** | Listen in a media player or drag the stereo clip into a DAW. |
+| **MIRX** | Drop it back into Reflow or use the folder button to loop it. A MirVM host with ReflowApi can hot-reload it. |
+| **Rust** | Replace `player/src/bar.rs` in the SDK, then run `cargo run -- --rust rust.wav` inside `player`. |
 
-**Export → Rust** writes the visible bar with muted pads as spacers. [Example](tests/fixtures/bar.rs). The generated bar uses the portable oscillator fallback in `reflow::music`. The studio's sampled instruments and room effects live in its [Mirui audio sink](src/output.rs).
+All three freeze the current orbit order. Previewing leaves your score intact. WAV uses the studio samples and synths with a short fade and no room effect.
+
+[SDK and integration](CRATE.md) · [Rust bar](tests/fixtures/bar.rs) · [Render to WAV](examples/play_bar/main.rs) · [Compile from JSON](examples/compile_bar.rs)
 
 Use a Rust toolchain supporting the 2024 edition, Python 3 and a POSIX shell.
 

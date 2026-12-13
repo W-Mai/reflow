@@ -1,33 +1,51 @@
-//! Reflow • arrange a Mirui interface and play its geometry.
+#![doc = include_str!("../CRATE.md")]
+#[cfg(feature = "studio")]
 mod board;
+#[cfg(feature = "studio")]
 pub mod editor;
 mod export;
+#[cfg(feature = "studio")]
 mod font;
+#[cfg(feature = "studio")]
 mod glyph;
 pub mod harmony;
 pub mod music;
+#[cfg(feature = "studio")]
 mod print;
 pub mod score;
+#[cfg(feature = "studio")]
 mod studio;
+#[cfg(feature = "studio")]
 mod theme;
 #[cfg(feature = "mirvm")]
 pub mod vm;
+#[cfg(feature = "studio")]
 mod words;
 pub use export::rust_bar;
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(feature = "studio", target_arch = "wasm32"))]
 mod output;
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(feature = "render")]
+pub mod render;
+#[cfg(any(
+    all(feature = "studio", target_arch = "wasm32"),
+    test,
+    feature = "render"
+))]
 mod synth;
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(feature = "studio", target_arch = "wasm32"))]
 mod web;
+#[cfg(feature = "studio")]
 use editor::{Editor, EditorHandle};
 use mirui::audio::AudioBank;
+#[cfg(feature = "studio")]
 use mirui::prelude::*;
+#[cfg(feature = "studio")]
 use music::TransportHandle;
 pub const W: u16 = 1200;
 pub const H: u16 = 750;
 pub const BANK: AudioBank = AudioBank::new(&[]);
 
+#[cfg(feature = "studio")]
 /// Installs the full instrument. The host supplies its clock and audio sink.
 pub fn install<B: Surface, F: RendererFactory<B>>(
     app: &mut App<B, F>,

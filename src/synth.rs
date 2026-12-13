@@ -290,6 +290,27 @@ fn instrument(s: Sound, hz: f64, out: &mut [f32]) {
     }
 }
 
+#[cfg(any(all(feature = "studio", target_arch = "wasm32"), feature = "render"))]
+pub fn mix(s: Sound) -> (f32, f64, f32, f32) {
+    // Peak level, release time constant, room send and stereo position.
+    match s.instrument {
+        Bell => (0.235, 0.143, 0.275, -0.07),
+        Pluck => (0.229, 0.085, 0.126, 0.23),
+        Glass => (0.252, 0.091, 0.167, 0.09),
+        Bass => (0.245, 0.018, 0.012, 0.),
+        Reed => (0.169, 0.132, 0.285, -0.25),
+        Drive => (
+            0.223,
+            0.026,
+            0.108,
+            if s.pitch >= 61 { 0.27 } else { -0.23 },
+        ),
+        Kick => (0.342, 0., 0.009, 0.),
+        Snare => (0.247, 0., 0.18, 0.06),
+        Hat => (0.147, 0., 0.069, 0.24),
+    }
+}
+
 pub fn sample(s: Sound) -> Vec<f32> {
     let length = match s.instrument {
         Kick => 0.67,
@@ -312,6 +333,7 @@ pub fn sample(s: Sound) -> Vec<f32> {
 }
 
 // Stereo early reflections followed by a damped, diffuse tail.
+#[cfg(any(all(feature = "studio", target_arch = "wasm32"), test))]
 pub fn room(rate: usize, seed: u32) -> Vec<f32> {
     let mut rng = Noise(seed);
     let mut ir = vec![0.; rate * 3 / 2];

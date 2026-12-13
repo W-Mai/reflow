@@ -1,6 +1,22 @@
 //! Export one visible bar as editable Rust. No runtime score decoder needed.
 use crate::score::{Content, Node, Score};
+use mirui::prelude::Color;
 use std::fmt::Write;
+
+pub(crate) const fn rgb(hex: u32) -> Color {
+    Color::rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
+}
+pub(crate) const INK: [Color; 9] = [
+    rgb(0x69daff),
+    rgb(0xae94ff),
+    rgb(0x72aaff),
+    rgb(0x829aff),
+    rgb(0xf686e3),
+    rgb(0xff84a1),
+    rgb(0xf094b3),
+    rgb(0xc2aeff),
+    rgb(0xa0d0fc),
+];
 
 fn emit(n: &Node, score: &Score, lap: u32, depth: usize, vm: bool, out: &mut String) {
     let pad = "    ".repeat(depth);
@@ -25,7 +41,7 @@ fn emit(n: &Node, score: &Score, lap: u32, depth: usize, vm: bool, out: &mut Str
         }
         Content::Pad(s) if s.muted => writeln!(out, "{pad}Spacer ({flex})").unwrap(),
         Content::Pad(s) => {
-            let color = crate::print::accent(s.instrument);
+            let color = INK[s.instrument as usize];
             writeln!(out, "{pad}View ({flex}, border_radius: 12,").unwrap();
             writeln!(
                 out,
@@ -53,21 +69,42 @@ fn emit(n: &Node, score: &Score, lap: u32, depth: usize, vm: bool, out: &mut Str
     }
 }
 pub fn rust_bar(score: &Score, lap: u32) -> String {
-    let mut out = String::from(
-        "// Reflow 0.5 / Mirui 0.61.2. A frozen bar, including the current orbit phase.\n\
-// Install default widgets, default systems and an AudioPlugin before calling mount.\n\
-use mirui::prelude::*;\n\
-use reflow::music::{self, Direction, Measure, TransportHandle};\n\
-#[allow(unused_imports)]\nuse reflow::music::{Instrument, Voice};\n\n\
-pub fn mount<B: Surface, F: RendererFactory<B>>(app: &mut App<B, F>) -> TransportHandle {\n    let clock = music::install(app);\n",
+    let mut out = format!(
+        r#"// Reflow / Mirui 0.61.2 | Bar {} | {} | {} BPM | {}/4 | fixed orbit order
+// SDK: save as player/src/bar.rs, then run: cargo run -- --rust out.wav
+// App: install default widgets, systems and AudioPlugin, then call mount(app).
+// Existing transport: attach(app, parent, &clock) once, then clock.start().
+use mirui::prelude::*;
+use reflow::music::{{self, Direction, Measure, TransportHandle}};
+#[allow(unused_imports)]
+use reflow::music::{{Instrument, Voice}};
+
+pub fn mount<B: Surface, F: RendererFactory<B>>(app: &mut App<B, F>) -> TransportHandle {{
+    let clock = music::install(app);
+    let root = app.spawn_root().id();
+    attach(app, root, &clock);
+    clock.start();
+    clock
+}}
+
+pub fn attach<B: Surface, F: RendererFactory<B>>(app: &mut App<B, F>, parent: Entity, clock: &TransportHandle) {{
+    clock.configure({}, {}, Direction::{:?});
+    app.compose(parent, bar());
+}}
+
+#[compose]
+fn bar() {{
+    ui! {{
+        Row (frame: (1120, 338), align: AlignItems::Stretch) [Measure] {{
+"#,
+        score.page + 1,
+        score.chord().symbol(),
+        score.bpm,
+        score.beats,
+        score.bpm,
+        score.beats,
+        score.direction
     );
-    writeln!(
-        out,
-        "    clock.configure({}, {}, Direction::{:?});",
-        score.bpm, score.beats, score.direction
-    )
-    .unwrap();
-    out.push_str("    let root = app.spawn_root().id();\n    app.compose(root, bar());\n    clock.start();\n    clock\n}\n\n#[compose]\nfn bar() {\n    ui! {\n        Row (frame: (1120, 338), align: AlignItems::Stretch) [Measure] {\n");
     emit(score.active(), score, lap, 3, false, &mut out);
     out.push_str("        }\n    };\n}\n");
     out
