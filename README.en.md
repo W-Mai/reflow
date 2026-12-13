@@ -1,5 +1,7 @@
 # Reflow · 排练
 
+[Local preview · Start a beat with Quick compose](docs/quick-compose.md)
+
 **0.5.0** · [Quick start](docs/release-0.5.0.md) · [Rust and MirVM](CRATE.md) · [Portrait layout](docs/studio-phone.png) · [13-second walkthrough](docs/controls.mp4) · [Focus mode](docs/studio-focus.png)
 
 [Drum pack](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Drums.zip) · [Listen to all five drum tracks](https://benign.host/reflow/audio/drums.mp3) · [Rust SDK](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-SDK.zip)

@@ -110,12 +110,13 @@ __FILES__
        : command && key === 'o' ? 'open'
        : !command && !e.altKey && key === 't' ? 'theme'
        : key === 'f2' ? 'rename'
+       : key === 'enter' && synth.reading() ? 'enter'
        : key === 'escape' ? 'escape'
        : !command && !e.altKey && key === '[' ? 'prev'
        : !command && !e.altKey && key === ']' ? 'next'
        : !command && !e.altKey && e.shiftKey && key === 'arrowup' ? 'semitone-up'
        : !command && !e.altKey && e.shiftKey && key === 'arrowdown' ? 'semitone-down'
-       : !command && !e.altKey && ['l','b','n','v','z','x','-','i','0','1','2','3','4','5','6','7','8','h',' ', 'arrowleft','arrowright','arrowup','arrowdown','m','f'].includes(key) ? key : null;
+       : !command && !e.altKey && ['q','l','b','n','v','z','x','-','i','0','1','2','3','4','5','6','7','8','h',' ', 'arrowleft','arrowright','arrowup','arrowdown','m','f'].includes(key) ? key : null;
    if (action) { e.preventDefault(); if (!e.repeat || action.startsWith("arrow")) synth.key(action); }
  });
  const draw = () => {

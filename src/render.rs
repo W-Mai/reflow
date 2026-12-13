@@ -132,16 +132,15 @@ impl Take {
             let Some(rect) = bounds(id) else {
                 continue;
             };
-            let (a, b) = music::gate(area, rect, direction, bar);
-            if b <= a {
-                continue;
+            for (a, b, sound) in sound.hits(music::gate(area, rect, direction, bar), i32::from(bpm))
+            {
+                let start = frames(a);
+                notes.push(Note {
+                    sound,
+                    start,
+                    length: (frames(b) - start).max(1),
+                });
             }
-            let start = frames(a);
-            notes.push(Note {
-                sound,
-                start,
-                length: (frames(b) - start).max(1),
-            });
         }
         notes.sort_by_key(|n| {
             (

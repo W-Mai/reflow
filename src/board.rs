@@ -3,7 +3,7 @@ use crate::theme::palette;
 
 use crate::{editor::EditorHandle, music::TransportHandle};
 use crate::{
-    editor::{Editor, Pad, Pane, dropped, moving},
+    editor::{Editor, Pad, Pane, dropped, moving, pad_tapped},
     music::{Instrument, Measure, Sound, Transport, Voice},
     print::*,
     score::Id,
@@ -94,8 +94,11 @@ fn pitch_key(d: model!(Editor), key: u8) -> Entity {
     }
 }
 
+fn has_selection(d: &EditorHandle) -> bool {
+    d.pane() == Pane::Select || (d.pane() == Pane::Quick && !d.marks().is_empty())
+}
 fn marked(d: &EditorHandle, id: Id) -> bool {
-    if d.pane() == Pane::Select {
+    if has_selection(d) {
         d.marks().contains(&id)
     } else {
         d.selected() == id
@@ -115,7 +118,7 @@ fn fill(d: &EditorHandle, id: Id, lit: bool) -> Color {
     let base = p.pad(current(d, id), lit);
     if destination(d, id) {
         mix(base, p.primary, 65)
-    } else if d.pane() == Pane::Select && marked(d, id) {
+    } else if has_selection(d) && marked(d, id) {
         mix(base, p.primary, 38)
     } else {
         base
@@ -175,7 +178,7 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
           on Pressed {d.pad_down(id,true);}
           on PressCancelled {d.pad_down(id,false);}
           on Released {d.pad_down(id,false);}
-          on Tap {d.tap(id);}
+          on Tap(pad_tapped::callback(d.clone()))
           on DragStart {d.drag_at(id,event.x.to_int(),event.y.to_int());}
           on DragMove(moving::callback(d.clone()))
           on DragEnd(dropped::callback(d.clone()))
@@ -210,7 +213,15 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
             walk ${(!d.focus_mode() && d.pane()==Pane::Sound && d.score().group(id).is_some()).then_some(d.portrait())} with phone by phone{
                 grip(d.clone(),id,phone)
             }
-            if ${d.pane()==Pane::Select && marked(&d,id) && !vacant(&d,id)}{
+            if ${d.pane()==Pane::Quick && !d.focus_mode() && !current(&d,id).muted}{
+                Stack(left:7,top:@(width,height){height},translate_y:-10,height:4,
+                    width:@(width){width-Fixed::from_int(14)})[IgnoreHitTest] {
+                    View(left:0,top:0,height:4,border_radius:2,
+                        width:${Dimension::Percent(Fixed::from_int(i32::from(current(&d,id).gain)))},
+                        bg_color:${palette(&d).primary})[IgnoreHitTest]
+                }
+            }
+            if ${has_selection(&d) && marked(&d,id) && !vacant(&d,id)}{
                 View(left:@(width,height){width},translate_x:${if d.portrait(){-33}else{-21}},top:7,
                     width:${if d.portrait(){24}else{13}},height:${if d.portrait(){24}else{13}},border_radius:14,
                     bg_color:${palette(&d).primary})[IgnoreHitTest]

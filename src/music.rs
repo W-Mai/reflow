@@ -81,6 +81,8 @@ pub struct Sound {
     pub pitch: u8,
     pub gain: u8,
     pub muted: bool,
+    #[serde(default, skip_serializing_if = "crate::feel::Feel::straight")]
+    pub feel: crate::feel::Feel,
 }
 impl Sound {
     pub const fn new(instrument: Instrument, pitch: u8) -> Self {
@@ -89,6 +91,7 @@ impl Sound {
             pitch,
             gain: 75,
             muted: false,
+            feel: crate::feel::Feel::STRAIGHT,
         }
     }
     pub fn frequency(self) -> f32 {
@@ -208,6 +211,14 @@ impl Voice {
             gain,
             ..Sound::new(instrument, pitch)
         })
+    }
+    pub fn with_feel(mut self, swing: u8, human: u8, repeats: u8) -> Self {
+        self.sound.feel = crate::feel::Feel {
+            swing,
+            human,
+            repeats,
+        };
+        self
     }
     pub fn note(pitch: u8) -> Self {
         Self::new(Sound::new(Instrument::Bell, pitch))
@@ -432,16 +443,20 @@ fn scan(
             && belongs(id)
             && let Some((a, b)) = read(id)
         {
-            let (start, end) = gate((lo, hi), (a, b), direction, bar);
-            if end > start && (from..next).contains(&start) {
-                let length = ((end - start) / bpm).max(1) as u16;
-                // Late frames can carry several onsets. Preserve their spacing on
-                // the audio clock instead of sounding all of them at the same time.
-                let late_ms = ((next - start) / bpm) as u16;
-                clock.play_sound(&out, voice.sound, length, Attack::Score { late_ms });
-                pulse = Some((0, length));
+            for (start, end, sound) in voice
+                .sound
+                .hits(gate((lo, hi), (a, b), direction, bar), bpm)
+            {
+                if end > start && (from..next).contains(&start) {
+                    let length = ((end - start) / bpm).max(1) as u16;
+                    // Late frames can carry several onsets. Preserve their spacing on
+                    // the audio clock instead of sounding all of them at the same time.
+                    let late_ms = ((next - start) / bpm) as u16;
+                    clock.play_sound(&out, sound, length, Attack::Score { late_ms });
+                    pulse = Some((0, length));
+                }
+                lit |= (start..end).contains(&next);
             }
-            lit = (start..end).contains(&next);
         }
         if pulse != voice.pulse.get() {
             voice.pulse.set(pulse);

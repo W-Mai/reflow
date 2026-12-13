@@ -203,7 +203,7 @@ impl Node {
         }
         match &self.content {
             Content::Pad(s) => {
-                if !(24..=96).contains(&s.pitch) || s.gain > 100 {
+                if !(24..=96).contains(&s.pitch) || s.gain > 100 || !s.feel.valid() {
                     return Err("声音参数有误");
                 }
             }
@@ -632,6 +632,8 @@ fn number(n: &mut Node, current: &mut Id) {
     }
 }
 
+#[path = "pattern.rs"]
+pub mod pattern;
 #[path = "songs.rs"]
 pub mod songs;
 pub fn preset(i: usize) -> Score {

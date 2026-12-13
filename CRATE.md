@@ -4,6 +4,12 @@
 
 Reflow turns Mirui layout geometry into music. An editor, a MirVM module and a Rust component can play the same bar.
 
+## 快编预览 / Quick compose preview
+
+用 `score::pattern::Pattern` 铺节奏，`Score::paint` 写入单音，`Score::groove` 调整摇摆、人性化与连击。完整示例见 `examples/quick_beat.rs`。导出带律动的乐谱请使用同版 SDK。手写的 `Sound` 结构体可用 `..Sound::new(instrument, pitch)` 补齐默认律动。
+
+See `examples/quick_beat.rs` for a four-bar example with `Pattern::stamp`, `Score::paint` and `Score::groove`. Use the matching preview SDK for exports with groove settings. Set `feel: Feel::STRAIGHT` in existing `Sound` literals or use `Sound::new`.
+
 ## 拿到文件之后 / Using an export
 
 | 文件 / File | 怎么用 | What to do |
@@ -107,9 +113,9 @@ fn load<B: Surface, F: RendererFactory<B>>(
 }
 ```
 
-用 `mounted.reload(&mut app, bytes)` 热替换，`mounted.unmount(&mut app)` 卸载。已有 `ModuleResourcesPlugin` 时，注册 `reflow::vm::ReflowApi` 并用 `vm::bind` 代替 `vm::install`。Reflow 模块导出 `bar` 组合，依赖 `reflow` 命名空间下的 `Meter` 和 `Note`。
+用 `mounted.reload(&mut app, bytes)` 热替换，`mounted.unmount(&mut app)` 卸载。已有 `ModuleResourcesPlugin` 时，注册 `reflow::vm::ReflowApi` 和 `reflow::vm::GrooveApi` 并用 `vm::bind` 代替 `vm::install`。Reflow 模块导出 `bar` 组合，使用 `reflow` 的 `Meter` 和 `Note`。带律动的音块还会使用 `groove::Timing`。
 
-Keep both handles. Call `clock.start()` from a user gesture. Use `MountedBar::reload` or `unmount` to replace or remove the module. A host with its own ModuleResourcesPlugin must register ReflowApi and call `vm::bind` instead of `vm::install`.
+Keep both handles. Call `clock.start()` from a user gesture. Use `MountedBar::reload` or `unmount` to replace or remove the module. A host with its own ModuleResourcesPlugin must register both ReflowApi and GrooveApi and call `vm::bind` instead of `vm::install`.
 
 ## 命名与示例 / Names and demos
 

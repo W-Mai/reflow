@@ -67,6 +67,11 @@ outlines! {
     BASS:"M6 4L18 2V11L15 14V22H9V14L6 11Z M4 6H6 M4 10H6 M18 5H20 M18 9H20 M10 7V12 M14 6V12",
     STRINGS:"M12 2V14 M10 3H14 M11 7Q6 5 7 10C11 13 4 14 6 18Q7 21 12 20Q17 21 18 18C20 14 13 13 17 10Q18 5 13 7 M10 16H14 M12 20V22",
     DRIVE:"M18 6L21 3 M17 4L20 7 M18 6L10 14 M14 10L10 7L9 12L2 14L10 22L12 16L18 15Z M6 15L9 18",
+    WAND:"M3 18L14 7L17 10L6 21Z M11 10L14 13 M6 3V9 M3 6H9 M19 2V6 M17 4H21 M19 14V20 M16 17H22",
+    PICK:"M5 3L20 13L13 14L9 21Z",
+    DRAW:"M4 16L16 4Q18 2 20 4Q22 6 20 8L8 20L3 21Z M14 6L18 10 M4 16L8 20",
+    ERASE:"M3 13L14 2L22 10L11 21H9L3 15Z M8 8L16 16 M11 21H22",
+    LEVEL:"M3 21V19 M8 21V14 M13 21V9 M18 21V5 M3 12L12 3",
     KIT:"M7 15A5 5 0 1 0 17 15A5 5 0 1 0 7 15Z M9 19L7 22 M15 19L17 22 M8 5H16V8H8Z M1 6L5 4 M3 5V19 M20 8V19 M18 7H22 M18 10H22",
     NOTES:"M8 17V6L20 3V14 M8 10L20 7 M2 18A3 2.5 0 1 0 8 18A3 2.5 0 1 0 2 18Z M14 15A3 2.5 0 1 0 20 15A3 2.5 0 1 0 14 15Z",
     TOM:"M3 6Q12 2 21 6V18Q12 22 3 18Z M3 6Q12 10 21 6 M3 15Q12 19 21 15 M7 11V14 M17 11V14",
@@ -123,6 +128,34 @@ pub fn symbol(
     let key = glyph.key;
     let path = match key {
         New => &NEW,
+        Tab(crate::editor::Pane::Quick) => &WAND,
+        Q(op) => {
+            use crate::editor::quick::Op;
+            use crate::score::pattern::Brush;
+            match op {
+                Op::Paint(Brush::Draw) => &DRAW,
+                Op::Paint(Brush::Erase) => &ERASE,
+                Op::Paint(Brush::Level) => &LEVEL,
+                Op::Paint(Brush::Melody) => &NOTES,
+                Op::Paint(Brush::Pick) => &PICK,
+                Op::Kit(inst) => VOICES[inst as usize],
+                Op::Adjust(_, n) => {
+                    if n > 0 {
+                        &PLUS
+                    } else {
+                        &MINUS
+                    }
+                }
+                Op::Listen => {
+                    if clock.running {
+                        &STOP
+                    } else {
+                        &PLAY
+                    }
+                }
+                _ => return,
+            }
+        }
         Tab(crate::editor::Pane::Write) => &KEYS,
         Tab(crate::editor::Pane::Select) => &MULTI,
         Degree(_) => return,

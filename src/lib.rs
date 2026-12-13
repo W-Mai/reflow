@@ -4,6 +4,7 @@ mod board;
 #[cfg(feature = "studio")]
 pub mod editor;
 mod export;
+pub mod feel;
 #[cfg(feature = "studio")]
 mod font;
 #[cfg(feature = "studio")]

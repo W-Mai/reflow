@@ -61,10 +61,26 @@ fn emit(n: &Node, score: &Score, lap: u32, depth: usize, vm: bool, out: &mut Str
                     s.instrument as u8, s.pitch, s.gain
                 )
                 .unwrap();
+                if !s.feel.straight() {
+                    writeln!(
+                        out,
+                        "{pad}    Timing {{ swing: {}u8, human: {}u8, repeats: {}u8 }},",
+                        s.feel.swing, s.feel.human, s.feel.repeats
+                    )
+                    .unwrap();
+                }
             } else {
+                let feel = if s.feel.straight() {
+                    String::new()
+                } else {
+                    format!(
+                        ".with_feel({}, {}, {})",
+                        s.feel.swing, s.feel.human, s.feel.repeats
+                    )
+                };
                 writeln!(
                     out,
-                    "{pad}    Voice::instrument(Instrument::{:?}, {}, {}),",
+                    "{pad}    Voice::instrument(Instrument::{:?}, {}, {}){feel},",
                     s.instrument, s.pitch, s.gain
                 )
                 .unwrap();
@@ -120,6 +136,7 @@ pub(crate) fn module_source(score: &Score, lap: u32) -> String {
     let mut out = format!(
         r#"use mirui::prelude::*;
 use reflow::{{Meter, Note}};
+use groove::Timing;
 #[compose(export)]
 pub fn bar() -> Entity {{
     ui! {{

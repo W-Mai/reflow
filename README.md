@@ -1,5 +1,7 @@
 # 排练 · Reflow
 
+[本地预览 · 用快编写第一段鼓](docs/quick-compose.md)
+
 **0.5.0**　[上手指南](docs/release-0.5.0.md) · [Rust 与 MirVM 接入](CRATE.md) · [手机版](docs/studio-phone.png) · [13 秒操作实录](docs/controls.mp4) · [专注模式](docs/studio-focus.png)
 
 [下载鼓曲包](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Drums.zip) · [五首鼓曲连听](https://benign.host/reflow/audio/drums.mp3) · [下载 Rust SDK](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-SDK.zip)

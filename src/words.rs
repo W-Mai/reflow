@@ -47,6 +47,7 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         "全曲" => "Song",
         "随和弦" => "Chord",
         "重命名 F2" => "Rename F2",
+        "快编 Q" => "Quick edit Q",
         "鼓组" => "Drum kit",
         "旋律乐器" => "Instruments",
         "切换曲目" => "More songs",

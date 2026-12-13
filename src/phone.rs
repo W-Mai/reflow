@@ -46,11 +46,12 @@ pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
         Column(height:540,padding:(16,20),gap:30,bg_color:${palette(&d).surface},border_radius:40,align:AlignItems::Stretch){
             Row(height:124,align:AlignItems::Center,gap:12){
-                button(d.clone(),t.clone(),Tab(Sound),124,124)
-                button(d.clone(),t.clone(),Tab(Layout),124,124)
-                button(d.clone(),t.clone(),Tab(Files),124,124)
-                button(d.clone(),t.clone(),Tab(Write),124,124)
-                button(d.clone(),t.clone(),Tab(Select),124,124)
+                button(d.clone(),t.clone(),Tab(Sound),102,124)
+                button(d.clone(),t.clone(),Tab(Layout),102,124)
+                button(d.clone(),t.clone(),Tab(Files),102,124)
+                button(d.clone(),t.clone(),Tab(Write),102,124)
+                button(d.clone(),t.clone(),Tab(Select),102,124)
+                button(d.clone(),t.clone(),Tab(Pane::Quick),102,124)
                 Spacer()
                 match ${d.pane()}{ Pane::Select=>{
                     button(d.clone(),t.clone(),Marquee,114,124)
@@ -66,6 +67,7 @@ pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
                 }}
             }
             match ${d.pane()}{
+                Pane::Quick=>{quick_tray(d.clone(),t.clone(),true)}
                 Pane::Select=>{batch_panel(d.clone(),t.clone(),true)}
                 Pane::Write=>{write_panel(d.clone(),t.clone(),true)}
                 Pane::Library=>{

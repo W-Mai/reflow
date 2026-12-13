@@ -11,7 +11,11 @@ use std::rc::Rc;
 type Snapshot = (Rc<Score>, Id, Option<usize>, bool, Vec<Id>);
 #[path = "lift.rs"]
 pub(crate) mod lift;
+#[path = "quick.rs"]
+pub mod quick;
+use crate::score::pattern::Brush;
 use lift::{Flight, Tile};
+use quick::{Op, Settings, Tool};
 const HISTORY: usize = 64;
 pub const HINT: &str =
     "点音块试听     /     上下拖调音高，左右拖调音量     /     点小节旁的 + 复制小节";
@@ -24,6 +28,7 @@ pub enum Pane {
     Select,
     Guide,
     Library,
+    Quick,
     Files,
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -76,6 +81,16 @@ pub struct Editor {
     pub notation: Notation,
     #[observe]
     pub reading: bool,
+    #[observe]
+    pub quick: Settings,
+    #[observe]
+    pub tool: Option<Tool>,
+    #[observe]
+    pub problem: Option<&'static str>,
+    #[observe]
+    pub resume: bool,
+    original: Option<Snapshot>,
+    stroke: Option<(i32, i32)>,
     #[observe]
     pub library_page: usize,
     #[observe]
@@ -174,6 +189,12 @@ impl Default for Editor {
             english: false,
             notation: Notation::default(),
             reading: false,
+            quick: Settings::default(),
+            tool: None,
+            problem: None,
+            resume: false,
+            original: None,
+            stroke: None,
             library_page: 0,
             kit: None,
             light: false,
@@ -288,7 +309,7 @@ impl Editor {
         ) = next;
         self.kit = None;
         self.flight = None;
-        if self.pane != Pane::Select {
+        if !matches!(self.pane, Pane::Select | Pane::Quick) {
             self.box_armed = false;
             self.marks.clear();
         }
@@ -576,6 +597,12 @@ impl Editor {
         self.cancel_drag();
         self.portrait = portrait;
     }
+    pub fn quick_op(&mut self, op: Op, running: bool) {
+        self.command_quick(op, running);
+    }
+    pub(crate) fn stroke_move(&mut self, tiles: Vec<(Id, Tile)>, x: i32, y: i32, finish: bool) {
+        self.paint_path(&tiles, x, y, finish);
+    }
     pub fn display_notes(&mut self, notation: Notation) {
         self.notation = notation;
     }
@@ -614,7 +641,8 @@ impl Editor {
     }
     pub fn follow(&mut self, lap: u32) {
         if self.draft.is_none()
-            && !matches!(self.pane, Pane::Select | Pane::Write)
+            && !matches!(self.pane, Pane::Select | Pane::Write | Pane::Quick)
+            && self.tool.is_none()
             && lap > self.seen_lap
             && !self.restart
             && self.score.count() > 1
@@ -723,10 +751,14 @@ impl Editor {
             .unwrap_or(Sound::new(Instrument::Bell, 60))
     }
     pub fn json(&self) -> String {
-        if self.score.count() == 1 {
-            return serde_json::to_string_pretty(&*self.score).unwrap();
+        let score = self
+            .original
+            .as_ref()
+            .map_or(self.score.as_ref(), |s| s.0.as_ref());
+        if score.count() == 1 {
+            return serde_json::to_string_pretty(score).unwrap();
         }
-        serde_json::to_string(&*self.score).expect("score has a finite tree")
+        serde_json::to_string(score).expect("score has a finite tree")
     }
     pub fn flip_library(&mut self) {
         self.library_page = (self.library_page + 1) % songs::SHELVES.len();
@@ -788,7 +820,10 @@ impl Editor {
         self.cancel_drag();
         self.box_armed = false;
         self.pane = if self.pane == pane { Pane::Sound } else { pane };
-        self.marks.clear();
+        if self.pane != Pane::Quick && self.pane != Pane::Select {
+            self.marks.clear();
+        }
+        self.quick.brush = Brush::Pick;
         if self.pane == Pane::Write {
             self.insert = !self.score.active().children().is_empty();
         }
@@ -818,6 +853,18 @@ impl Editor {
         self.tap(ids[(at + by) % ids.len()]);
     }
     pub fn tap(&mut self, id: Id) {
+        self.tap_at(id, 70);
+    }
+    pub fn tap_at(&mut self, id: Id, level: u8) {
+        if self.pane == Pane::Quick && !self.focus_mode && self.score.sound(id).is_some() {
+            self.marks.clear();
+            if self.quick.brush != Brush::Pick {
+                self.ink_start(0, 0);
+                self.paint_at(id, level);
+                self.end_try(true);
+                return;
+            }
+        }
         if self.draft.is_some() || self.score.sound(id).is_none() {
             return;
         }
@@ -901,6 +948,10 @@ impl Editor {
         }
     }
     pub(crate) fn drag_at(&mut self, id: Id, x: i32, y: i32) {
+        if self.pane == Pane::Quick && self.quick.brush != Brush::Pick && !self.focus_mode {
+            self.ink_start(x, y);
+            return;
+        }
         self.drag(id);
         if self.pane == Pane::Select && self.tuning.is_some() && self.marks.len() > 1 {
             let mut flight = Flight::default();
@@ -1141,6 +1192,9 @@ impl Editor {
         self.hover = id;
     }
     pub fn cancel_drag(&mut self) {
+        if self.stroke.is_some() {
+            self.end_try(false);
+        }
         if let Some((marks, selected, _)) = self.brush.take() {
             self.marks = marks;
             self.selected = selected;
@@ -1213,26 +1267,48 @@ pub fn bind(
     }
 }
 
+fn rectangle(entity: Entity, outputs: &Outputs<LayoutGeometry>) -> Option<Tile> {
+    let g = outputs.get(entity)?;
+    let p = g.transform().apply_rect(g.border_rect())?;
+    let (x, y) = (p[0].x.to_int(), p[0].y.to_int());
+    Some(Tile {
+        x,
+        y,
+        w: p[2].x.to_int() - x,
+        h: p[2].y.to_int() - y,
+    })
+}
 fn rectangles<'a>(
     pads: impl IntoIterator<Item = (Entity, &'a Pad)>,
     outputs: &Outputs<LayoutGeometry>,
 ) -> Vec<(Id, Tile)> {
     pads.into_iter()
-        .filter_map(|(entity, pad)| {
-            let g = outputs.get(entity)?;
-            let p = g.transform().apply_rect(g.border_rect())?;
-            let (x, y) = (p[0].x.to_int(), p[0].y.to_int());
-            Some((
-                pad.0,
-                Tile {
-                    x,
-                    y,
-                    w: p[2].x.to_int() - x,
-                    h: p[2].y.to_int() - y,
-                },
-            ))
-        })
+        .filter_map(|(entity, pad)| Some((pad.0, rectangle(entity, outputs)?)))
         .collect()
+}
+#[event]
+pub fn pad_tapped(
+    node: entity!(),
+    d: model!(Editor),
+    e: event!(Tap),
+    pads: query!(Pad),
+    outputs: res!(Outputs<LayoutGeometry>),
+) {
+    let Some(pad) = pads.get(node) else {
+        return;
+    };
+    if d.pane() == Pane::Quick
+        && d.quick().brush != Brush::Pick
+        && !d.focus_mode()
+        && let Some(tile) = rectangle(node, &outputs)
+    {
+        d.tap_at(
+            pad.0,
+            tile.level(e.x.to_int(), e.y.to_int(), d.score().direction.vertical()),
+        );
+    } else {
+        d.tap(pad.0);
+    }
 }
 #[event]
 pub fn moving(
@@ -1241,6 +1317,15 @@ pub fn moving(
     pads: query!(Entity, Pad),
     outputs: res!(Outputs<LayoutGeometry>),
 ) {
+    if d.pane() == Pane::Quick && d.quick().brush != Brush::Pick && !d.focus_mode() {
+        d.stroke_move(
+            rectangles(pads, &outputs),
+            e.x.to_int(),
+            e.y.to_int(),
+            false,
+        );
+        return;
+    }
     if d.pane() != Pane::Select && !d.tuning().is_some_and(|t| t.axis == Axis::Swap) {
         d.tune(e.dx.to_int(), e.dy.to_int());
         return;
@@ -1266,6 +1351,10 @@ pub fn dropped(
     pads: query!(Entity, Pad),
     outputs: res!(Outputs<LayoutGeometry>),
 ) {
+    if d.pane() == Pane::Quick && d.quick().brush != Brush::Pick && !d.focus_mode() {
+        d.stroke_move(rectangles(pads, &outputs), e.x.to_int(), e.y.to_int(), true);
+        return;
+    }
     d.drop_tiles(rectangles(pads, &outputs), e.x.to_int(), e.y.to_int());
 }
 

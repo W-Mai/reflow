@@ -92,7 +92,7 @@ impl Reflow {
         self.1.language(english);
     }
     pub fn reading(&self) -> bool {
-        self.1.reading()
+        self.1.reading() || self.1.tool().is_some()
     }
     pub fn take_notation_change(&mut self) -> Option<String> {
         let view = self.1.notation();
@@ -188,8 +188,22 @@ impl Reflow {
     pub fn additive(&self, down: bool) {
         self.1.additive(down);
     }
-    pub fn key(&self, key: &str) {
+    pub fn key(&mut self, key: &str) {
+        // Window shortcuts arrive outside Mirui's surface event queue.
+        // Forward this user gesture so keyboard-only sessions can start audio.
+        self.0.notify_host_interaction();
+        use crate::editor::quick::Op;
         use crate::studio::Key::*;
+        if self.1.tool().is_some() {
+            let k = match key {
+                "escape" => Q(Op::Done(false)),
+                "enter" => Q(Op::Done(true)),
+                " " => Q(Op::Listen),
+                _ => return,
+            };
+            k.activate(&self.1, &self.2);
+            return;
+        }
         if self.reading() {
             if matches!(key, "escape" | "l") {
                 self.1.note_picker(false);
@@ -212,6 +226,7 @@ impl Reflow {
             }
             "escape" if self.1.box_armed() => Marquee,
             "b" => Marquee,
+            "q" if !self.1.focus_mode() => Tab(Pane::Quick),
             "all" => AllPads,
             "same" => Similar,
             "v" if !self.1.focus_mode() => Tab(Pane::Select),

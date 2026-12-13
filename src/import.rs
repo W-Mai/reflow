@@ -71,7 +71,8 @@ pub(super) fn encode(mut score: Score, key: &str) -> Result<Vec<u8>, String> {
     // Reflow's modules have no bundled assets. Chunk order is playback order.
     let compiler = mircc::Compiler::new()
         .with_module_name("reflow_bar")
-        .with_api(super::ReflowApi::description());
+        .with_api(super::ReflowApi::description())
+        .with_api(super::GrooveApi::description());
     for i in 0..score.count() {
         score.page = i;
         let source = crate::export::module_source(&score, i as u32);
@@ -240,6 +241,9 @@ fn read_node(
         let sound = if let Some(n) = world.get::<Note>(e) {
             Sound {
                 gain: n.gain,
+                feel: world
+                    .get::<super::Timing>(e)
+                    .map_or_else(Default::default, |t| t.feel()),
                 ..Sound::new(*Instrument::ALL.get(n.instrument as usize)?, n.pitch)
             }
         } else {

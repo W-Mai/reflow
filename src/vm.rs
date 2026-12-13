@@ -34,12 +34,39 @@ mirui::native_manifest! {
     components: [Meter, Note];
 }
 
+/// Keep the v1 meter/note ABI intact for old scores and hosts.
+#[mirui::component]
+#[mirui::native(namespace = "groove", component)]
+#[derive(Clone, Copy)]
+pub struct Timing {
+    pub swing: u8,
+    pub human: u8,
+    pub repeats: u8,
+}
+impl Timing {
+    fn feel(self) -> crate::feel::Feel {
+        crate::feel::Feel {
+            swing: self.swing.min(100),
+            human: self.human.min(100),
+            repeats: self.repeats.clamp(1, 8),
+        }
+    }
+}
+mirui::native_manifest! {
+    pub GrooveApi;
+    namespace = "groove";
+    version = 1;
+    types: [Timing];
+    components: [Timing];
+}
+
 /// Newly mounted entities need their own playback signals, including after reload.
 #[system(order=Animation)]
 fn bind_module(
     clock: model!(Transport),
     bars: query!(Entity, Meter; without Measure;),
     notes: query!(Entity, Note; without Voice;),
+    timings: query!(Timing),
     commands: commands!(),
 ) {
     for (entity, spec) in bars {
@@ -55,10 +82,11 @@ fn bind_module(
     }
     for (entity, n) in notes {
         if let Some(&instrument) = Instrument::ALL.get(usize::from(n.instrument)) {
-            commands.insert(
-                entity,
-                Voice::instrument(instrument, n.pitch.clamp(24, 96), n.gain.min(100)),
-            );
+            let mut voice = Voice::instrument(instrument, n.pitch.clamp(24, 96), n.gain.min(100));
+            if let Some(t) = timings.get(entity) {
+                voice.sound.feel = t.feel();
+            }
+            commands.insert(entity, voice);
         }
     }
 }
@@ -71,11 +99,15 @@ fn meter_view() {}
 pub const BAR_FUEL: u32 = 8192;
 
 /// Install once in an app with default widgets, default systems and an AudioPlugin.
-/// When configuring ModuleResourcesPlugin yourself, register ReflowApi and use
+/// When configuring ModuleResourcesPlugin yourself, register ReflowApi and GrooveApi and use
 /// [bind] instead.
 pub fn install<B: Surface, F: RendererFactory<B>>(app: &mut App<B, F>) -> TransportHandle {
     let own_runtime = app.world.resource::<VmRuntime>().is_none();
-    app.add_plugin(ModuleResourcesPlugin::new().with_native_api::<ReflowApi>());
+    app.add_plugin(
+        ModuleResourcesPlugin::new()
+            .with_native_api::<ReflowApi>()
+            .with_native_api::<GrooveApi>(),
+    );
     if own_runtime && let Some(vm) = app.world.resource_mut::<VmRuntime>() {
         vm.fuel_budget = BAR_FUEL;
     }

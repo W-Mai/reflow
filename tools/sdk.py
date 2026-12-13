@@ -24,7 +24,7 @@ def main():
     ]))["packages"][0]
     name, version = crate["name"], crate["version"]
     slug = f"{name}-{version}"
-    target = Path("dist") / version / "sdk"
+    target = Path(os.environ.get("REFLOW_DIST", str(Path("dist") / version))) / "sdk"
     target.mkdir(parents=True, exist_ok=True)
     subprocess.run(["cargo", "package", "--locked"], check=True)
     package = target / f"{slug}.crate"

@@ -30,7 +30,11 @@ use mirui::ui::{
     widgets::{ParagraphStyle, Slider, Text, TextOverflow},
 };
 use note_picker::note_panel;
+#[path = "workshop.rs"]
+mod workshop;
+use crate::editor::quick::Op;
 use phone::{phone_header, phone_panel, phone_strip};
+use workshop::{quick_panel, quick_tray};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Dial {
@@ -94,6 +98,7 @@ pub(crate) enum Key {
     Open,
     Save,
     Tab(Pane),
+    Q(Op),
     Undo,
     Redo,
     Play,
@@ -148,6 +153,7 @@ impl Key {
             Kind(q) => target(d).quality == q,
             Listen(mode) => d.draft().is_some_and(|p| p.listening == Some(mode)),
             Tab(p) => d.pane() == p,
+            Q(op) => op.active(d),
             Demo(i) => d.score().track == Some(i) && d.score().title.is_empty(),
             Bar(i) => d.score().page == i,
             Bank(kit) => drum_bank(d) == kit,
@@ -292,7 +298,9 @@ impl Key {
                         if sign > 0 { "+" } else { "-" }
                     );
                 }
+                Q(op) => return op.text(d).into(),
                 Tab(p) => match p {
+                    Pane::Quick => "快编 Q",
                     Library => "示例",
                     Sound => "声音",
                     Write => "写旋律 1-8",
@@ -333,6 +341,7 @@ impl Key {
     }
     fn caption(self, d: &EditorHandle) -> String {
         match self {
+            Q(op) => op.text(d).into(),
             Demo(i) => pair(d, TITLES[i]).into(),
             MoreSongs => format!("{} / {}", d.library_page() + 1, SHELVES.len()),
             Harmony => d.score().chord().symbol(),
@@ -485,6 +494,7 @@ impl Key {
             Language => d.language(!d.english()),
             Focus => d.focus(!d.focus_mode()),
             Tab(p) => d.show(p),
+            Q(op) => op.run(d, t),
             Rename => d.action(Action::Rename),
             MoreSongs => d.flip_library(),
             Step(k, n) => d.tweak(k.change(n)),
@@ -533,6 +543,7 @@ fn face(d: &EditorHandle, t: &TransportHandle, k: Key) -> Color {
     } else if matches!(
         k,
         Demo(_)
+            | Q(_)
             | Reading
             | ReadAs(_)
             | Reference(_)
@@ -581,7 +592,9 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
     } else {
         24
     };
-    let size = if k == Reading {
+    let size = if matches!(k, Q(_)) {
+        if h > 80 { 36 } else { 16 }
+    } else if k == Reading {
         if h > 80 { 34 } else { 15 }
     } else if k == Rename {
         if h > 80 { 38 } else { 15 }
@@ -627,7 +640,7 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
                 translate_y:${if d.hot()==Some(k)&&d.held()!=Some(k){-2}else{0}},
                 animate:(bg_color=SNAPPY,scale=SNAPPY,translate_y=SNAPPY)
             )[IgnoreHitTest]{
-                if ${!matches!(k,Reading|ReadAs(_)|Reference(_)|Numerals(_)|Language|Beats|Bar(_)|Root(_)|Kind(_)|Commit(_))}{
+                if ${!matches!(k,Q(op) if !op.icon()) && !matches!(k,Reading|ReadAs(_)|Reference(_)|Numerals(_)|Language|Beats|Bar(_)|Root(_)|Kind(_)|Commit(_))}{
                     View(frame:icon)[Glyph{key:k,d:d.clone(),t:t.clone()},IgnoreHitTest]
                 }
                 if ${k==Rename}{
@@ -635,7 +648,7 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
                         paragraph:ParagraphStyle::label_start().with_overflow(TextOverflow::Ellipsis),
                         text_color:${palette(&d).text})[IgnoreHitTest]
                 }
-                if ${matches!(k,Reading|ReadAs(_)|Reference(_)|Numerals(_)|Language|Harmony|Root(_)|Kind(_)|Commit(_)|Beats|Bar(_)|Demo(_)|MoreSongs|Json|Rust|Bundle|SongBundle|Wave)}{
+                if ${matches!(k,Q(op) if !op.icon()) || matches!(k,Reading|ReadAs(_)|Reference(_)|Numerals(_)|Language|Harmony|Root(_)|Kind(_)|Commit(_)|Beats|Bar(_)|Demo(_)|MoreSongs|Json|Rust|Bundle|SongBundle|Wave)}{
                     Text(text:${k.caption(&d)},font_size:${if matches!(k,Bar(_)) && d.score().count()>13 && k.caption(&d).len()>4{11}else{size}},capacity:32,
                         text_color:${if matches!(k,Commit(_))&&target(&d)==d.score().chord(){palette(&d).disabled}
                          else if k==Commit(Change::Remap){palette(&d).canvas}
@@ -798,12 +811,14 @@ fn sound_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
 fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
         Row(height:74,padding:(10,0),gap:6,align:AlignItems::Center,border_radius:19,bg_color:${palette(&d).surface}){
-            button(d.clone(),t.clone(),Tab(Sound),46,46)
-            button(d.clone(),t.clone(),Tab(Layout),46,46)
-            button(d.clone(),t.clone(),Tab(Write),46,46)
-            button(d.clone(),t.clone(),Tab(Select),46,46)
+            button(d.clone(),t.clone(),Tab(Sound),36,46)
+            button(d.clone(),t.clone(),Tab(Layout),36,46)
+            button(d.clone(),t.clone(),Tab(Write),36,46)
+            button(d.clone(),t.clone(),Tab(Select),36,46)
+            button(d.clone(),t.clone(),Tab(Pane::Quick),36,46)
             View(frame:(1,30),bg_color:${palette(&d).line})
             match ${d.pane()}{
+                Pane::Quick=>{quick_tray(d.clone(),t.clone(),false)}
                 Pane::Select=>{batch_panel(d.clone(),t.clone(),false)}
                 Pane::Write=>{write_panel(d.clone(),t.clone(),false)}
                 Pane::Sound=>{sound_panel(d.clone(),t.clone())}
@@ -875,7 +890,10 @@ pub fn studio(d: model!(Editor), t: model!(Transport)) {
             walk ${d.reading().then_some(d.portrait())} with phone by phone{
                 note_panel(d.clone(),t.clone(),phone)
             }
-            if ${d.message()!=HINT && d.draft().is_none() && !d.reading()}{
+            walk ${d.tool().map(|tool|(d.portrait(),tool))} with item by item{
+                quick_panel(d.clone(),t.clone(),item.0,item.1)
+            }
+            if ${d.message()!=HINT && d.draft().is_none() && !d.reading() && d.tool().is_none()}{
                 Text(left:${if d.portrait(){60}else{320}},top:${if d.portrait(){318}else{134}},width:${if d.portrait(){1080}else{560}},height:${if d.portrait(){132}else{44}},
                     text:${tr(&d,d.message())},capacity:164,font_size:${if d.portrait(){32}else{16}},
                     paragraph:ParagraphStyle::label(),border_radius:14,bg_color:${palette(&d).text},text_color:${palette(&d).canvas})[IgnoreHitTest]
