@@ -33,11 +33,11 @@ impl Reflow {
         clock.set_player(player);
         Self(app, editor, clock)
     }
-    pub fn portrait(&self, enabled: bool) {
+    pub fn viewport(&self, portrait: bool, height: u16) {
+        self.1.resize(portrait, i32::from(height));
         self.0
             .backend
-            .set_logical_size(Some((W, if enabled { 2100 } else { H })));
-        self.1.set_portrait(enabled);
+            .set_logical_size(Some((W, self.1.viewport_height() as u16)));
     }
     pub fn light(&self) -> bool {
         self.1.light()
@@ -87,30 +87,27 @@ impl Reflow {
         self.1.notice("无法打开文件，请检查格式及大小");
     }
     pub fn key(&self, key: &str) {
-        use crate::editor::Action::*;
-        match key {
-            " " => {
-                if self.2.running() {
-                    self.2.stop()
-                } else {
-                    self.2.start()
-                }
-            }
-            "arrowup" => self.1.tweak(score::Edit::Pitch(1)),
-            "arrowdown" => self.1.tweak(score::Edit::Pitch(-1)),
-            "arrowleft" => self.1.tweak(score::Edit::Gain(-5)),
-            "arrowright" => self.1.tweak(score::Edit::Gain(5)),
-            "m" => self.1.action(Edit(score::Edit::Mute)),
-            "undo" => self.1.action(Undo),
-            "redo" => self.1.action(Redo),
-            "save" => self.1.action(Save),
-            "open" => self.1.action(Open),
-            "escape" => self.1.show(editor::Pane::Sound),
-            "theme" => self.theme(!self.light()),
-            "next" => self.1.adjacent_pad(true, self.2.lap()),
-            "prev" => self.1.adjacent_pad(false, self.2.lap()),
-            _ => {}
-        }
+        use crate::studio::Key::*;
+        let control = match key {
+            " " => Play,
+            "m" => Mute,
+            "undo" => Undo,
+            "redo" => Redo,
+            "save" => Save,
+            "open" => Open,
+            "f" => Focus,
+            "theme" => Theme,
+            "escape" if self.1.focus_mode() => Focus,
+            "next" => PadBy(true),
+            "prev" => PadBy(false),
+            "arrowup" => Step(crate::studio::Dial::Pitch, 1),
+            "arrowdown" => Step(crate::studio::Dial::Pitch, -1),
+            "arrowleft" => return self.1.tweak(score::Edit::Gain(-5)),
+            "arrowright" => return self.1.tweak(score::Edit::Gain(5)),
+            "escape" => return self.1.show(editor::Pane::Sound),
+            _ => return,
+        };
+        control.activate(&self.1, &self.2);
     }
     pub fn tick(&mut self) {
         self.0.step();

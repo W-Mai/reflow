@@ -1,5 +1,6 @@
 use crate::music::{Instrument, Sound, Transport, Voice};
 use crate::score::{Edit, Id, Score, preset};
+use crate::studio::Key;
 use mirui::prelude::*;
 use mirui::ui::{LayoutGeometry, Outputs};
 use std::collections::VecDeque;
@@ -55,6 +56,8 @@ pub struct Editor {
     #[observe]
     pub portrait: bool,
     #[observe]
+    pub viewport_height: i32,
+    #[observe]
     pub selected: Id,
     #[observe]
     pub preset: Option<usize>,
@@ -68,6 +71,24 @@ pub struct Editor {
     pub revision: u32,
     #[observe]
     pub hover: Id,
+    #[observe]
+    pub(crate) focus_mode: bool,
+    #[observe]
+    pub(crate) hot: Option<Key>,
+    #[observe]
+    pub(crate) held: Option<Key>,
+    #[observe]
+    pub(crate) clicked: Option<Key>,
+    #[observe]
+    pub(crate) tip: Option<(Key, i32, i32)>,
+    #[observe]
+    pub(crate) hot_pad: Id,
+    #[observe]
+    pub(crate) pressed_pad: Id,
+    anchor: (i32, i32),
+    delay: u16,
+    bounce: u16,
+    notice_age: u16,
     past: VecDeque<Snapshot>,
     future: Vec<Snapshot>,
     seen_lap: u32,
@@ -93,12 +114,24 @@ impl Default for Editor {
             english: false,
             light: false,
             portrait: false,
+            viewport_height: crate::H as i32,
             preset: Some(7),
             message: HINT,
             can_undo: false,
             can_redo: false,
             revision: 0,
             hover: 0,
+            focus_mode: false,
+            hot: None,
+            held: None,
+            clicked: None,
+            tip: None,
+            hot_pad: 0,
+            pressed_pad: 0,
+            anchor: (0, 0),
+            delay: 0,
+            bounce: 0,
+            notice_age: 0,
             past: VecDeque::new(),
             future: Vec::new(),
             seen_lap: 0,
@@ -138,7 +171,103 @@ impl Editor {
 }
 #[model]
 impl Editor {
+    pub fn focus(&mut self, enabled: bool) {
+        self.cancel_drag();
+        self.reset_pointer();
+        self.focus_mode = enabled;
+        self.message = HINT;
+    }
+    fn reset_pointer(&mut self) {
+        self.held = None;
+        self.hot = None;
+        self.tip = None;
+        self.delay = 0;
+        self.hot_pad = 0;
+        self.pressed_pad = 0;
+    }
+    pub(crate) fn point(&mut self, k: Key, over: bool, x: i32, y: i32) {
+        if over {
+            self.hot = Some(k);
+            self.anchor = (x, y);
+            self.tip = None;
+            self.delay = 360;
+        } else if self.hot == Some(k) {
+            self.hot = None;
+            self.tip = None;
+            self.delay = 0;
+        }
+    }
+    pub(crate) fn press(&mut self, k: Key, x: i32, y: i32) {
+        self.held = Some(k);
+        self.anchor = (x, y);
+        self.delay = 0;
+        self.tip = None;
+    }
+    pub(crate) fn explain(&mut self, k: Key) {
+        self.tip = Some((k, self.anchor.0, self.anchor.1));
+    }
+    pub(crate) fn lift(&mut self, k: Key) {
+        if self.held == Some(k) {
+            self.held = None;
+            self.tip = None;
+        }
+    }
+    pub(crate) fn pulse(&mut self, k: Key) {
+        self.lift(k);
+        self.tip = None;
+        self.clicked = Some(k);
+        self.bounce = 95;
+    }
+    pub(crate) fn pad_over(&mut self, id: Id, over: bool) {
+        if over {
+            self.hot_pad = id;
+        } else if self.hot_pad == id {
+            self.hot_pad = 0;
+        }
+    }
+    pub(crate) fn pad_down(&mut self, id: Id, down: bool) {
+        if down {
+            self.pressed_pad = id;
+        } else if self.pressed_pad == id {
+            self.pressed_pad = 0;
+        }
+    }
+    pub(crate) fn feedback(&mut self, dt: u16) {
+        if self.delay > 0 {
+            self.delay = self.delay.saturating_sub(dt);
+            if let (0, Some(k)) = (self.delay, self.hot) {
+                self.explain(k);
+            }
+        }
+        if self.bounce > 0 {
+            self.bounce = self.bounce.saturating_sub(dt);
+            if self.bounce == 0 {
+                self.clicked = None;
+            }
+        }
+        if self.message != HINT {
+            self.notice_age = self.notice_age.saturating_add(dt);
+            if self.notice_age > 2800 {
+                self.message = HINT;
+            }
+        } else {
+            self.notice_age = 0;
+        }
+    }
     pub fn set_portrait(&mut self, portrait: bool) {
+        self.resize(portrait, if portrait { 2100 } else { crate::H as i32 });
+    }
+    pub fn resize(&mut self, portrait: bool, height: i32) {
+        let height = if portrait {
+            height.clamp(1500, 3000)
+        } else {
+            height.clamp(660, 1340)
+        };
+        if self.portrait == portrait && self.viewport_height == height {
+            return;
+        }
+        self.viewport_height = height;
+        self.reset_pointer();
         self.cancel_drag();
         self.portrait = portrait;
     }
@@ -261,6 +390,7 @@ impl Editor {
         }
     }
     pub fn notice(&mut self, text: &'static str) {
+        self.notice_age = 0;
         self.message = text;
     }
     pub fn command(&self) -> u8 {
@@ -463,6 +593,7 @@ pub fn bind(
     pads: query!(Pad, mut Voice),
     dt: res!(mirui::ecs::DeltaTimeMs),
 ) {
+    d.feedback(dt.0);
     if d.flash().is_some() {
         d.update_preview(dt.0);
     }

@@ -21,9 +21,9 @@ page = '''<!doctype html><html lang="zh-CN">
 <style>
 * {margin:0} body {background:var(--page,#090c16); display:grid; min-height:100dvh; place-items:center}
 @media(prefers-color-scheme:light){:root{--page:#f2f5fc}}
-canvas {width:min(100vw,160dvh,1440px);aspect-ratio:8/5;display:block;outline:none;touch-action:none;user-select:none}
+canvas {width:min(100vw,181.81dvh,1600px);height:min(100dvh,111.66vw,1786px);display:block;outline:none;touch-action:none;user-select:none}
 @media(max-aspect-ratio: 9/10) {
-  canvas { width:min(100vw,57.142857dvh,750px);aspect-ratio:4/7 }
+  canvas { width:min(100vw,80dvh,900px);height:min(100dvh,250vw,2250px) }
 }
 </style>
 <div id="loading" role="status" style="position:absolute;color:#8294bc;font:18px system-ui">排练 · Loading Reflow…</div>
@@ -44,8 +44,14 @@ __GLUE__
  await wasm_bindgen({module_or_path});
  const synth = new wasm_bindgen.Reflow(document.querySelector('canvas'));
  const portrait = matchMedia('(max-aspect-ratio: 9/10)');
- synth.portrait(portrait.matches);
- portrait.addEventListener('change', e => synth.portrait(e.matches));
+ const canvas = document.querySelector('canvas');
+ const fit = () => {
+   const {width,height} = canvas.getBoundingClientRect();
+   if (width && height) synth.viewport(portrait.matches, Math.round(1200 * height / width));
+ };
+ fit();
+ new ResizeObserver(fit).observe(canvas);
+ portrait.addEventListener('change', fit);
  const themeKey = 'reflow.theme.v1';
  const system = matchMedia('(prefers-color-scheme: light)');
  let preferred = null;
@@ -102,7 +108,7 @@ __GLUE__
        : key === 'escape' ? 'escape'
        : !command && !e.altKey && key === '[' ? 'prev'
        : !command && !e.altKey && key === ']' ? 'next'
-       : !command && !e.altKey && [' ', 'arrowleft','arrowright','arrowup','arrowdown','m'].includes(key) ? key : null;
+       : !command && !e.altKey && [' ', 'arrowleft','arrowright','arrowup','arrowdown','m','f'].includes(key) ? key : null;
    if (action) { e.preventDefault(); if (!e.repeat || action.startsWith("arrow")) synth.key(action); }
  });
  const draw = () => {

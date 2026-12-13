@@ -26,7 +26,7 @@ mirui = { version = "=0.61.2", default-features = false, features = ["audio", "s
 
 ## 演奏动态小节 / Playing a dynamic bar
 
-编辑器里点 **导出 → MirVM .mirx**。在宿主里安装默认控件、默认系统和 AudioPlugin，再调用下列函数。挂载后由用户操作触发 `clock.start()`。一个应用安装一次播放器，同时播放一个小节。
+编辑器里点 **导出 → MirVM**。在宿主里安装默认控件、默认系统和 AudioPlugin，再调用下列函数。挂载后由用户操作触发 `clock.start()`。一个应用安装一次播放器，同时播放一个小节。
 
 Choose **Export → MirVM .mirx**. Install default widgets, default systems and an AudioPlugin on your Mirui app first. Call the following function once, then start the clock from a user gesture. Keep one active measure per player.
 

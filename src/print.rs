@@ -195,7 +195,9 @@ pub fn ornament(
     figure: component!(),
     desk: model!(
         component.d,
-        watch(score, tuning, flash, selected, pane, light, portrait)
+        watch(
+            score, tuning, flash, selected, pane, light, portrait, focus_mode
+        )
     ),
     clock: model!(component.t, watch(cursor, running)),
     paint: paint!(),
@@ -231,15 +233,16 @@ pub fn ornament(
     let e = envelopes[0];
     let r = paint.rect();
     let (w, h) = (r.w.to_f32(), r.h.to_f32());
-    let keys = !desk.portrait
+    let keys = !desk.focus_mode
+        && !desk.portrait
         && desk.selected == figure.id
         && matches!(desk.pane, Pane::Sound | Pane::Guide)
         && playable(r.w, r.h);
     let wide = h < 108.;
     let radius = if keys {
         w.min(h) / 2. - 47.
-    } else if wide {
-        (h * 0.38).min((w - 82.) * 0.50)
+    } else if wide || w < 106. {
+        (h * 0.38).min(w * 0.38)
     } else {
         ((h - 34.) * 0.46).min(w * 0.44)
     };
@@ -263,7 +266,7 @@ pub fn ornament(
         return;
     }
     let cx = r.x + r.w / 2;
-    let cy = r.y + r.h / 2 + Fixed::from_int(if keys || wide { 0 } else { 6 });
+    let cy = r.y + r.h / 2 + Fixed::from_int(if keys || wide || w < 106. { 0 } else { 6 });
     let center = paint.transform().compose(&Transform::translate(cx, cy));
     let scale = Fixed::from_f32(radius / 100.);
     let pose = center.compose(&Transform::scale(scale, scale));

@@ -497,3 +497,49 @@ fn adjacent_pad_wraps_without_changing_the_score() {
     assert_eq!(before, d.json());
     assert_eq!(rev, d.revision());
 }
+
+#[test]
+fn resizing_the_measure_keeps_vertical_timing_and_history() {
+    // A non-uniform three-note run with two gaps exposes unscaled rows.
+    fn run(height: u16, phone: bool, focus: bool) -> Vec<(u8, u16)> {
+        let mut app = App::headless(W, height);
+        let rec = Recording::default();
+        app.add_plugin(AudioPlugin::new(rec.clone(), &BANK));
+        let (d, t) = reflow::install(&mut app);
+        for op in [
+            Edit::Preset(6),
+            Edit::Tempo(12),
+            Edit::Rotate,
+            Edit::Split(true),
+            Edit::Pitch(2),
+            Edit::Split(true),
+            Edit::Pitch(3),
+            Edit::Weight(1),
+        ] {
+            d.action(Action::Edit(op));
+        }
+        let before = (d.json(), d.revision());
+        d.resize(phone, height.into());
+        d.focus(focus);
+        app.advance_ms(48);
+        t.start();
+        app.advance_ms(80);
+        let mut heard = rec.notes();
+        assert_eq!(heard.len(), 1);
+        d.focus(!focus);
+        app.advance_ms(1850);
+        heard.extend(rec.notes());
+        assert!(t.running());
+        assert_eq!(before, (d.json(), d.revision()));
+        assert_eq!(heard.len(), 3);
+        heard
+    }
+    let original = run(H, false, false);
+    for (height, phone, focus) in [(675, false, true), (1500, true, false), (2597, true, true)] {
+        let notes = run(height, phone, focus);
+        for (&(key, length), &(expected, duration)) in notes.iter().zip(&original) {
+            assert_eq!(key, expected);
+            assert!(length.abs_diff(duration) <= 1, "{notes:?} vs {original:?}");
+        }
+    }
+}

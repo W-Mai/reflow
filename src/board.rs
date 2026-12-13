@@ -1,5 +1,6 @@
+use crate::score::BOARD;
 use crate::theme::palette;
-use crate::words::{name, tr};
+
 use crate::{editor::EditorHandle, music::TransportHandle};
 use crate::{
     editor::{Editor, Pad, Pane, dropped, moving},
@@ -14,15 +15,56 @@ use mirui::ui::{
     widgets::{ParagraphStyle, Text},
 };
 
+// Preserve the ratios used by the exported score. The horizontal axis is
+// unchanged, and every vertical minimum and gap scales with the live measure.
+pub(crate) fn height(d: &EditorHandle) -> i32 {
+    // Insets, headers and the optional editing controls are fixed. Every
+    // additional row of the viewport belongs to the playable measure.
+    let chrome = match (d.portrait(), d.focus_mode()) {
+        (false, false) => 224,
+        (false, true) => 92,
+        (true, false) => 900,
+        (true, true) => 212,
+    };
+    d.viewport_height() - chrome
+}
+fn scaled(d: &EditorHandle, px: i32) -> Fixed {
+    Fixed::from_ratio(px * height(d), BOARD.1)
+}
+
 fn label(s: Sound) -> String {
-    if s.muted {
-        return "-".into();
-    }
     match s.instrument {
         Instrument::Kick => "K".into(),
         Instrument::Hat => "H".into(),
         Instrument::Snare => "S".into(),
         _ => pitch(s.pitch),
+    }
+}
+
+#[compose]
+fn pitch_key(d: model!(Editor), key: u8) -> Entity {
+    let over = Signal::new(false);
+    let (enter, fill, ink) = (over.clone(), over.clone(), over.clone());
+    let down = Signal::new(false);
+    let (press, lift, cancel) = (down.clone(), down.clone(), down.clone());
+    ui! {
+        Stack(frame:34,
+            left:Dimension::Percent(key_position(key).x),
+            top:Dimension::Percent(key_position(key).y))
+            on HoverChanged {enter.set(event.hovered);}
+            on Pressed {press.set(true);}
+            on Released {lift.set(false);}
+            on PressCancelled {cancel.set(false);}
+            on Tap {d.play_key(key);}
+        {
+            Text(style:StylePreset::OVERLAY,text:KEYS[key as usize],font_size:14,border_radius:17,
+                paragraph:ParagraphStyle::label(),
+                scale:${if down.get(){0.88}else if over.get(){1.12}else{1.0}},
+                bg_color:${if key==marker(note(&d).pitch){palette(&d).primary}else if fill.get(){palette(&d).selected}else{palette(&d).control}},
+                text_color:${if key==marker(note(&d).pitch){palette(&d).canvas}else if ink.get(){palette(&d).primary}else if KEYS[key as usize].len()==1{palette(&d).text}else{palette(&d).secondary}},
+                animate:(scale=SNAPPY,bg_color=SNAPPY,text_color=SNAPPY)
+            )[IgnoreHitTest]
+        }
     }
 }
 
@@ -34,42 +76,36 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
     let glow = voice.lit.clone();
     ui! {
         Stack (
-            grow: weight, min_width:46,min_height:34,
+            grow: weight, min_width:46,min_height:${scaled(&d,34)},
             bg_color: ${ palette(&d).pad(current(&d,id),glow.get()) },
             container:true, clip_children:true, border_radius:14,
             animate:(bg_color = SNAPPY)
         ) [voice,Pad(id), TouchAction::None]
+          on HoverChanged {d.pad_over(id,event.hovered);}
+          on Pressed {d.pad_down(id,true);}
+          on PressCancelled {d.pad_down(id,false);}
+          on Released {d.pad_down(id,false);}
           on Tap {d.tap(id);}
           on DragStart {d.drag(id);}
           on DragMove(moving::callback(d.clone()))
           on DragEnd(dropped::callback(d.clone()))
           on DragCancel {d.cancel_drag();}
         {
-            View(style:StylePreset::OVERLAY) [
+            View(style:StylePreset::OVERLAY,
+                scale:${if d.pressed_pad()==id{0.93}else if d.hot_pad()==id{1.045}else{1.0}},
+                animate:(scale=SNAPPY)) [
                 Print::new(d.clone(),t.clone(),id,pulse), IgnoreHitTest
             ]
-            if ${d.portrait()} {
-                Text(left:10,top:5,text:${label(current(&d,id))},font_size:31,capacity:12,
-                    visible:@(width,height){width>=148 && height>=54},
+            if ${!d.focus_mode() && !current(&d,id).muted} {
+                Text(left:10,top:6,text:${label(current(&d,id))},capacity:10,
+                    font_size:${if d.portrait(){31}else{16}},
+                    visible:@(width,height){width>=106 && height>=68},
                     text_color:${palette(&d).text})[IgnoreHitTest]
-            } else {
-            Row(left:0, top:0, width:Dimension::FULL, height:@height {height.min(Fixed::from_int(46))},
-                padding: (12,0), gap:8,align:AlignItems::Center) [IgnoreHitTest] {
-                Text(text:${label(current(&d,id))},capacity:8,
-                    font_size:@width {if width<135 {14}else{18}},
-                    text_color:${if current(&d,id).muted{palette(&d).secondary}else{palette(&d).text}})
-                Text(text:${name(&d,current(&d,id).instrument)},capacity:16,font_size:14,
-                    visible:@(width,height) {width>=196 && height>=108},
-                    text_color:${palette(&d).voice(current(&d,id).instrument)})
-                Spacer()
-                if ${current(&d,id).muted} {
-                    Text(text:${tr(&d,"已静音")},capacity:12,visible:@(width,height){width>=184 && height<108},font_size:13,text_color:${palette(&d).secondary})
-                }
-                Text(text:${let s=current(&d,id); if s.muted {tr(&d,"已静音").into()} else {format!("{}%",s.gain)}},
-                    capacity:12,visible:@(width,height) {width>=122 && height>=108},font_size:14,text_color:${palette(&d).secondary})
             }
-            }
-            if ${!d.portrait() && d.selected()==id && matches!(d.pane(),Pane::Sound|Pane::Guide)} {
+            // Mount twelve interactive keys only on the selected pad. Cached
+            // branches would retain every dial, even on dense drum tracks.
+            walk ${(!d.focus_mode() && !d.portrait() && d.selected()==id &&
+                matches!(d.pane(),Pane::Sound|Pane::Guide)).then_some(id)} with focused by focused {
                 Stack(visible:@(width,height){playable(width,height)},
                     left:@(width,height){(width-width.min(height))/2+Fixed::from_int(8)},
                     top:@(width,height){(height-width.min(height))/2+Fixed::from_int(8)},
@@ -77,19 +113,12 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
                     height:@(width,height){(width.min(height)-Fixed::from_int(50)).max(Fixed::ZERO)}
                 ){
                     walk ${0..12u8} with key by key {
-                        Text(text:KEYS[key as usize],font_size:14,frame:34,border_radius:17,
-                            paragraph:ParagraphStyle::label(),
-                            left:Dimension::Percent(key_position(key).x),
-                            top:Dimension::Percent(key_position(key).y),
-                            bg_color:${if key==marker(note(&d).pitch){palette(&d).primary}else{palette(&d).control}},
-                            text_color:${if key==marker(note(&d).pitch){palette(&d).canvas}else if KEYS[key as usize].len()==1{palette(&d).text}else{palette(&d).secondary}},
-                            animate:(bg_color=SNAPPY,text_color=SNAPPY)
-                        ) on Tap { d.play_key(key); }
+                        pitch_key(d.clone(),key)
                     }
                 }
             }
             View(style:StylePreset::OVERLAY,border_radius:14,
-                border_color:${if d.hover()==id {palette(&d).text} else if d.selected()==id {palette(&d).primary}
+                border_color:${if d.hover()==id || d.hot_pad()==id {palette(&d).text} else if d.selected()==id {palette(&d).primary}
                     else {mix(palette(&d).canvas,palette(&d).voice(current(&d,id).instrument),48)}},
                 border_width:${if d.hover()==id || d.selected()==id{if d.portrait(){6}else{2}}else if d.portrait(){2}else{1}},
                 animate:(border_color=SNAPPY))[IgnoreHitTest]
@@ -125,7 +154,7 @@ fn branch(d: model!(Editor), t: model!(Transport), key: u64) -> Entity {
                 },
                 min_height: ${
                     let s = d.score();
-                    s.node(id).minimum(s.gap).1
+                    scaled(&d,s.node(id).minimum(s.gap).1)
                 },
                 column_gap: ${ d.score().gap as i32 }
             ) {
@@ -144,9 +173,9 @@ fn branch(d: model!(Editor), t: model!(Transport), key: u64) -> Entity {
                 },
                 min_height: ${
                     let s = d.score();
-                    s.node(id).minimum(s.gap).1
+                    scaled(&d,s.node(id).minimum(s.gap).1)
                 },
-                row_gap: ${ d.score().gap as i32 }
+                row_gap: ${ scaled(&d,d.score().gap as i32) }
             ) {
                 walk ${ children(&d, &t, id) } with child by child {
                     branch (d.clone(), t.clone(), child)
@@ -159,7 +188,7 @@ fn branch(d: model!(Editor), t: model!(Transport), key: u64) -> Entity {
 #[compose]
 pub fn board(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
-        Stack (frame: (crate::score::BOARD.0, crate::score::BOARD.1), clip_children: true) [
+        Stack (width: BOARD.0, height:${height(&d)}, clip_children: true) [
             Measure,
         ] {
             Row (style: StylePreset::OVERLAY, align: AlignItems::Stretch) {

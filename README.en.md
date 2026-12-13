@@ -1,6 +1,6 @@
 # Reflow · 排练
 
-**Local preview 0.5.0** · [Quick start](docs/release-0.5.0.md) · [Rust and MirVM](CRATE.md) · [Portrait layout](docs/studio-phone.png)
+**Local preview 0.5.0** · [Quick start](docs/release-0.5.0.md) · [Rust and MirVM](CRATE.md) · [Portrait layout](docs/studio-phone.png) · [13-second walkthrough](docs/controls.mp4) · [Focus mode](docs/studio-focus.png)
 
 The public demo and download below still use 0.4.0. To try this version, build locally and open `target/reflow.html`.
 
@@ -10,13 +10,13 @@ Lay out an interface and listen to it play. A pad starts when the playhead reach
 
 ![After Hours in dark mode](docs/studio-dark.png)
 
-**Start playing**　[Open Reflow](https://benign.host/reflow/), select **EN**, then choose **Demos → After Hours** to hear the bass line. To play offline, unzip the offline edition and open `Reflow.html`, or [build from source](#files-and-building). Use **Light** or **Dark** to override the system appearance. Use **Prev** and **Next** to step through notes in portrait mode, or press **[** and **]** on a keyboard. Playback works offline.
+**Start playing**　Open `Reflow.html` from the offline preview or [build it locally](#files-and-building). Select **EN** and choose **After Hours** to hear the bass line. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
 
 **Mirui Community Edition** · **9 instruments** · **4 editable scores** · **English / 简体中文**
 
 ## Play and remix
 
-Select **EN** in the header. The language choice is saved locally when browser storage is available. Click **Demos** and pick a track to hear it. All four recordings below come from the running app.
+Select **EN** in the header. The language choice is saved locally when browser storage is available. Click the bookshelf icon for **Demos** and pick a track to hear it. All four recordings below come from the running app.
 
 | Track | Style | Tempo | Listen for |
 | --- | --- | --- | --- |
@@ -25,14 +25,14 @@ Select **EN** in the header. The language choice is saved locally when browser s
 | [Redline](https://benign.host/reflow/audio/redline.mp3) | Rock | 136 BPM | Overdriven fifths, an upper guitar line and fills in bars 4 and 8 |
 | [After Hours](https://benign.host/reflow/audio/after-hours.mp3) | Funk | 108 BPM | A syncopated bass line, ghost notes and offbeat electric piano chords |
 
-Click a numbered bar to jump to it. Each demo has eight bars. Edit the notes in any one of them, or use **Layout** to copy or remove a bar. A score holds up to 16 bars. Tempo, beat count, gap and scan direction apply to the whole score.
+Each demo has eight bars. Click a number to jump to a bar, or use the controls on the right to copy or remove it. In portrait mode use the arrows beside the bar number to turn pages and **Layout** to copy or remove a bar. A score holds up to 16 bars. Tempo, beat count, gap and scan direction apply to the whole score.
 
 ## Write your first bar
 
-1. Choose **New** to start with C4 on felt piano.
-2. Click **Melody**. The new pad on the right is selected.
-3. Tap **E** at four o’clock on its ring to play E4.
-4. Click **Chord**. A B4 appears below E4.
+1. Click the page with a plus sign for **New** to start with C4 on felt piano.
+2. Click the two side-by-side squares for **Melody**. The new pad on the right is selected.
+3. Tap **E** at four o’clock on its ring to play E4. In portrait mode, tap **+** beside the pitch four times.
+4. Click the two stacked squares for **Chord**. A B4 appears below E4.
 
 Press Space to play C4 followed by E4 and B4 together. Click **Scan right** to switch to a downward scan. Now C4 and E4 start together, and B4 joins later.
 
@@ -40,15 +40,15 @@ On larger pads, C is at the top of the ring. Move clockwise one step per semiton
 
 Tap a pad to audition it, even when muted. Press M to mute it in the loop. In **Layout**, drag a pad onto another to swap sounds. **Flip group** changes a row to a column or vice versa. **Orbit** rotates the group by one position per bar.
 
-Use the arrow keys for semitones and 5% volume steps. Space starts or stops playback. Cmd/Ctrl + Z undoes the last edit. Add Shift to redo. A drag counts as one edit. History holds up to 64 edits.
+Press **[** or **]** to audition adjacent pads. Use the arrow keys for semitones and 5% volume steps. Space starts or stops playback. Cmd/Ctrl + Z undoes the last edit. Add Shift to redo. A drag counts as one edit. History holds up to 64 edits.
 
 ## Files and building
 
 **Save** or Cmd/Ctrl + S downloads the full score as JSON. **Open** restores it. Older single-bar files still work. The browser also remembers recent edits when local storage is available.
 
-**Export → MirVM .mirx** compiles the current bar and orbit order for a MirVM host with ReflowApi. Use [the local crate](CRATE.md) and [the host example](examples/play_bar.rs) to play or hot-reload a bar. Use JSON to keep editing.
+**Export → MirVM** compiles the current bar and orbit order for a MirVM host with ReflowApi. Use [the local crate](CRATE.md) and [the host example](examples/play_bar.rs) to play or hot-reload a bar. Use JSON to keep editing.
 
-**Export → Rust .rs** writes the visible bar with muted pads as spacers. [Example](tests/fixtures/bar.rs). The generated bar uses the portable oscillator fallback in `reflow::music`. The studio's sampled instruments and room effects live in its [Mirui audio sink](src/output.rs).
+**Export → Rust** writes the visible bar with muted pads as spacers. [Example](tests/fixtures/bar.rs). The generated bar uses the portable oscillator fallback in `reflow::music`. The studio's sampled instruments and room effects live in its [Mirui audio sink](src/output.rs).
 
 Use a Rust toolchain supporting the 2024 edition, Python 3 and a POSIX shell.
 

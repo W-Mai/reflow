@@ -1,13 +1,15 @@
 # Reflow 0.5.0 · 一张谱，两种光 / Day and Night
 
-本地预览版。解压后用新版浏览器打开 **Reflow.html**，无需联网。首次打开时跟随系统明暗偏好。点顶部的 **亮色** 或 **暗色** 切换。浏览器允许本地存储时会记住选择。
+本地预览版。解压后用新版浏览器打开 **Reflow.html**，无需联网。首次打开时跟随系统明暗偏好。点太阳或月亮切换外观。浏览器允许本地存储时会记住选择。
+
+悬停或长按图标可查看名称。点播放键旁的四角图标或按 **F** 进入专注模式。再点一次或按 **Esc** 返回。
 
 ## 第一次演奏
 
 1. 点 **零点偏移** 听贝斯和鼓。点 **停止**，选一块有声音的音块。手机上也可以用 **上一个音** 和 **下一个音**。
-2. 点 **新建 → 拆成旋律 → 叠成和弦**，再点 **播放**。先听到一个 C，接着 C 和 G 同时响。换一个扫描方向，听听同一张谱有何不同。
-3. 点小节旁的 **+** 复制当前小节。改几个音，用 **撤销** 回到上一步。
-4. 点 **保存** 下载完整乐谱，稍后用 **打开** 恢复。竖屏时在 **导出 → 打开乐谱** 里找回文件。
+2. 点左上角带加号的纸张新建乐谱。在右下角先点并排的方块，再点上下排列的方块，然后播放。先听到一个 C，接着 C 和 G 同时响。换一个扫描方向，听听同一张谱有何不同。
+3. 点小节号右侧带加号的双页图标复制当前小节。竖屏时在 **布局** 里操作。改几个音，用 **撤销** 回到上一步。
+4. 点 **保存** 下载完整乐谱，稍后用 **打开** 恢复。竖屏时点向上箭头进入 **导出**，用 **JSON** 保存，用文件夹图标打开。
 
 ## Files
 
@@ -19,11 +21,13 @@
 
 ## First session
 
-Open **Reflow.html** in a current browser, then select **EN**. The studio works offline. It follows the system appearance until you choose **Light** or **Dark**.
+Open **Reflow.html** in a current browser, then select **EN**. The studio works offline. It follows the system appearance until you click the sun or moon.
 
-1. Pick **After Hours**. Stop playback and tap a pad to play it. Use **Prev** and **Next** to reach small pads on a phone.
-2. Choose **New → Melody → Chord → Play**. Hear one C, then C and G together. Turn the scan to change what plays first.
-3. Use **+** beside the bar selector to copy the bar. Try an edit and press **Undo**.
-4. **Save** downloads the whole score. Use **Open** to restore it, or **Export → Open score** in portrait mode.
+Hover or hold an icon for its name. Tap the four corners beside Play or press **F** for Focus mode. Tap again or press **Esc** to return.
+
+1. Pick **After Hours**. Stop playback and tap a pad to play it. Use the bottom arrows to reach small pads on a phone.
+2. Choose **New** (page with a plus sign), then the two side-by-side squares, the stacked squares, and **Play**. Hear one C, then C and G together. Turn the scan to change what plays first.
+3. Use the overlapping pages beside the bar selector to copy the bar. In portrait mode, look in **Layout**. Try an edit and press **Undo**.
+4. **Save** downloads the whole score. Use **Open** to restore it, or use the folder under **Export** in portrait mode. Choose **JSON** there to save.
 
 **Space** toggles playback. **[** and **]** step through pads. **T** changes theme. **Cmd/Ctrl + S** saves a score. **Cmd/Ctrl + O** opens one.

@@ -3,6 +3,7 @@ mod board;
 pub mod editor;
 mod export;
 mod font;
+mod glyph;
 pub mod music;
 mod print;
 pub mod score;
@@ -54,6 +55,7 @@ pub fn install<B: Surface, F: RendererFactory<B>>(
         })
         .unwrap();
     }
+    app.with_widget(glyph::symbol::view());
     app.with_widget(print::ornament::view().with_systems([
         editor::bind::system(d.clone(), t.clone()),
         editor::turn_page::system(d.clone(), t.clone()),
