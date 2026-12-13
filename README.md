@@ -1,16 +1,16 @@
 # 排练 · Reflow
 
-**本地预览 0.5.0**　[上手指南](docs/release-0.5.0.md) · [Rust 与 MirVM 接入](CRATE.md) · [手机版](docs/studio-phone.png) · [13 秒操作实录](docs/controls.mp4) · [专注模式](docs/studio-focus.png)
+**0.5.0**　[上手指南](docs/release-0.5.0.md) · [Rust 与 MirVM 接入](CRATE.md) · [手机版](docs/studio-phone.png) · [13 秒操作实录](docs/controls.mp4) · [专注模式](docs/studio-focus.png)
 
-下方线上试玩和下载对应已发布的 0.4.0。新版在本地构建后打开 `target/reflow.html`。
+[下载鼓曲包](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Drums.zip) · [五首鼓曲连听](https://benign.host/reflow/audio/drums.mp3) · [下载 Rust SDK](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-SDK.zip)
 
-**[▶ 在线演奏](https://benign.host/reflow/)** · [下载离线版](https://github.com/W-Mai/reflow/releases/download/v0.4.0/Reflow-0.4.0-Offline.zip) · [看 33 秒实录](https://benign.host/reflow/preview.mp4) · [原版四首连听](https://benign.host/reflow/audio/reflow.mp3) · [发行说明](https://github.com/W-Mai/reflow/releases/tag/v0.4.0) · [English](README.en.md)
+**[▶ 在线演奏](https://benign.host/reflow/)** · [下载离线版](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Offline.zip) · [看 33 秒实录](https://benign.host/reflow/preview.mp4) · [原版四首连听](https://benign.host/reflow/audio/reflow.mp3) · [发行说明](https://github.com/W-Mai/reflow/releases/tag/v0.5.0) · [English](README.en.md)
 
 把界面当乐谱。音块的边缘决定何时起音，沿扫描方向的长度决定它占几拍。把一行变成一列，就能把旋律变成和弦。
 
 ![《鬼手》的四行鼓谱和五首可编辑的鼓曲](docs/drums.png)
 
-**开始演奏**　[从源码构建](#本地构建)，或解压 0.5.0 本地预览包后打开 `Reflow.html`。点 **碎帧**，听第 5 小节突然切入半速律动，第 9 小节再冲回双倍密度。也可以点 **新建**，从一个音开始。
+**开始演奏**　[从源码构建](#本地构建)，或解压 0.5.0 离线包后打开 `Reflow.html`。点 **碎帧**，听第 5 小节突然切入半速律动，第 9 小节再冲回双倍密度。也可以点 **新建**，从一个音开始。
 
 鼠标停在图标上，或在触屏上长按，就能看到名称。点播放键旁的四角图标或按 **F** 进入专注模式，按 **Esc** 返回。点太阳或月亮切换外观，也可以按 **T**。桌面按 **[** 或 **]** 逐个试听音块，竖屏用底部的左右箭头。
 

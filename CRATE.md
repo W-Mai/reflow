@@ -37,9 +37,9 @@ Change the MIRX path at runtime or replace `player/src/bar.rs` and recompile. Di
 
 ## 作为库接入 / Use as a library
 
-0.5.0 目前仅供本地验证，尚未发布到 crates.io。包名为 `mirui-reflow`，在 Rust 中使用 `reflow`。假设应用目录和解压的库目录并排，配置如下。
+0.5.0 可从 [GitHub Release](https://github.com/W-Mai/reflow/releases/tag/v0.5.0) 下载，尚未发布到 crates.io。包名为 `mirui-reflow`，在 Rust 中使用 `reflow`。假设应用目录和解压的库目录并排，配置如下。
 
-This is a local 0.5.0 build. Set the path to the extracted library or this checkout. Add Mirui directly when compiling an exported Rust file or building a live host.
+Download the 0.5.0 SDK from [GitHub Releases](https://github.com/W-Mai/reflow/releases/tag/v0.5.0). Set the path to the extracted library or this checkout. Add Mirui directly when compiling an exported Rust file or building a live host.
 
 ```toml
 [dependencies]

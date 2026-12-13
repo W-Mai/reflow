@@ -1,16 +1,16 @@
 # Reflow · 排练
 
-**Local preview 0.5.0** · [Quick start](docs/release-0.5.0.md) · [Rust and MirVM](CRATE.md) · [Portrait layout](docs/studio-phone.png) · [13-second walkthrough](docs/controls.mp4) · [Focus mode](docs/studio-focus.png)
+**0.5.0** · [Quick start](docs/release-0.5.0.md) · [Rust and MirVM](CRATE.md) · [Portrait layout](docs/studio-phone.png) · [13-second walkthrough](docs/controls.mp4) · [Focus mode](docs/studio-focus.png)
 
-The public demo and download below still use 0.4.0. To try this version, build locally and open `target/reflow.html`.
+[Drum pack](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Drums.zip) · [Listen to all five drum tracks](https://benign.host/reflow/audio/drums.mp3) · [Rust SDK](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-SDK.zip)
 
-**[▶ Play online](https://benign.host/reflow/)** · [Get the offline edition](https://github.com/W-Mai/reflow/releases/download/v0.4.0/Reflow-0.4.0-Offline.zip) · [Watch 33 seconds](https://benign.host/reflow/preview.mp4) · [Play the original four tracks](https://benign.host/reflow/audio/reflow.mp3) · [Release notes](https://github.com/W-Mai/reflow/releases/tag/v0.4.0) · [简体中文](README.md)
+**[▶ Play online](https://benign.host/reflow/)** · [Get the offline edition](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Offline.zip) · [Watch 33 seconds](https://benign.host/reflow/preview.mp4) · [Play the original four tracks](https://benign.host/reflow/audio/reflow.mp3) · [Release notes](https://github.com/W-Mai/reflow/releases/tag/v0.5.0) · [简体中文](README.md)
 
 Lay out an interface and listen to it play. A pad starts when the playhead reaches its edge. Its length along the scan sets the note duration. Rotate the scan and a melody can become a chord.
 
 ![Four percussion rows in Palm Trick and the five drum studies](docs/drums-en.png)
 
-**Start playing**　Open `Reflow.html` from the offline preview or [build it locally](#files-and-building). Select **EN** and choose **Frame Skip**. Listen for the half-time groove in bar 5 and the break kicking back in at bar 9. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
+**Start playing**　Open `Reflow.html` from the offline edition or [build it locally](#files-and-building). Select **EN** and choose **Frame Skip**. Listen for the half-time groove in bar 5 and the break kicking back in at bar 9. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
 
 **Mirui Community Edition** · **14 instruments** · **14 editable scores** · **English / 简体中文**
 
