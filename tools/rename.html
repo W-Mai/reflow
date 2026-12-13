@@ -1,0 +1,22 @@
+<style>
+#rename{box-sizing:border-box;width:min(91vw,390px);margin:auto;border:1px solid #7885e245;border-radius:22px;background:var(--page);color:#e8eaff;font:500 15px system-ui;padding:22px;--accent:#71d5ff;--ink:#0e1728;box-shadow:0 18px 86px #0a10275c}
+#rename.light{color:#181f44;--accent:#2b4fcc;--ink:white}
+#rename::backdrop{background:#0c122769;backdrop-filter:blur(6px)}
+#rename label{font-weight:620}
+#rename input{width:100%;box-sizing:border-box;margin:14px 0 8px;padding:14px;font:inherit;font-size:18px;border-radius:12px;border:1px solid transparent;background:#8593e723;color:inherit;caret-color:var(--accent)}
+#rename input:focus{outline:none;border-color:var(--accent)}
+#rename footer{display:flex;align-items:center;gap:10px;margin-top:8px}
+#rename small{margin-right:auto;opacity:.74;font-variant-numeric:tabular-nums}
+#rename button{background:#8195df1a;color:inherit;padding:11px 18px;font:inherit;cursor:pointer;border:0;border-radius:12px;transition:transform .14s,opacity .14s}
+#rename button[type=submit]{background:var(--accent);color:var(--ink)}
+#rename button:enabled:hover{transform:translateY(-2px)}
+#rename button:enabled:active{transform:scale(.94)}
+#rename button:disabled{opacity:.45;cursor:default}
+</style>
+<dialog id="rename" aria-labelledby="rename-label">
+ <form>
+  <label id="rename-label" for="song-name"></label>
+  <input id="song-name" type="text" dir="auto" required autocomplete="off" enterkeyhint="done" autofocus>
+  <footer><small></small><button type="button"></button><button type="submit"></button></footer>
+ </form>
+</dialog>

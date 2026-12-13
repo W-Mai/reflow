@@ -1,6 +1,6 @@
 use crate::harmony::{Change, Chord};
 use crate::music::{Instrument, Sound, Transport, Voice};
-use crate::score::{Edit, Id, Score, preset};
+use crate::score::{Edit, Id, Score, preset, songs};
 use crate::studio::Key;
 use mirui::prelude::*;
 use mirui::ui::{LayoutGeometry, Outputs};
@@ -50,6 +50,7 @@ pub enum Action {
     Export,
     Bundle,
     SongBundle,
+    Rename,
     Wave,
 }
 
@@ -70,6 +71,8 @@ pub struct Editor {
     pub draft: Option<Draft>,
     #[observe]
     pub english: bool,
+    #[observe]
+    pub encore: bool,
     #[observe]
     pub light: bool,
     #[observe]
@@ -144,7 +147,8 @@ pub struct Editor {
 
 impl Default for Editor {
     fn default() -> Self {
-        let score = Rc::new(preset(7));
+        let opening = songs::FIRST + songs::ENCORE;
+        let score = Rc::new(preset(opening));
         Self {
             selected: score.active().focus(),
             marks: Vec::new(),
@@ -161,10 +165,11 @@ impl Default for Editor {
             score,
             draft: None,
             english: false,
+            encore: true,
             light: false,
             portrait: false,
             viewport_height: crate::H as i32,
-            preset: Some(7),
+            preset: Some(opening),
             message: HINT,
             can_undo: false,
             can_redo: false,
@@ -681,6 +686,7 @@ impl Editor {
             Bundle => self.command = 4,
             Wave => self.command = 5,
             SongBundle => self.command = 6,
+            Rename => self.command = 7,
         }
     }
     pub fn selected_sound(&self) -> Sound {
@@ -696,6 +702,22 @@ impl Editor {
             return serde_json::to_string_pretty(&*self.score).unwrap();
         }
         serde_json::to_string(&*self.score).expect("score has a finite tree")
+    }
+    pub fn flip_library(&mut self) {
+        self.encore = !self.encore;
+    }
+    pub fn rename(&mut self, name: &str) {
+        if self.draft.is_some() {
+            return;
+        }
+        let mut next = self.current();
+        if Rc::make_mut(&mut next.0).rename(name).is_err() {
+            return;
+        }
+        if self.score.title != next.0.title {
+            self.push();
+            self.replace(next, false);
+        }
     }
     pub fn load(&mut self, json: &str) {
         if self.draft.is_some() {

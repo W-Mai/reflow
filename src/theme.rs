@@ -21,7 +21,7 @@ pub(crate) struct Palette {
     pub pink: Color,
     pub coral: Color,
     pub blue: Color,
-    voices: [Color; 9],
+    voices: [Color; Instrument::ALL.len()],
 }
 
 pub(crate) const NIGHT: Palette = Palette {
@@ -64,6 +64,7 @@ const DAY: Palette = Palette {
         rgb(0xa12359),
         rgb(0x6536a3),
         rgb(0x135980),
+        rgb(0x6741bd),
     ],
 };
 pub(crate) fn colors(light: bool) -> &'static Palette {

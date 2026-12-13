@@ -7,7 +7,7 @@ use reflow::{
     BANK, H, W,
     editor::Action,
     music::{self, Direction, Measure, Voice},
-    score::{Edit, PRESETS, Score, preset},
+    score::{Edit, PRESETS, Score, preset, songs},
 };
 use std::{cell::RefCell, convert::Infallible, rc::Rc};
 
@@ -286,11 +286,13 @@ fn pitch_dial_respects_octaves_and_the_top_of_the_keyboard() {
 
 #[test]
 fn songs_round_trip_and_remain_editable_per_bar() {
-    for index in 7..=10 {
+    for index in songs::FIRST..songs::FIRST + songs::TITLES.len() {
         let mut score = preset(index);
         let saved = serde_json::to_string(&score).unwrap();
         assert_eq!(Score::from_json(&saved).unwrap(), score);
-        assert_eq!(score.count(), 8);
+        let count = score.count();
+        assert_eq!(count, [8, 8, 8, 8, 12, 8, 12, 8, 16][index - songs::FIRST]);
+        assert_eq!(score.track, Some(index - songs::FIRST));
         let original = score.root.clone();
         for i in 1..score.count() {
             score.page = i;
@@ -301,10 +303,14 @@ fn songs_round_trip_and_remain_editable_per_bar() {
             assert_eq!(score.root, original);
         }
         let id = score.active().first();
-        score.apply(id, Edit::CopyBar).unwrap();
-        assert_eq!(score.count(), 9);
-        score.apply(id, Edit::RemoveBar).unwrap();
-        assert_eq!(score.count(), 8);
+        if count < reflow::score::MAX_BARS {
+            score.apply(id, Edit::CopyBar).unwrap();
+            assert_eq!(score.count(), count + 1);
+            score.apply(id, Edit::RemoveBar).unwrap();
+        } else {
+            assert!(score.apply(id, Edit::CopyBar).is_err());
+        }
+        assert_eq!(score.count(), count);
         score.page = 0;
         assert_eq!(
             Score::from_json(&serde_json::to_string(&score).unwrap()).unwrap(),
@@ -355,6 +361,8 @@ fn each_bar_rebuilds_its_own_chords_before_the_playhead_passes() {
     t.set_player(Rc::new(move |_, s, _, _| {
         record.borrow_mut().push((s.instrument, s.pitch))
     }));
+    // This sequence checks Snowfall, independent of the welcome score.
+    d.action(Action::Edit(Edit::Preset(songs::FIRST)));
     d.action(Action::Edit(Edit::Tempo(98)));
     for _ in 0..10 {
         d.action(Action::Edit(Edit::Beats));
@@ -454,9 +462,8 @@ fn every_demo_bar_is_a_mountable_mirx_score() {
         }
         n.children().iter().map(audible).sum()
     }
-    for demo in 7..=10 {
+    for demo in songs::FIRST..songs::FIRST + songs::TITLES.len() {
         let mut score = preset(demo);
-        assert_eq!(score.count(), 8);
         for page in 0..score.count() {
             score.page = page;
             let bytes = reflow::vm::compile(&score, 0).unwrap();

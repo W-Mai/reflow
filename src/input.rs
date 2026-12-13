@@ -114,7 +114,7 @@ pub(super) fn batch_panel(d: model!(Editor), t: model!(Transport), phone: bool) 
                 selection_tools(d.clone(),t.clone(),true)
                 Row(height:148,gap:10,align:AlignItems::Center){
                     walk ${0..Instrument::ALL.len()} with i by i{
-                        button(d.clone(),t.clone(),Voice(i),112,138)
+                        button(d.clone(),t.clone(),Voice(i),99,138)
                     }
                 }
             }
@@ -125,7 +125,7 @@ pub(super) fn batch_panel(d: model!(Editor), t: model!(Transport), phone: bool) 
                 selection_tools(d.clone(),t.clone(),false)
                 Spacer()
                 walk ${0..Instrument::ALL.len()} with i by i{
-                    button(d.clone(),t.clone(),Voice(i),40,46)
+                    button(d.clone(),t.clone(),Voice(i),36,46)
                 }
             }
         }

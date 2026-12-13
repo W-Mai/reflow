@@ -153,3 +153,23 @@ fn mismatched_song_is_never_partially_opened() {
     assert!(vm::open_score(mismatched.clone()).is_err());
     assert!(vm::sequence(mismatched).is_err());
 }
+
+#[test]
+fn names_survive_song_and_bar_exports_with_the_zither() {
+    let mut s = preset(11);
+    s.rename("月 / 弦 • Lanterns").unwrap();
+    let song = vm::compile_song(&s).unwrap();
+    assert_eq!(vm::open_score(song.clone()).unwrap().score, s);
+    let take = reflow::render::Take::from_mirx(song).unwrap();
+    assert_eq!(take.bars(), 12);
+    assert!(
+        take.notes()
+            .iter()
+            .any(|n| n.sound.instrument == reflow::music::Instrument::Zither)
+    );
+    s.page = 8;
+    let bar = vm::open_score(vm::compile(&s, 0).unwrap()).unwrap().score;
+    assert_eq!(bar.count(), 1);
+    assert_eq!(bar.title, s.title);
+    assert_eq!(bar.root, *s.active());
+}

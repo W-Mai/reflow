@@ -4,28 +4,33 @@
 
 The public demo and download below still use 0.4.0. To try this version, build locally and open `target/reflow.html`.
 
-**[▶ Play online](https://benign.host/reflow/)** · [Get the offline edition](https://github.com/W-Mai/reflow/releases/download/v0.4.0/Reflow-0.4.0-Offline.zip) · [Watch 33 seconds](https://benign.host/reflow/preview.mp4) · [Play all four tracks](https://benign.host/reflow/audio/reflow.mp3) · [Release notes](https://github.com/W-Mai/reflow/releases/tag/v0.4.0) · [简体中文](README.md)
+**[▶ Play online](https://benign.host/reflow/)** · [Get the offline edition](https://github.com/W-Mai/reflow/releases/download/v0.4.0/Reflow-0.4.0-Offline.zip) · [Watch 33 seconds](https://benign.host/reflow/preview.mp4) · [Play the original four tracks](https://benign.host/reflow/audio/reflow.mp3) · [Release notes](https://github.com/W-Mai/reflow/releases/tag/v0.4.0) · [简体中文](README.md)
 
 Lay out an interface and listen to it play. A pad starts when the playhead reaches its edge. Its length along the scan sets the note duration. Rotate the scan and a melody can become a chord.
 
-![After Hours in dark mode](docs/studio-dark.png)
+![Lanterns with the new zither and demo shelf](docs/encore-en.png)
 
-**Start playing**　Open `Reflow.html` from the offline preview or [build it locally](#files-and-building). Select **EN** and choose **After Hours** to hear the bass line. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
+**Start playing**　Open `Reflow.html` from the offline preview or [build it locally](#files-and-building). Select **EN** and choose **Lanterns** to hear the zither trading phrases with the strings. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
 
-**Mirui Community Edition** · **9 instruments** · **4 editable scores** · **English / 简体中文**
+**Mirui Community Edition** · **10 instruments** · **9 editable scores** · **English / 简体中文**
 
 ## Play and remix
 
-Select **EN** in the header. The language choice is saved locally when browser storage is available. Click the bookshelf icon for **Demos** and pick a track to hear it. All four recordings below come from the running app.
+Select **EN** in the header. The language choice is saved locally when browser storage is available. Click the bookshelf icon for **Demos** and pick a track to hear it. Tap **1 / 2** for the original four. The first five previews are full-song MIRX renders. The last four were recorded in the browser.
 
 | Track | Style | Tempo | Listen for |
 | --- | --- | --- | --- |
+| [Lanterns](docs/audio/lanterns.mp3) | Chinese folk | 82 BPM | A pentatonic zither melody, an answer in the strings and a sweep into the octave reprise |
+| [Sea Mail](docs/audio/sea-mail.mp3) | Bossa nova | 112 BPM | Nylon guitar syncopation over alternating bass notes |
+| [Last Train](docs/audio/last-train.mp3) | Swing blues | 126 BPM | A walking bass and twelve bars of piano and guitar in B-flat |
+| [Fifth Light](docs/audio/fifth-light.mp3) | Chamber | 118 BPM | A five-beat pulse grouped in three and two |
+| [Nightflight](docs/audio/nightflight.mp3) | Synthwave | 124 BPM | Octave bass and electric piano layers, a drum break and a doubled hook |
 | [Snowfall](https://benign.host/reflow/audio/snowfall.mp3) | Classical | 102 BPM | A three-beat piano phrase above a descending cello line |
 | [Weightless](https://benign.host/reflow/audio/weightless.mp3) | Pop | 94 BPM | Electric piano over nylon-string arpeggios and soft strings |
 | [Redline](https://benign.host/reflow/audio/redline.mp3) | Rock | 136 BPM | Overdriven fifths, an upper guitar line and fills in bars 4 and 8 |
 | [After Hours](https://benign.host/reflow/audio/after-hours.mp3) | Funk | 108 BPM | A syncopated bass line, ghost notes and offbeat electric piano chords |
 
-Each demo has eight bars. Click a number to jump to a bar, or use the controls on the right to copy or remove it. In portrait mode use the arrows beside the bar number to turn pages and **Layout** to copy or remove a bar. A score holds up to 16 bars. Tempo, beat count, gap and scan direction apply to the whole score.
+Each demo spans 8 to 16 bars. Click a number to jump to a bar, or use the controls on the right to copy or remove it. In portrait mode use the arrows beside the bar number to turn pages and **Layout** to copy or remove a bar. A score holds up to 16 bars. Tempo, beat count, gap and scan direction apply to the whole score.
 
 ## Enter a melody
 
@@ -71,6 +76,8 @@ Press **[** or **]** to audition adjacent pads. Drag vertically, use the pitch c
 
 ## Files and building
 
+**Rename a song** by tapping the pencil beside its title or pressing **F2**. Enter 1 to 64 characters, then press Enter to confirm or Esc to cancel. Undo works on renames. Your title stays the same across languages and travels with JSON and both MIRX exports. Library originals stay intact.
+
 **Save** or Cmd/Ctrl + S downloads the full score as JSON. **Open** restores it. Older single-bar files still work. The browser also remembers recent edits when local storage is available.
 
 | Export | How to use it |
@@ -103,6 +110,6 @@ In a clean checkout, run `python3 tools/sdk.py bar.mirx` to package the crate an
 
 ## Credits
 
-The web player blends piano, nylon guitar, electric bass, cello and electric guitar recordings with synthesized electric piano and drums. The recordings come from N. P. Brosowsky’s [tonejs-instruments collection](https://github.com/nbrosowsky/tonejs-instruments), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They were trimmed, mixed to mono, resampled, level-matched and faded. See the [original artists and processing notes](assets/Instruments-CC-BY.txt). The bank is included. To rebuild it, run `python3 tools/pack.py` with NumPy, curl and FFmpeg installed.
+The web player blends piano, nylon guitar, electric bass, cello and electric guitar recordings with synthesized zither, electric piano and drums. The recordings come from N. P. Brosowsky’s [tonejs-instruments collection](https://github.com/nbrosowsky/tonejs-instruments), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They were trimmed, mixed to mono, resampled, level-matched and faded. See the [original artists and processing notes](assets/Instruments-CC-BY.txt). The bank is included. To rebuild it, run `python3 tools/pack.py` with NumPy, curl and FFmpeg installed.
 
 Built with the Mirui 0.61.2 community library. Geist and a Noto Sans SC subset provide the interface type. [Licenses](assets).

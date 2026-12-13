@@ -58,7 +58,10 @@ def main():
         "Start Here.md": notes,
         "Credits.txt": "target/credits.txt",
     })
-    tracks = ("snowfall", "weightless", "redline", "after-hours")
+    tracks = (
+        "snowfall", "weightless", "redline", "after-hours",
+        "lanterns", "sea-mail", "last-train", "fifth-light", "nightflight",
+    )
     bundle(music, {
         **{f"{i:02} - {name}.mp3": f"docs/audio/{name}.mp3"
            for i, name in enumerate(tracks, 1)},

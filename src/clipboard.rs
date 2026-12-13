@@ -73,6 +73,7 @@ impl Score {
             page: 0,
             bars: vec![],
             track: None,
+            title: String::new(),
             chords: vec![self.chord()],
             bpm: self.bpm,
             beats: self.beats,

@@ -8,6 +8,8 @@ text = ''.join(p.read_text() for p in (root / 'src').glob('*.rs'))
 wanted = {ord(c) for c in text if ord(c) > 127}
 font = TTFont(source, recalcTimestamp=False)
 font.flavor = None
+# Song names come from the keyboard, not just the built-in UI strings.
+wanted.update(c for c in font.getBestCmap() if 0x3000 <= c <= 0x9fff or 0xff01 <= c <= 0xffef)
 missing = wanted.difference(font.getBestCmap())
 print("Missing glyphs", ''.join(chr(i) for i in sorted(missing)))
 options = subset.Options()

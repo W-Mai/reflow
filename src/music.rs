@@ -43,9 +43,10 @@ pub enum Instrument {
     Kick,
     Snare,
     Hat,
+    Zither,
 }
 impl Instrument {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Bell,
         Self::Pluck,
         Self::Glass,
@@ -55,10 +56,11 @@ impl Instrument {
         Self::Kick,
         Self::Snare,
         Self::Hat,
+        Self::Zither,
     ];
     pub fn name(self) -> &'static str {
         [
-            "Felt", "Nylon", "Tines", "Bass", "Strings", "Drive", "Kick", "Snare", "Hat",
+            "Felt", "Nylon", "Tines", "Bass", "Strings", "Drive", "Kick", "Snare", "Hat", "Zither",
         ][self as usize]
     }
 }
@@ -130,6 +132,12 @@ impl Sound {
                 tone(0, Triangle, ms, 66, 0);
                 tone(12, Square, ms.min(340), 13, 0);
                 tone(19, Sine, ms.min(85), 16, 0);
+            }
+            Zither => {
+                tone(0, Sine, ms, 69, 0);
+                tone(12, Triangle, ms.min(315), 38, 0);
+                tone(19, Sine, ms.min(165), 26, 0);
+                tone(24, Sine, ms.min(80), 13, 8);
             }
             Kick => {
                 tone(0, Sine, 140, 106, 0);

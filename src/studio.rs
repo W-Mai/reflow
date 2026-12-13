@@ -14,7 +14,7 @@ use crate::music::{Direction, Instrument, Transport, TransportHandle};
 use crate::print::{mix, note, pitch};
 use crate::score::{
     Edit, Id, Score,
-    songs::{FIRST, STYLES, TITLES},
+    songs::{ENCORE, FIRST, STYLES, TITLES},
 };
 use crate::theme::palette;
 use crate::words::{name, pair, tr};
@@ -24,7 +24,7 @@ use chord_picker::{picker, target};
 use mirui::prelude::*;
 use mirui::ui::{
     IgnoreHitTest,
-    widgets::{ParagraphStyle, Slider, Text},
+    widgets::{ParagraphStyle, Slider, Text, TextOverflow},
 };
 use phone::{phone_header, phone_panel, phone_strip};
 
@@ -101,6 +101,8 @@ pub(crate) enum Key {
     Orbit,
     Voice(usize),
     Demo(usize),
+    MoreSongs,
+    Rename,
     Bar(usize),
     Step(Dial, i8),
     BarBy(bool),
@@ -131,7 +133,7 @@ impl Key {
             Kind(q) => target(d).quality == q,
             Listen(mode) => d.draft().is_some_and(|p| p.listening == Some(mode)),
             Tab(p) => d.pane() == p,
-            Demo(i) => d.score().track == Some(i),
+            Demo(i) => d.score().track == Some(i) && d.score().title.is_empty(),
             Bar(i) => d.score().page == i,
             Voice(i) if d.pane() == Select => {
                 let s = d.score();
@@ -282,6 +284,8 @@ impl Key {
                 },
                 Voice(i) => name(d, Instrument::ALL[i]),
                 Demo(i) => pair(d, STYLES[i]),
+                MoreSongs => "切换曲目",
+                Rename => "重命名 F2",
                 Bar(i) => return format!("{}  {}", tr(d, "小节"), i + 1),
                 BarBy(next) => {
                     if next {
@@ -309,6 +313,7 @@ impl Key {
     fn caption(self, d: &EditorHandle) -> String {
         match self {
             Demo(i) => pair(d, TITLES[i]).into(),
+            MoreSongs => if d.encore() { "1 / 2" } else { "2 / 2" }.into(),
             Harmony => d.score().chord().symbol(),
             Root(i) => ROOTS[i as usize].into(),
             Kind(q) => if q == Quality::Major {
@@ -418,6 +423,8 @@ impl Key {
             Language => d.language(!d.english()),
             Focus => d.focus(!d.focus_mode()),
             Tab(p) => d.show(p),
+            Rename => d.action(Action::Rename),
+            MoreSongs => d.flip_library(),
             Step(k, n) => d.tweak(k.change(n)),
             Scan => edit(Edit::Rotate),
             Beats => edit(Edit::Beats),
@@ -492,7 +499,11 @@ fn face(d: &EditorHandle, t: &TransportHandle, k: Key) -> Color {
 // The hit target stays put. Only the ink moves, including on a very fast tap.
 #[compose]
 fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> Entity {
-    let icon = if k == Harmony {
+    let icon = if k == Rename {
+        if h > 80 { 40 } else { 17 }
+    } else if matches!(k, Demo(_) | MoreSongs) {
+        if h > 80 { 48 } else { 22 }
+    } else if k == Harmony {
         if h > 80 { 34 } else { 16 }
     } else if h > 80 {
         if k == Play { 64 } else { 56 }
@@ -503,12 +514,14 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
     } else {
         24
     };
-    let size = if k == Harmony && h > 80 {
+    let size = if k == Rename {
+        if h > 80 { 38 } else { 15 }
+    } else if k == Harmony && h > 80 {
         36
     } else if matches!(k, Bar(_)) {
         14
     } else if h > 80 {
-        if matches!(k, Demo(_)) { 47 } else { 41 }
+        if matches!(k, Demo(_)) { 39 } else { 41 }
     } else if h < 40 {
         15
     } else {
@@ -521,7 +534,9 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
     } else {
         13
     };
-    let gap = if k == Harmony {
+    let gap = if matches!(k, Demo(_) | MoreSongs | Rename) {
+        if h > 80 { 14 } else { 7 }
+    } else if k == Harmony {
         4
     } else if h > 80 {
         26
@@ -546,7 +561,12 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
                 if ${!matches!(k,Language|Beats|Bar(_)|Root(_)|Kind(_)|Commit(_))}{
                     View(frame:icon)[Glyph{key:k,d:d.clone(),t:t.clone()},IgnoreHitTest]
                 }
-                if ${matches!(k,Language|Harmony|Root(_)|Kind(_)|Commit(_)|Beats|Bar(_)|Demo(_)|Json|Rust|Bundle|SongBundle|Wave)}{
+                if ${k==Rename}{
+                    Text(text:${title(&d)},width:w-icon-gap-3,height:h,capacity:256,font_size:size,
+                        paragraph:ParagraphStyle::label_start().with_overflow(TextOverflow::Ellipsis),
+                        text_color:${palette(&d).text})[IgnoreHitTest]
+                }
+                if ${matches!(k,Language|Harmony|Root(_)|Kind(_)|Commit(_)|Beats|Bar(_)|Demo(_)|MoreSongs|Json|Rust|Bundle|SongBundle|Wave)}{
                     Text(text:${k.caption(&d)},font_size:${if matches!(k,Bar(_)) && d.score().count()>13 && k.caption(&d).len()>4{11}else{size}},capacity:32,
                         text_color:${if matches!(k,Commit(_))&&target(&d)==d.score().chord(){palette(&d).disabled}
                          else if k==Commit(Change::Remap){palette(&d).canvas}
@@ -600,7 +620,7 @@ fn header(d: model!(Editor), t: model!(Transport)) -> Entity {
                 button(d.clone(),t.clone(),Redo,44,44)
                 button(d.clone(),t.clone(),Tab(Guide),38,44)
             }else{
-                Text(text:${title(&d)},capacity:40,font_size:17,text_color:${palette(&d).secondary})
+                button(d.clone(),t.clone(),Rename,324,44)
             }
             Spacer()
             dial(d.clone(),t.clone(),Tempo,174,44)
@@ -615,17 +635,21 @@ fn header(d: model!(Editor), t: model!(Transport)) -> Entity {
         }
     }
 }
-fn title(d: &EditorHandle) -> &'static str {
-    d.score()
-        .track
+pub(crate) fn title(d: &EditorHandle) -> String {
+    let s = d.score();
+    if !s.title.is_empty() {
+        return s.title.clone();
+    }
+    s.track
         .map(|i| pair(d, TITLES[i]))
         .unwrap_or_else(|| tr(d, "我的乐谱"))
+        .into()
 }
 #[compose]
 fn strip(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
         Row(height:34,align:AlignItems::Center,gap:8){
-            Text(text:${title(&d)},width:106,capacity:32,font_size:16,text_color:${palette(&d).text})
+            button(d.clone(),t.clone(),Rename,106,34)
             button(d.clone(),t.clone(),Harmony,96,34)
             Row(grow:1,height:34,gap:6,align:AlignItems::Center){
                 walk ${0..d.score().count()} with i by i {
@@ -664,7 +688,7 @@ fn sound_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
             Text(width:49,text:${format!("{}%",note(&d).gain)},capacity:8,font_size:15,text_color:${palette(&d).secondary})
             Spacer()
             walk ${0..Instrument::ALL.len()} with i by i{
-                button(d.clone(),t.clone(),Voice(i),40,46)
+                button(d.clone(),t.clone(),Voice(i),36,46)
             }
             Spacer()
             button(d.clone(),t.clone(),Split(false),50,46)
@@ -688,9 +712,10 @@ fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
                 Pane::Sound=>{sound_panel(d.clone(),t.clone())}
                 Pane::Library=>{
                     Row(grow:1,align:AlignItems::Center,justify:JustifyContent::Center,gap:10){
-                        walk ${0..TITLES.len()} with i by i{
-                            button(d.clone(),t.clone(),Demo(i),208,52)
+                        walk ${if d.encore(){ENCORE..TITLES.len()}else{0..ENCORE}} with i by i{
+                            button(d.clone(),t.clone(),Demo(i),if i<ENCORE{185}else{146},52)
                         }
+                        button(d.clone(),t.clone(),MoreSongs,90,52)
                     }
                 }
                 Pane::Layout=>{

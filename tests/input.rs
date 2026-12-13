@@ -224,3 +224,54 @@ fn clipboard_retains_chords_and_rejects_invalid_or_oversized_pastes() {
     assert_eq!(before, dense.json());
     assert_eq!(rev, dense.revision);
 }
+
+#[test]
+fn rename_is_one_undoable_edit_and_is_independent_of_locale() {
+    let mut d = blank();
+    d.action(Action::Edit(Edit::CopyBar));
+    let original = d.score.clone();
+    let rev = d.revision;
+    d.rename("   ");
+    d.rename("one\ntwo");
+    d.rename(&"月".repeat(65));
+    assert_eq!(d.revision, rev);
+    d.rename("  雾中航线 / A  ");
+    d.rename("雾中航线 / A");
+    assert_eq!(d.revision, rev + 1);
+    assert_eq!(d.score.page, 1);
+    d.language(true);
+    assert_eq!(Score::from_json(&d.json()).unwrap().title, "雾中航线 / A");
+    d.action(Action::Undo);
+    assert_eq!(d.score, original);
+    d.action(Action::Redo);
+    assert_eq!(d.score.title, "雾中航线 / A");
+    d.action(Action::Edit(Edit::Preset(6)));
+    assert!(d.score.title.is_empty());
+    let mut file = serde_json::to_value(&*d.score).unwrap();
+    assert!(file.get("title").is_none());
+    file["title"] = "x".repeat(65).into();
+    assert!(Score::from_json(&file.to_string()).is_err());
+}
+
+#[test]
+fn rename_keeps_demos_pristine_and_zither_is_a_pitched_batch_voice() {
+    let mut d = Editor::default();
+    d.action(Action::Edit(Edit::Preset(11)));
+    d.rename("渡灯 · 变奏");
+    assert!(preset(11).title.is_empty());
+    let mut d = blank();
+    d.show(Pane::Write);
+    d.paste_phrase("135");
+    d.show(Pane::Select);
+    d.select_set(false);
+    let pitches_before = pitches(d.score.active());
+    d.action(Action::Edit(Edit::Instrument(Instrument::Zither as i8)));
+    assert!(Instrument::Zither.pitched());
+    assert_eq!(d.marks.len(), 3);
+    assert!(
+        d.marks
+            .iter()
+            .all(|id| d.score.sound(*id).unwrap().instrument == Instrument::Zither)
+    );
+    assert_eq!(pitches_before, pitches(d.score.active()));
+}

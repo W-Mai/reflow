@@ -111,6 +111,12 @@ fn load<B: Surface, F: RendererFactory<B>>(
 
 Keep both handles. Call `clock.start()` from a user gesture. Use `MountedBar::reload` or `unmount` to replace or remove the module. A host with its own ModuleResourcesPlugin must register ReflowApi and call `vm::bind` instead of `vm::install`.
 
+## 命名与示例 / Names and demos
+
+调用 `score.rename("月下渡口")?` 修改当前乐谱。旧文件缺省的 `title` 为空字符串，工作室会根据语言显示示例名或默认名。`reflow::score::songs::song(4)` 取出《渡灯》的独立副本。
+
+Call `score.rename("Moonlit Crossing")?` on a score. An empty `title` uses the localized default. The zither is `Instrument::Zither`. To render all nine editable MIRX files and matching WAVs, run `cargo run --example render_songs --no-default-features --features compiler,render -- target/songs` in the library directory.
+
 ## 从完整乐谱生成文件 / Build from JSON
 
 在库目录内运行。`all` 从头导出一轮整曲。也可以指定从 1 开始的小节号，按第一轮排列导出单个小节。

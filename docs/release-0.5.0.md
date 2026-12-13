@@ -4,6 +4,12 @@
 
 悬停或长按图标可查看名称。点播放键旁的四角图标或按 **F** 进入专注模式。再点一次或按 **Esc** 返回。
 
+## 新曲 / New songs
+
+点 **渡灯**，从第 8 小节听筝的刮奏如何接入下一句。书架第一页还有 **潮汐邮局**、**蓝调末班**、**第五盏灯** 和 **夜航信号**。点 **1 / 2** 找回原来的四首。点铅笔或按 **F2** 重命名，支持撤销。JSON 和 MIRX 都保留曲名。
+
+In **Lanterns**, listen for the zither sweep at the end of bar 8. The first page also includes **Sea Mail**, **Last Train**, **Fifth Light** and **Nightflight**. Tap **1 / 2** for the original four. Use the pencil or **F2** to rename your copy. Undo works, and JSON and MIRX keep the title.
+
 ## 连续写旋律
 
 点 **新建**，然后点底栏琴键或按 **N**。试着连敲 `1 3 5 8`。换到 G 小和弦，再敲就会听到 G、Bb、D、G。数字表示当前和弦音阶里的级数，触控键下方写着实际音名。

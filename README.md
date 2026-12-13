@@ -4,30 +4,35 @@
 
 下方线上试玩和下载对应已发布的 0.4.0。新版在本地构建后打开 `target/reflow.html`。
 
-**[▶ 在线演奏](https://benign.host/reflow/)** · [下载离线版](https://github.com/W-Mai/reflow/releases/download/v0.4.0/Reflow-0.4.0-Offline.zip) · [看 33 秒实录](https://benign.host/reflow/preview.mp4) · [连听四首](https://benign.host/reflow/audio/reflow.mp3) · [发行说明](https://github.com/W-Mai/reflow/releases/tag/v0.4.0) · [English](README.en.md)
+**[▶ 在线演奏](https://benign.host/reflow/)** · [下载离线版](https://github.com/W-Mai/reflow/releases/download/v0.4.0/Reflow-0.4.0-Offline.zip) · [看 33 秒实录](https://benign.host/reflow/preview.mp4) · [原版四首连听](https://benign.host/reflow/audio/reflow.mp3) · [发行说明](https://github.com/W-Mai/reflow/releases/tag/v0.4.0) · [English](README.en.md)
 
 把界面当乐谱。音块的边缘决定何时起音，沿扫描方向的长度决定它占几拍。把一行变成一列，就能把旋律变成和弦。
 
-![亮色模式中的雪落回廊与四首示例](docs/studio-light.png)
+![《渡灯》的筝与弦乐，底栏可切换五首新曲](docs/encore.png)
 
-**开始演奏**　[从源码构建](#本地构建)，或解压 0.5.0 本地预览包后打开 `Reflow.html`。第一次打开，直接点 **零点偏移** 听第一段贝斯。也可以点 **新建**，从一个音开始。
+**开始演奏**　[从源码构建](#本地构建)，或解压 0.5.0 本地预览包后打开 `Reflow.html`。第一次打开，点 **渡灯** 听筝与弦乐的问答。第 8 小节结束前，一串刮奏把主旋律带高了一个八度。也可以点 **新建**，从一个音开始。
 
 鼠标停在图标上，或在触屏上长按，就能看到名称。点播放键旁的四角图标或按 **F** 进入专注模式，按 **Esc** 返回。点太阳或月亮切换外观，也可以按 **T**。桌面按 **[** 或 **]** 逐个试听音块，竖屏用底部的左右箭头。
 
-**社区版 Mirui**　·　**九种音色**　·　**四首可编辑乐谱**　·　**简体中文 / English**
+**社区版 Mirui**　·　**十种音色**　·　**九首可编辑乐谱**　·　**简体中文 / English**
 
 ## 选一首，改一个小节
 
-点顶部的书架图标 **示例**，再点曲名即播放。每首八小节，桌面点数字跳转，竖屏用小节号两侧的箭头翻页。试试修改第 5 小节，等同一段旋律再出现，听听它有什么不同。点 **EN** 切到英文，浏览器会在允许本地存储时记住选择。
+点顶部的书架图标 **示例**，再点曲名即播放。点 **1 / 2** 翻到原来的四首。每首 8 至 16 小节，桌面点数字跳转，竖屏用小节号两侧的箭头翻页。试试修改第 5 小节，等同一段旋律再出现，听听它有什么不同。点 **EN** 切到英文，浏览器会在允许本地存储时记住选择。
 
 | 试听 | 风格 | 速度 | 听点 |
 | --- | --- | --- | --- |
+| [渡灯](docs/audio/lanterns.mp3) | 中国风 | 82 BPM | 五声音阶起句，弦乐接答，第 8 小节用八颗筝音引出高八度再现 |
+| [潮汐邮局](docs/audio/sea-mail.mp3) | 波萨诺瓦 | 112 BPM | 尼龙弦在拍子之间切入，低音在根音和五度间交替 |
+| [蓝调末班](docs/audio/last-train.mp3) | 摇摆蓝调 | 126 BPM | 降 B 调十二小节，钢琴和电吉他轮流回应行走贝斯 |
+| [第五盏灯](docs/audio/fifth-light.mp3) | 室内乐 | 118 BPM | 五拍拆成三加二，弦乐和钢琴轮换主角 |
+| [夜航信号](docs/audio/nightflight.mp3) | 合成器浪潮 | 124 BPM | 八度贝斯和电钢琴层层叠加，桥段撤掉鼓组再回到主旋律 |
 | [雪落回廊](https://benign.host/reflow/audio/snowfall.mp3) | 古典 | 102 BPM | 钢琴旋律上行，大提琴低音下行，三拍子里一句一答 |
 | [失重来信](https://benign.host/reflow/audio/weightless.mp3) | 流行 | 94 BPM | 电钢琴唱主旋律，尼龙弦分解和弦，弦乐轻轻托底 |
 | [越过红线](https://benign.host/reflow/audio/redline.mp3) | 摇滚 | 136 BPM | 两组过载吉他弹五度，军鼓在第四、第八小节加花 |
 | [零点偏移](https://benign.host/reflow/audio/after-hours.mp3) | Funk | 108 BPM | 贝斯的十六分切分与轻重音，穿过电钢琴的反拍和弦 |
 
-试听文件由浏览器实际演奏录制。打开离线版，所有声部都可以逐音编辑。桌面在小节条右侧复制或删除小节，竖屏在 **布局** 里操作，每份乐谱最多 16 小节。编辑音高、静音或音量仅影响当前小节。速度、拍数、间距和扫描方向作用于整首。
+前五首试听由整曲 MIRX 渲染，后四首录自浏览器演奏。打开离线版，所有声部都可以逐音编辑。桌面在小节条右侧复制或删除小节，竖屏在 **布局** 里操作，每份乐谱最多 16 小节。编辑音高、静音或音量仅影响当前小节。速度、拍数、间距和扫描方向作用于整首。
 
 ## 连续写旋律
 
@@ -60,9 +65,9 @@
 
 每小节可以选 12 个根音和 8 种和弦。大三与大七使用大调音阶，小三与小七使用自然小调，属七使用混合利底亚，减三与半减七使用洛克里亚，增三使用升五级的大调音阶。超出 C1 到 C7 的音按八度折回。旧版乐谱默认用 C 作参照，原音高不变。
 
-## 九种音色
+## 十种音色
 
-钢琴、尼龙弦、电贝斯、大提琴和过载电吉他使用实录单音及音色处理。电钢琴、底鼓、军鼓、踩镲由 Rust 合成。浏览器通过 Mirui 的 [AudioSink](src/output.rs) 安排各音的起奏与释放，并加入立体声混响。全部采样与合成代码内嵌在单个 HTML 中。
+钢琴、尼龙弦、电贝斯、大提琴和过载电吉他使用实录单音及音色处理。筝、电钢琴、底鼓、军鼓、踩镲由 Rust 合成。浏览器通过 Mirui 的 [AudioSink](src/output.rs) 安排各音的起奏与释放，并加入立体声混响。全部采样与合成代码内嵌在单个 HTML 中。
 
 单音采样选自 N. P. Brosowsky 汇编的 [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments)，按 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 使用，经过裁切、混合声道、重采样和电平调整。详见[作者和改动说明](assets/Instruments-CC-BY.txt)。
 
@@ -90,6 +95,8 @@
 上下拖动、音高加减和上下方向键按音阶移动，Shift 加上下方向键微调半音，左右各调 5% 音量。空格播放或停止，Cmd/Ctrl + Z 撤销，Cmd/Ctrl + Shift + Z 重做。最多回退 64 步。
 
 ## 保留作品
+
+**改曲名**　点曲名旁的铅笔或按 **F2**，输入 1 至 64 个字符。回车确认，Esc 取消。改名可以撤销，切换语言会保留自定义名称。JSON 和两种 MIRX 都会保留曲名。给示例改名只影响当前副本。
 
 **保存** 或 Cmd/Ctrl + S 下载 JSON 乐谱，包括每轮换位规则。用 **打开** 恢复。浏览器允许本地存储时会自动恢复最近的编辑。换电脑或移动网页文件前，建议先保存乐谱。
 

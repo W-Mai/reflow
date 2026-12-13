@@ -15,6 +15,8 @@ macro_rules! outlines {
 }
 
 outlines! {
+    ZITHER:"M2 5Q12 2 22 5V19Q12 22 2 19Z M2 8H22M2 12H22M2 16H22 M8 7L6 9 M13 11L11 13 M18 15L16 17",
+    PENCIL:"M4 16L16 4Q18 2 20 4Q22 6 20 8L8 20L3 21Z M14 6L18 10",
     CHEVRON:"M5 9L12 16L19 9",CLOSE:"M5 5L19 19M19 5L5 19",
     KEYS:"M3 4H21Q22 4 22 5V19Q22 20 21 20H3Q2 20 2 19V5Q2 4 3 4Z M7 4V12M9 4V12M15 4V12M17 4V12M8 12V20M16 12V20",
     BOX_SELECT:"M3 7V4Q3 3 4 3H7 M11 3H13 M17 3H20Q21 3 21 4V7 M3 11V13 M21 11V13 M3 17V20Q3 21 4 21H7 M11 21H13 M11 11L21 15L17 17L15 21Z",
@@ -82,8 +84,8 @@ pub struct Glyph {
     pub t: model!(Transport),
 }
 
-static VOICES: [&Path; 9] = [
-    &PIANO, &NYLON, &TINES, &BASS, &STRINGS, &DRIVE, &KICK, &SNARE, &HAT,
+static VOICES: [&Path; crate::music::Instrument::ALL.len()] = [
+    &PIANO, &NYLON, &TINES, &BASS, &STRINGS, &DRIVE, &KICK, &SNARE, &HAT, &ZITHER,
 ];
 
 #[view(component=Glyph,priority=70)]
@@ -215,7 +217,9 @@ pub fn symbol(
         Turn => &TURN,
         Orbit => &ORBIT,
         Voice(i) => VOICES[i],
-        Demo(i) => VOICES[[0, 1, 5, 3][i]],
+        Demo(i) => VOICES[[0, 1, 5, 3, 9, 2, 3, 4, 5][i]],
+        MoreSongs => &NEXT,
+        Rename => &PENCIL,
         Rust => &CODE,
         Bundle => &VM,
         SongBundle => &SONG,
@@ -254,7 +258,7 @@ pub fn symbol(
     } else if key == Play {
         theme.canvas
     } else if let Demo(i) = key {
-        [theme.primary, theme.violet, theme.coral, theme.pink][i]
+        [theme.primary, theme.violet, theme.coral, theme.pink][i % 4]
     } else if let Voice(i) = key {
         theme.voice(crate::music::Instrument::ALL[i])
     } else if matches!(key, Delete | Drop) || key == Mute && muted {
@@ -262,7 +266,10 @@ pub fn symbol(
     } else if matches!(key,Tab(p) if desk.pane==p)
         || key == Marquee && desk.box_armed
         || desk.hot == Some(key)
-        || matches!(key, Split(_) | Bundle | SongBundle | Harmony | Listen(_))
+        || matches!(
+            key,
+            MoreSongs | Rename | Split(_) | Bundle | SongBundle | Harmony | Listen(_)
+        )
     {
         theme.primary
     } else {

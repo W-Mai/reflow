@@ -1,35 +1,47 @@
-//! Four short, editable scores. Every sounding part is a real Mirui pad.
+//! Editable scores. Every sounding part is a real Mirui pad.
 //! A slice of a line is one beat. Subdivisions nest inside that beat, so
 //! the downbeats align even when adjacent beats have different note counts.
 use super::*;
 use Instrument::*;
 
 pub const FIRST: usize = 7;
-pub const TITLES: [(&str, &str); 4] = [
+/// First track on the new page. Original track numbers remain stable for saved scores.
+pub const ENCORE: usize = 4;
+#[path = "encore.rs"]
+mod encore;
+pub const TITLES: [(&str, &str); 9] = [
     ("雪落回廊", "Snowfall"),
     ("失重来信", "Weightless"),
     ("越过红线", "Redline"),
     ("零点偏移", "After Hours"),
+    ("渡灯", "Lanterns"),
+    ("潮汐邮局", "Sea Mail"),
+    ("蓝调末班", "Last Train"),
+    ("第五盏灯", "Fifth Light"),
+    ("夜航信号", "Nightflight"),
 ];
-pub const STYLES: [(&str, &str); 4] = [
+pub const STYLES: [(&str, &str); TITLES.len()] = [
     ("古典", "Classical"),
     ("流行", "Pop"),
     ("摇滚", "Rock"),
     ("放克", "Funk"),
+    ("中国风", "Chinese folk"),
+    ("波萨诺瓦", "Bossa nova"),
+    ("摇摆蓝调", "Swing blues"),
+    ("五拍室内乐", "Chamber · 5/4"),
+    ("合成器浪潮", "Synthwave"),
 ];
 
 pub fn song(index: usize) -> Score {
+    if index >= ENCORE {
+        return encore::song(index);
+    }
     let (bpm, beats, arrange): (u16, u8, fn(usize) -> Node) = match index {
         0 => (102, 3, snowfall),
         1 => (94, 4, weightless),
         2 => (136, 4, redline),
         _ => (108, 4, after_hours),
     };
-    let mut bars = (0..8).map(|i| {
-        let mut root = arrange(i);
-        number(&mut root, &mut 0);
-        root
-    });
     use crate::harmony::Quality::*;
     // Harmonic roots are independent of bass inversions and pickup notes.
     let chords = match index {
@@ -74,11 +86,27 @@ pub fn song(index: usize) -> Score {
             (9, Dominant7),
         ],
     }
-    .map(|(root, quality)| Chord::new(root, quality))
-    .to_vec();
+    .map(|(root, quality)| Chord::new(root, quality));
+    assemble(
+        index,
+        bpm,
+        beats,
+        chords.into_iter().zip((0..8).map(arrange)),
+    )
+}
+
+fn assemble(index: usize, bpm: u16, beats: u8, bars: impl Iterator<Item = (Chord, Node)>) -> Score {
+    let (chords, trees): (Vec<_>, Vec<_>) = bars
+        .map(|(chord, mut root)| {
+            number(&mut root, &mut 0);
+            (chord, root)
+        })
+        .unzip();
+    let mut bars = trees.into_iter();
     Score {
         chords,
         track: Some(index),
+        title: String::new(),
         version: 1,
         bpm,
         beats,

@@ -6,7 +6,7 @@ use std::fmt::Write;
 pub(crate) const fn rgb(hex: u32) -> Color {
     Color::rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
 }
-pub(crate) const INK: [Color; 9] = [
+pub(crate) const INK: [Color; crate::music::Instrument::ALL.len()] = [
     rgb(0x69daff),
     rgb(0xae94ff),
     rgb(0x72aaff),
@@ -16,6 +16,7 @@ pub(crate) const INK: [Color; 9] = [
     rgb(0xf094b3),
     rgb(0xc2aeff),
     rgb(0xa0d0fc),
+    rgb(0xe0b4ff),
 ];
 
 fn emit(n: &Node, score: &Score, lap: u32, depth: usize, vm: bool, out: &mut String) {

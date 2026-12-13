@@ -44,6 +44,7 @@ pub(super) fn snapshot(score: &Score, lap: u32) -> Score {
         bars: vec![],
         chords: vec![score.chord()],
         track: None,
+        title: score.title.clone(),
         page: 0,
         version: score.version,
         bpm: score.bpm,
@@ -213,6 +214,7 @@ fn recover(module: &Module) -> Option<Score> {
         bars: vec![],
         chords: vec![Chord::default()],
         track: None,
+        title: String::new(),
         page: 0,
     };
     score.validate().ok()?;

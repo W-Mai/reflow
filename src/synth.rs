@@ -153,6 +153,54 @@ fn strings(inst: Instrument, hz: f64, out: &mut [f32]) {
     }
 }
 
+// A plucked zither. The pick position cancels every sixth partial.
+// Slightly detuned bridge modes keep sounding as the nail noise dies out.
+fn zither(hz: f64, out: &mut [f32]) {
+    let life = (310. / hz).powf(0.25).clamp(0.62, 1.5);
+    for n in 1..=16 {
+        let k = f64::from(n);
+        let freq = hz * k * (1. + 0.000135 * (k * k - 1.)).sqrt();
+        let excitation = (k * TAU / 12.).sin() / k.powf(1.09);
+        let amp = excitation * 1.26 / (1. + (freq / 5350.).powi(2));
+        let decay = life * 1.41 / (1. + (k - 1.) * 0.45);
+        mode(out, freq, amp, decay, k * 0.36);
+        if n <= 3 {
+            mode(out, freq * 1.0024, amp * 0.22, decay * 1.3, k * 0.79);
+        }
+    }
+    mode(out, 138., 0.055, 0.082, 1.);
+    mode(out, 317., 0.047, 0.049, 0.);
+    // A short sharp attack relaxes into pitch. On sustained notes an
+    // oscillating pressure behind the bridge adds a gentle pitch bend.
+    // Read ahead so interpolation never touches an already retuned frame.
+    let mut shift = 0.;
+    let mut attack = 0.021;
+    let relax = (-1. / (0.026 * RATE as f64)).exp();
+    for i in 0..out.len() {
+        let t = i as f64 / RATE as f64;
+        let pressure = ((t - 0.16) * 7.).clamp(0., 1.) * (TAU * 5.1 * t).sin();
+        let at = i as f64 + shift + (1. - pressure) * 6.;
+        let j = at as usize;
+        if j + 1 >= out.len() {
+            out[i..].fill(0.);
+            break;
+        }
+        out[i] = out[j] + (out[j + 1] - out[j]) * at.fract() as f32;
+        shift += attack;
+        attack *= relax;
+    }
+    let mut rng = Noise(0xd050e);
+    let mut pick = 0.29;
+    let mut air = 0.;
+    let fall = (-1.0 / (0.004 * RATE as f32)).exp();
+    for (i, v) in out.iter_mut().enumerate() {
+        air += 0.6 * (rng.next() - air);
+        let fade = (i as f32 / (0.0018 * RATE as f32)).min(1.);
+        *v = (*v + air * pick) * fade * (2. - fade);
+        pick *= fall;
+    }
+}
+
 fn drum(inst: Instrument, hz: f64, out: &mut [f32]) {
     let mut rng = Noise(0xb3caf00d);
     let (mut lo, mut hi, mut mid) = (0., 0., 0.);
@@ -308,6 +356,7 @@ pub fn mix(s: Sound) -> (f32, f64, f32, f32) {
         Kick => (0.342, 0., 0.009, 0.),
         Snare => (0.247, 0., 0.18, 0.06),
         Hat => (0.147, 0., 0.069, 0.24),
+        Zither => (0.215, 0.18, 0.28, 0.16),
     }
 }
 
@@ -323,6 +372,7 @@ pub fn sample(s: Sound) -> Vec<f32> {
     let mut out = vec![0.; (length * RATE as f32) as usize];
     let hz = f64::from(s.frequency());
     match s.instrument {
+        Zither => zither(hz, &mut out),
         Kick | Snare | Hat => drum(s.instrument, hz, &mut out),
         _ => instrument(s, hz, &mut out),
     }

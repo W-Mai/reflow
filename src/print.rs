@@ -48,9 +48,10 @@ pub const fn marker(pitch: u8) -> u8 {
 }
 
 const SAMPLES: usize = 168;
+const LAYERS: usize = 4;
 struct Trace {
     last: Option<Sound>,
-    lines: [Path; 3],
+    lines: [Path; LAYERS],
     count: usize,
 }
 impl Trace {
@@ -70,7 +71,7 @@ impl Trace {
         self.count = 0;
         let amount = f32::from(s.gain) / 100.;
         let steps = f32::from(lobes(s.pitch));
-        let mut tones = [None; 3];
+        let mut tones = [None; LAYERS];
         let mut n = 0;
         // The pitch, harmonic weights and waveforms come from the same command
         // stream as Sound::strike. Silence still needs a visible resting outline.
@@ -155,7 +156,7 @@ const fn gradient(r: u8, g: u8, b: u8) -> [GradientStop; 3] {
         },
     ]
 }
-static LIGHTS: [[GradientStop; 3]; 9] = [
+static LIGHTS: [[GradientStop; 3]; Instrument::ALL.len()] = [
     gradient(69, 193, 255),
     gradient(149, 100, 253),
     gradient(60, 112, 255),
@@ -165,6 +166,7 @@ static LIGHTS: [[GradientStop; 3]; 9] = [
     gradient(244, 112, 188),
     gradient(185, 138, 251),
     gradient(125, 181, 246),
+    gradient(210, 137, 255),
 ];
 static SQUARE: Path = path!("M -120 -120 H 120 V 120 H -120 Z");
 fn haze(i: usize) -> Paint {
@@ -219,7 +221,7 @@ pub fn ornament(
     });
     let silent = s.muted && test.is_none();
     let (age, len) = pulse.unwrap_or((u16::MAX, 500));
-    let mut envelopes = [0.; 3];
+    let mut envelopes = [0.; LAYERS];
     let mut i = 0;
     let mut voice = s;
     voice.muted = silent;
@@ -383,6 +385,20 @@ pub fn ornament(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_instrument_has_room_for_its_full_trace() {
+        let mut trace = Trace::new();
+        for instrument in Instrument::ALL {
+            let mut s = Sound::new(instrument, 60);
+            s.gain = 100;
+            trace.prepare(s);
+            let mut count = 0;
+            s.tones(500, |_| count += 1);
+            assert_eq!(trace.count, count);
+            assert!((1..=LAYERS).contains(&count));
+        }
+    }
 
     #[test]
     fn three_clock_positions_and_an_octave() {

@@ -52,3 +52,7 @@ required-features = ["render"]
 [[example]]
 name = "compile_bar"
 required-features = ["compiler"]
+
+[[example]]
+name = "render_songs"
+required-features = ["compiler", "render"]

@@ -11,6 +11,7 @@ pub type Id = u32;
 pub const BOARD: (i32, i32) = (1120, 338);
 pub const MAX_BYTES: usize = 512 * 1024;
 pub const MAX_BARS: usize = 16;
+pub const MAX_TITLE: usize = 64;
 pub const PRESETS: [&str; 7] = ["Bloom", "Orbit", "Weave", "Row", "Column", "Pairs", "Blank"];
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,6 +28,9 @@ pub struct Score {
     pub chords: Vec<Chord>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub track: Option<usize>,
+    /// Only user-supplied names are saved. Empty uses the localized label.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub title: String,
     // The playhead is transient. Keeping the first tree at root lets v1 files
     // with a single bar load unchanged.
     #[serde(skip)]
@@ -217,6 +221,21 @@ impl Node {
 }
 
 impl Score {
+    fn valid_title(title: &str) -> bool {
+        title.chars().count() <= MAX_TITLE
+            && !title.chars().any(|c| {
+                c.is_control() || matches!(c, '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+            })
+    }
+    /// Rename this copy of the score without changing the playhead or the library.
+    pub fn rename(&mut self, name: &str) -> Result<(), &'static str> {
+        let name = name.trim();
+        if name.is_empty() || !Self::valid_title(name) {
+            return Err("请输入 1 至 64 个字符的曲名");
+        }
+        self.title = name.to_owned();
+        Ok(())
+    }
     pub fn chord(&self) -> Chord {
         self.chords.get(self.page).copied().unwrap_or_default()
     }
@@ -247,10 +266,14 @@ impl Score {
         if s.chords.is_empty() {
             s.chords = vec![Chord::default(); s.count()];
         }
+        s.title = s.title.trim().to_owned();
         s.validate()?;
         Ok(s)
     }
     pub(crate) fn validate(&self) -> Result<(), &'static str> {
+        if !Self::valid_title(&self.title) {
+            return Err("请输入 1 至 64 个字符的曲名");
+        }
         if self.track.is_some_and(|i| i >= songs::TITLES.len())
             || self.version != 1
             || !(45..=200).contains(&self.bpm)
@@ -612,8 +635,8 @@ fn number(n: &mut Node, current: &mut Id) {
 #[path = "songs.rs"]
 pub mod songs;
 pub fn preset(i: usize) -> Score {
-    if (7..=10).contains(&i) {
-        return songs::song(i - 7);
+    if (songs::FIRST..songs::FIRST + songs::TITLES.len()).contains(&i) {
+        return songs::song(i - songs::FIRST);
     }
     use Instrument::*;
     let (bpm, beats, mut root) = match i {
@@ -714,6 +737,7 @@ pub fn preset(i: usize) -> Score {
     number(&mut root, &mut 0);
     Score {
         track: None,
+        title: String::new(),
         chords: vec![Chord::default()],
         bars: vec![],
         page: 0,

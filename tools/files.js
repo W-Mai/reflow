@@ -1,6 +1,45 @@
  const preview = document.querySelector('#preview');
  const player = preview.querySelector('audio');
  const wav = preview.querySelector('a');
+ const rename = document.querySelector('#rename');
+ const field = rename.querySelector('input');
+ const cancel = rename.querySelector('button[type=button]');
+ const confirm = rename.querySelector('button[type=submit]');
+ const updateLength = () => {
+   const value = field.value.trim();
+   const length = [...value].length;
+   rename.querySelector('small').textContent = length + ' / 64';
+   confirm.disabled = !length || length>64 || /[\u0000-\u001F\u007F-\u009F\u2028-\u202E\u2066-\u2069]/u.test(value);
+ };
+ function editTitle() {
+   if (preview.open || rename.open) return;
+   rename.classList.toggle('light',light);
+   rename.querySelector('label').textContent = english ? 'Rename song' : '重命名曲子';
+   cancel.textContent = english ? 'Cancel' : '取消';
+   confirm.textContent = english ? 'Done' : '确定';
+   field.value = synth.title();
+   updateLength();
+   rename.showModal();
+   field.select();
+ }
+ field.oninput = updateLength;
+ cancel.onclick = () => rename.close();
+ rename.querySelector('form').onsubmit = e => {
+   e.preventDefault();
+   const value = field.value.trim();
+   if (!confirm.disabled && (value === synth.title() || synth.rename(value))) rename.close();
+ };
+ function updateTitle() {
+   document.title = synth.title() + ' · Reflow';
+ }
+ // Preserve the exact title in the score. Escape filesystem separators only in downloads.
+ function exportName(request) {
+   let stem = synth.custom_title().replace(/[<>:"/\\|?*]+/g,'-').replace(/^[. ]+|[. ]+$/g,'');
+   if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(stem)) stem = '_'+stem;
+   while (new TextEncoder().encode(stem).length > 220) stem = [...stem].slice(0,-1).join('');
+   const bar = stem ? stem+' - '+String(synth.bar_number()).padStart(2,'0') : 'bar';
+   return {2:(stem||'Reflow')+'.score.json', 3:'bar.rs', 4:bar+'.mirx', 5:bar+'.wav', 6:(stem||'song')+'.mirx'}[request];
+ }
  const close = preview.querySelector('button');
  close.onclick = () => preview.close();
  preview.onclose = () => {
@@ -71,7 +110,7 @@
  picker.type = 'file';
  picker.accept = '.json,application/json,.mirx';
  async function openFile(file, previewOnly = false) {
-   if (!file || busy || preview.open) return;
+   if (!file || busy || preview.open || rename.open) return;
    const name = file.name.toLowerCase();
    if (name.endsWith('.rs')) return synth.downloaded(3);
    const module = name.endsWith('.mirx');
@@ -94,6 +133,7 @@
  window.addEventListener('drop', e => { e.preventDefault(); openFile(e.dataTransfer.files[0],e.altKey); });
  async function save(request) {
    const a = document.createElement('a');
+   const name = exportName(request);
    let payload;
    try {
      if (request === 5 || request === 6) {
@@ -108,13 +148,7 @@
      if (request === 6) synth.song_error();
      return;
    }
-   const [name,type] = {
-     2:['Reflow.score.json','application/json'],
-     3:['bar.rs','text/plain'],
-     4:['bar.mirx','application/octet-stream'],
-     5:['bar.wav','audio/wav'],
-     6:['song.mirx','application/octet-stream']
-   }[request];
+   const type = {2:'application/json',3:'text/plain',5:'audio/wav'}[request] || 'application/octet-stream';
    a.download = name;
    a.href = URL.createObjectURL(new Blob([payload], {type}));
    a.click();

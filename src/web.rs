@@ -102,6 +102,19 @@ impl Reflow {
     pub fn rust(&self) -> String {
         rust_bar(&self.1.score(), self.2.lap())
     }
+    pub fn title(&self) -> String {
+        studio::title(&self.1)
+    }
+    pub fn custom_title(&self) -> String {
+        self.1.score().title.clone()
+    }
+    pub fn bar_number(&self) -> usize {
+        self.1.score().page + 1
+    }
+    pub fn rename(&self, title: &str) -> bool {
+        self.1.rename(title);
+        !title.trim().is_empty() && self.1.score().title == title.trim()
+    }
     pub fn score(&self) -> String {
         self.1.json()
     }
@@ -181,6 +194,7 @@ impl Reflow {
             "semitone-down" => return self.1.tweak(score::Edit::Pitch(-1)),
             " " => Play,
             "m" => Mute,
+            "rename" => Rename,
             "undo" => Undo,
             "redo" => Redo,
             "save" => Save,

@@ -69,7 +69,6 @@ __GLUE__
  const localeKey = 'reflow.language.v1';
  const applyLanguage = en => {
    document.documentElement.lang = en ? 'en' : 'zh-CN';
-   document.title = en ? 'Reflow · Music Studio' : 'Reflow · 排练';
    document.querySelector('canvas').setAttribute('aria-label', en ? 'Reflow. Tap a pad to audition it. Press Space to start or stop.' : '排练，点音块试听，按空格播放或停止');
  };
  try { synth.language(localStorage.getItem(localeKey)==='en'); } catch {}
@@ -80,10 +79,11 @@ __FILES__
  let restored = null;
  try { restored = localStorage.getItem(cache); } catch {}
  if (restored) synth.load(restored); else synth.welcome();
+ updateTitle();
  let last = synth.revision();
  const modifiers = e => synth.additive(e.shiftKey || e.metaKey || e.ctrlKey);
  window.addEventListener('copy', e => {
-   if (preview.open || !e.clipboardData) return;
+   if (rename.open || preview.open || !e.clipboardData) return;
    const pads = synth.copy_pads();
    if (pads) {
      e.clipboardData.setData('text/plain', pads);
@@ -91,13 +91,13 @@ __FILES__
    }
  });
  window.addEventListener('paste', e => {
-   if (!preview.open && e.clipboardData && synth.paste_phrase(e.clipboardData.getData('text/plain'))) e.preventDefault();
+   if (!rename.open && !preview.open && e.clipboardData && synth.paste_phrase(e.clipboardData.getData('text/plain'))) e.preventDefault();
  });
  window.addEventListener('keyup', modifiers);
  window.addEventListener('blur', () => synth.additive(false));
  canvas.addEventListener('pointerdown', modifiers, true);
  window.addEventListener('keydown', e => {
-   if (preview.open || e.isComposing) return;
+   if (rename.open || preview.open || e.isComposing) return;
    modifiers(e);
    const command = e.metaKey || e.ctrlKey;
    const key = e.key.toLowerCase();
@@ -107,6 +107,7 @@ __FILES__
        : command && key === 's' ? 'save'
        : command && key === 'o' ? 'open'
        : !command && !e.altKey && key === 't' ? 'theme'
+       : key === 'f2' ? 'rename'
        : key === 'escape' ? 'escape'
        : !command && !e.altKey && key === '[' ? 'prev'
        : !command && !e.altKey && key === ']' ? 'next'
@@ -120,6 +121,7 @@ __FILES__
    if (synth.english()!==english) {
      english = !english;
      applyLanguage(english);
+     updateTitle();
      try { localStorage.setItem(localeKey,english?'en':'zh'); } catch {}
    }
    if (synth.light() !== light) {
@@ -129,11 +131,13 @@ __FILES__
      try { localStorage.setItem(themeKey,preferred); } catch {}
    }
    const request = synth.take_request();
+   if (request === 7) editTitle();
    if (request === 1) { picker.value = ''; picker.click(); }
    if (request >= 2 && request <= 6) save(request);
    const rev = synth.revision();
    if (last !== rev) {
      last = rev;
+     updateTitle();
      try { localStorage.setItem(cache, synth.score()); } catch {}
    }
    requestAnimationFrame(draw);
@@ -150,7 +154,7 @@ __FILES__
 '''
 credits = notices()
 Path('target/credits.txt').write_text(credits, encoding='utf-8')
-page = page.replace('__PREVIEW__', Path('tools/preview.html').read_text()).replace('__FILES__', Path('tools/files.js').read_text())
+page = page.replace('__PREVIEW__', Path('tools/preview.html').read_text()+Path('tools/rename.html').read_text()).replace('__FILES__', Path('tools/files.js').read_text())
 page = page.replace('__GLUE__', js).replace('__WASM__', wasm).replace('__CREDITS__', escape(credits))
 Path('target/reflow.html').write_text(page, encoding='utf-8')
 PY

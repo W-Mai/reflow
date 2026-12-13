@@ -4,22 +4,23 @@ use super::*;
 #[compose]
 pub(super) fn phone_header(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
-        Row(height:140,align:AlignItems::Center,gap:10){
-            logo(d.clone(),9)
+        Row(height:140,align:AlignItems::Center,gap:6){
             if ${!d.focus_mode()}{
-                button(d.clone(),t.clone(),New,112,116)
-                button(d.clone(),t.clone(),Tab(Library),112,116)
-                button(d.clone(),t.clone(),Undo,112,116)
-                button(d.clone(),t.clone(),Redo,112,116)
-                button(d.clone(),t.clone(),Language,118,116)
+                button(d.clone(),t.clone(),Rename,222,116)
+                button(d.clone(),t.clone(),New,100,116)
+                button(d.clone(),t.clone(),Tab(Library),100,116)
+                button(d.clone(),t.clone(),Undo,100,116)
+                button(d.clone(),t.clone(),Redo,100,116)
+                button(d.clone(),t.clone(),Language,100,116)
             }else{
+                logo(d.clone(),9)
                 View(width:16)
-                Text(text:${title(&d)},capacity:36,font_size:48,text_color:${palette(&d).text})
+                button(d.clone(),t.clone(),Rename,538,116)
             }
             Spacer()
-            button(d.clone(),t.clone(),Theme,112,116)
-            button(d.clone(),t.clone(),Focus,112,116)
-            button(d.clone(),t.clone(),Play,142,118)
+            button(d.clone(),t.clone(),Theme,100,116)
+            button(d.clone(),t.clone(),Focus,100,116)
+            button(d.clone(),t.clone(),Play,136,118)
         }
     }
 }
@@ -70,12 +71,15 @@ pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
                 Pane::Library=>{
                     Column(gap:18,align:AlignItems::Stretch){
                         Row(gap:16){
-                            button(d.clone(),t.clone(),Demo(0),536,160)
-                            button(d.clone(),t.clone(),Demo(1),536,160)
+                            walk ${if d.encore(){ENCORE..ENCORE+3}else{0..2}} with i by i{
+                                button(d.clone(),t.clone(),Demo(i),if i<ENCORE{536}else{352},160)
+                            }
                         }
                         Row(gap:16){
-                            button(d.clone(),t.clone(),Demo(2),536,160)
-                            button(d.clone(),t.clone(),Demo(3),536,160)
+                            walk ${if d.encore(){ENCORE+3..TITLES.len()}else{2..ENCORE}} with i by i{
+                                button(d.clone(),t.clone(),Demo(i),352,160)
+                            }
+                            button(d.clone(),t.clone(),MoreSongs,352,160)
                         }
                     }
                 }
@@ -92,7 +96,7 @@ pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
                         }
                         Row(height:130,align:AlignItems::Center,gap:10){
                             walk ${0..Instrument::ALL.len()} with i by i{
-                                button(d.clone(),t.clone(),Voice(i),112,130)
+                                button(d.clone(),t.clone(),Voice(i),101,130)
                             }
                         }
                     }
