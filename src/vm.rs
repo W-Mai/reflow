@@ -1,9 +1,9 @@
-//! MirVM 0.61.2 adapter for a playable bar. The host supplies audio and a clock.
+//! MirVM 0.61.2 adapter for playable bars and songs. The host supplies audio and a clock.
 //! The compiler is optional. A player needs only the `mirvm` feature.
 use crate::music::{self, Direction, Instrument, Measure, Transport, TransportHandle, Voice};
 #[path = "import.rs"]
 mod import;
-pub use import::{ImportedBar, open_score};
+pub use import::{ImportedBar, ImportedScore, MAX_MIRX_BYTES, open_score, sequence};
 use mirui::prelude::*;
 use mirvm::{Module, ModuleResourcesPlugin, VmError, VmRuntime};
 
@@ -66,11 +66,19 @@ fn bind_module(
 #[view(component=Meter)]
 fn meter_view() {}
 
+/// Allow up to 127 score nodes including fully voiced rows. A custom
+/// host can use this per-callback budget when configuring its own runtime.
+pub const BAR_FUEL: u32 = 8192;
+
 /// Install once in an app with default widgets, default systems and an AudioPlugin.
 /// When configuring ModuleResourcesPlugin yourself, register ReflowApi and use
 /// [bind] instead.
 pub fn install<B: Surface, F: RendererFactory<B>>(app: &mut App<B, F>) -> TransportHandle {
+    let own_runtime = app.world.resource::<VmRuntime>().is_none();
     app.add_plugin(ModuleResourcesPlugin::new().with_native_api::<ReflowApi>());
+    if own_runtime && let Some(vm) = app.world.resource_mut::<VmRuntime>() {
+        vm.fuel_budget = BAR_FUEL;
+    }
     bind(app)
 }
 
@@ -95,7 +103,15 @@ impl MountedBar {
         bytes: impl Into<mirvm::ModuleBytes>,
     ) -> Result<(), VmError> {
         let next = Module::from_mirx(bytes)?;
-        VmRuntime::reload_module(&mut app.world, self.module, &next)
+        self.reload_module(app, &next)
+    }
+    /// Switch to another verified bar from [sequence].
+    pub fn reload_module<B: Surface, F: RendererFactory<B>>(
+        &self,
+        app: &mut App<B, F>,
+        next: &Module,
+    ) -> Result<(), VmError> {
+        VmRuntime::reload_module(&mut app.world, self.module, next)
     }
     /// Remove the marked subtree and free this module's runtime storage.
     pub fn unmount<B: Surface, F: RendererFactory<B>>(self, app: &mut App<B, F>) -> bool {
@@ -104,14 +120,24 @@ impl MountedBar {
     }
 }
 
-/// Load a verified MIRX bundle and compose its exported `bar` under `parent`.
+/// Compose the primary bar (the first bar of a song) under `parent`.
+/// Use [sequence] and [mount_module] to control the playhead yourself.
 pub fn mount<B: Surface, F: RendererFactory<B>>(
     app: &mut App<B, F>,
     parent: Entity,
     bytes: impl Into<mirvm::ModuleBytes>,
 ) -> Result<MountedBar, VmError> {
     let module = Module::from_mirx(bytes)?;
-    let id = VmRuntime::instantiate_module(&mut app.world, &module)?;
+    mount_module(app, parent, &module)
+}
+
+/// Compose one bar returned by [sequence].
+pub fn mount_module<B: Surface, F: RendererFactory<B>>(
+    app: &mut App<B, F>,
+    parent: Entity,
+    module: &Module,
+) -> Result<MountedBar, VmError> {
+    let id = VmRuntime::instantiate_module(&mut app.world, module)?;
     match VmRuntime::mount(&mut app.world, parent, id, "bar", &[]) {
         Ok(mount) => Ok(MountedBar { module: id, mount }),
         Err(error) => {
@@ -124,18 +150,17 @@ pub fn mount<B: Surface, F: RendererFactory<B>>(
 /// Compile the selected bar with the current orbit order into an in-memory MIRX bundle.
 #[cfg(feature = "compiler")]
 pub fn compile(score: &crate::score::Score, lap: u32) -> Result<Vec<u8>, String> {
-    use mirui::api::NativeApi;
     score.validate().map_err(str::to_owned)?;
     if score.page >= score.count() {
         return Err("Invalid bar index".into());
     }
-    let output = mircc::Compiler::new()
-        .with_module_name("reflow_bar")
-        .with_api(ReflowApi::description())
-        .compile_str(&crate::export::module_source(score, lap))
-        .map_err(|err| format!("{err:?}"))?;
-    let bytes = mirvm::ModulePackage::new(output.mrvm_bytes)
-        .encode_mirx()
-        .map_err(|err| format!("{err:?}"))?;
-    import::encode(bytes, score, lap)
+    import::encode(import::snapshot(score, lap), import::SOURCE)
+}
+
+/// Compile one complete pass starting on the first downbeat, independent of
+/// the editor playhead. The editable score keeps its original orbit groups.
+#[cfg(feature = "compiler")]
+pub fn compile_song(score: &crate::score::Score) -> Result<Vec<u8>, String> {
+    score.validate().map_err(str::to_owned)?;
+    import::encode(score.clone(), import::SONG)
 }

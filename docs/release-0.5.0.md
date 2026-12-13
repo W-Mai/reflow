@@ -34,15 +34,18 @@
 
 ## 使用导出的文件 / Files
 
-把包里的 **Bar-2-G.mirx** 拖进工作室，或点文件夹打开。现在可以直接编辑 G4、B4、D5。撤销可恢复原谱。按住 Alt / Option 拖入只试听。新版 MIRX 只保存当前小节，包含和弦、静音音符和轮换规则。旧版恢复布局，和弦暂用 C，空位会静音。
+把包里的 **C-to-G.mirx** 拖进工作室，点播放，听第一小节的 C 转到第二小节的 G。选中第 2 小节，打开导出面板。选 **整曲 MIRX** 保存两小节，选 **小节 MIRX** 只保存 G。包里的 **Bar-2-G.mirx** 就是这个小节。
 
-Drop **Bar-2-G.mirx** into Reflow. Edit G4, B4 and D5 directly. Undo restores the previous project. Alt/Option-drop to preview only. New MIRX files retain one editable bar including harmony, rests and orbit rules. Old files default to C with muted pads for spacers.
+拖回任一文件可继续编辑，撤销可恢复原谱。按住 Alt / Option 拖入只试听，点试听窗的 **WAV** 就能下载听到的版本。
+
+Drop **C-to-G.mirx** into Reflow and play the change from C to G. Select bar 2 and open Export. **Song MIRX** keeps both bars. **Bar MIRX** saves just G, as in **Bar-2-G.mirx**. Drop either file to edit, or Alt/Option-drop to preview and download a WAV. Undo brings back the previous project.
 
 | 文件 / File | 用途 / Use |
 | --- | --- |
 | Reflow.score.json | 完整可编辑乐谱 / The whole editable score |
 | bar.wav | 立体声干声，直接播放 / Play or import into a DAW |
 | bar.rs | 替换独立 SDK 的 `player/src/bar.rs` / In the separate SDK, replace `player/src/bar.rs` and run `cargo run -- --rust rust.wav` inside `player` |
+| song.mirx | 整曲，含各小节和弦、静音音符与轮换规则 / All bars, chords, muted notes and orbit rules |
 | bar.mirx | 在注册了 Reflow 扩展的 MirVM 宿主中加载当前小节 / Load one bar in a MirVM host with ReflowApi |
 
 ## Enter a melody

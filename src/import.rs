@@ -1,25 +1,30 @@
-//! The MODULE remains playable by MirVM alone. A META entry retains the
+//! Each MODULE is one playable measure. A META entry retains the
 //! editable source, even for rests and orbit groups erased by compilation.
 use super::{Meter, Note};
 use crate::{
     harmony::Chord,
     music::{Direction, Instrument, Sound},
-    score::{BOARD, Content, MAX_BYTES, Node, Score},
+    score::{BOARD, Content, MAX_BARS, Node, Score},
 };
 use mirui::{
     prelude::*,
     ui::{Children, Style},
 };
-use mirx::{ChunkType, Document, meta::MetaValueRef};
+use mirvm::Module;
+use mirx::{ChunkType, Document, document::OpenOptions, meta::MetaValueRef, reader::PayloadLimits};
 
-const SOURCE: &str = "reflow.score.v1";
+pub(super) const SOURCE: &str = "reflow.score.v1";
+pub(super) const SONG: &str = "reflow.song.v1";
+/// Includes bytecode for up to 16 bars. The editable JSON has its own smaller limit.
+pub const MAX_MIRX_BYTES: usize = 4 * 1024 * 1024;
+// A full score exceeds the embedded 64 KiB META and 128 KiB decoded limits.
+// Budget the JSON and one owned META entry.
+const LIMITS: PayloadLimits = PayloadLimits::EMBEDDED
+    .with_max_meta_bytes(crate::score::MAX_BYTES + SOURCE.len())
+    .with_max_decoded_bytes(crate::score::MAX_BYTES + 1024);
 
 #[cfg(feature = "compiler")]
-pub(super) fn encode(bytes: Vec<u8>, score: &Score, lap: u32) -> Result<Vec<u8>, String> {
-    use mirx::{
-        document::EncodeOptions,
-        meta::{Meta, MetaEntry},
-    };
+pub(super) fn snapshot(score: &Score, lap: u32) -> Score {
     fn order(n: &mut Node, lap: u32) {
         if let Content::Group {
             children, orbit, ..
@@ -47,59 +52,129 @@ pub(super) fn encode(bytes: Vec<u8>, score: &Score, lap: u32) -> Result<Vec<u8>,
         direction: score.direction,
     };
     order(&mut bar.root, lap);
-    let mut meta = Meta::default();
-    meta.push(MetaEntry::text(
-        SOURCE,
-        serde_json::to_string(&bar).map_err(|e| e.to_string())?,
-    ))
-    .map_err(|e| format!("{e:?}"))?;
-    let mut doc = Document::open(&bytes).map_err(|e| format!("{e:?}"))?;
-    doc.push_meta(&meta).map_err(|e| format!("{e:?}"))?;
-    doc.encode(&EncodeOptions::default())
-        .map_err(|e| format!("{e:?}"))
+    bar
 }
 
-/// One editable measure. Legacy modules preserve the rendered order but
+#[cfg(feature = "compiler")]
+pub(super) fn encode(mut score: Score, key: &str) -> Result<Vec<u8>, String> {
+    use mirui::api::NativeApi;
+    use mirx::{
+        document::EncodeOptions,
+        meta::{Meta, MetaEntry},
+    };
+    let text = serde_json::to_string(&score).map_err(|e| e.to_string())?;
+    if text.len() > crate::score::MAX_BYTES {
+        return Err("Score exceeds the project limit".into());
+    }
+    let mut doc = Document::new_with_limits(LIMITS);
+    // Reflow's modules have no bundled assets. Chunk order is playback order.
+    let compiler = mircc::Compiler::new()
+        .with_module_name("reflow_bar")
+        .with_api(super::ReflowApi::description());
+    for i in 0..score.count() {
+        score.page = i;
+        let source = crate::export::module_source(&score, i as u32);
+        let output = compiler
+            .compile_str(&source)
+            .map_err(|e| format!("Bar {}: {e:?}", i + 1))?;
+        mirvm::inspect_mrvm(&output.mrvm_bytes).map_err(|e| format!("{e:?}"))?;
+        let id = doc
+            .push_module(output.mrvm_bytes)
+            .map_err(|e| format!("{e:?}"))?;
+        if i == 0 {
+            doc.set_primary(id).map_err(|e| format!("{e:?}"))?;
+        }
+    }
+    let mut meta = Meta::default();
+    meta.push(MetaEntry::text(key, text))
+        .map_err(|e| format!("{e:?}"))?;
+    doc.push_meta(&meta).map_err(|e| format!("{e:?}"))?;
+    let bytes = doc
+        .encode(&EncodeOptions::default())
+        .map_err(|e| format!("{e:?}"))?;
+    if bytes.len() > MAX_MIRX_BYTES {
+        return Err("MIRX exceeds the project limit".into());
+    }
+    Ok(bytes)
+}
+
+/// An editable bar or song. Legacy modules preserve the rendered order but
 /// contain no chord, original muted notes or orbit flags.
 #[derive(serde::Serialize)]
-pub struct ImportedBar {
+pub struct ImportedScore {
     pub score: Score,
     pub legacy: bool,
+}
+/// Compatibility name for the original single-bar importer.
+pub type ImportedBar = ImportedScore;
+
+/// Read all playable measures in order. A plain MirVM package still uses
+/// its primary module, including any co-packaged resources.
+pub fn sequence(bytes: Vec<u8>) -> Result<Vec<Module>, String> {
+    decode(bytes).map(|(_, modules)| modules)
+}
+
+fn decode(bytes: Vec<u8>) -> Result<(Option<Score>, Vec<Module>), String> {
+    if bytes.len() > MAX_MIRX_BYTES {
+        return Err("MIRX exceeds the project limit".into());
+    }
+    let doc = Document::open_with(&bytes, &OpenOptions::default().with_payload_limits(LIMITS))
+        .map_err(|e| format!("{e:?}"))?;
+    let mut source = None;
+    let mut song = false;
+    for chunk in doc.chunks_of_type(ChunkType::META) {
+        let meta = chunk.meta().map_err(|e| format!("{e:?}"))?;
+        for key in [SOURCE, SONG] {
+            let Some(entry) = meta.get_first(key) else {
+                continue;
+            };
+            let MetaValueRef::Text(text) = entry.value else {
+                return Err("Invalid Reflow source".into());
+            };
+            if source.is_some() {
+                return Err("Ambiguous Reflow source".into());
+            }
+            song = key == SONG;
+            source = Some(Score::from_json(text)?);
+        }
+    }
+    let count = doc
+        .chunks_of_type(ChunkType::MODULE)
+        .take(MAX_BARS + 1)
+        .count();
+    if let Some(score) = &source
+        && (count != score.count() || (!song && count != 1))
+    {
+        return Err("MIRX modules do not match the score".into());
+    }
+    if !song {
+        let module = Module::from_mirx(bytes).map_err(|e| format!("{e:?}"))?;
+        return Ok((source, vec![module]));
+    }
+    let mut modules = Vec::with_capacity(count);
+    for chunk in doc.chunks_of_type(ChunkType::MODULE) {
+        let raw = chunk
+            .module()
+            .map_err(|e| format!("{e:?}"))?
+            .ok_or("Missing module")?;
+        modules.push(Module::from_mrvm(raw.bytes().to_vec()).map_err(|e| format!("{e:?}"))?);
+    }
+    Ok((source, modules))
 }
 
 /// Open a trusted Reflow MIRX. Old modules have to be mounted to recover
 /// their static widget tree. Use a separate worker for browser imports.
-pub fn open_score(bytes: Vec<u8>) -> Result<ImportedBar, String> {
-    if bytes.len() > MAX_BYTES {
-        return Err("MIRX exceeds the project limit".into());
-    }
-    let doc = Document::open(&bytes).map_err(|e| format!("{e:?}"))?;
-    for chunk in doc.chunks_of_type(ChunkType::META) {
-        let meta = chunk.meta().map_err(|e| format!("{e:?}"))?;
-        if let Some(entry) = meta.get_first(SOURCE) {
-            let MetaValueRef::Text(text) = entry.value else {
-                return Err("Invalid Reflow source".into());
-            };
-            let score = Score::from_json(text)?;
-            if score.count() != 1 {
-                return Err("Expected one measure".into());
-            }
-            mirvm::Module::from_mirx(bytes).map_err(|e| format!("{e:?}"))?;
-            return Ok(ImportedBar {
-                score,
-                legacy: false,
-            });
-        }
-    }
-    recover(bytes)
-        .map(|score| ImportedBar {
-            score,
-            legacy: true,
-        })
-        .ok_or_else(|| "No editable Reflow tree".into())
+pub fn open_score(bytes: Vec<u8>) -> Result<ImportedScore, String> {
+    let (source, modules) = decode(bytes)?;
+    let legacy = source.is_none();
+    let score = match source {
+        Some(score) => score,
+        None => recover(&modules[0]).ok_or("No editable Reflow tree")?,
+    };
+    Ok(ImportedScore { score, legacy })
 }
 
-fn recover(bytes: Vec<u8>) -> Option<Score> {
+fn recover(module: &Module) -> Option<Score> {
     use mirui::{app::plugins::AudioPlugin, audio::SilentAudioSink};
     let mut app = App::headless(BOARD.0 as u16, BOARD.1 as u16);
     app.with_default_widgets()
@@ -107,7 +182,7 @@ fn recover(bytes: Vec<u8>) -> Option<Score> {
         .add_plugin(AudioPlugin::new(SilentAudioSink::default(), &crate::BANK));
     let clock = super::install(&mut app);
     let parent = app.spawn_root().id();
-    let _mounted = super::mount(&mut app, parent, bytes).ok()?;
+    let _mounted = super::mount_module(&mut app, parent, module).ok()?;
     clock.stop();
     app.advance_ms(48);
     let w = &app.world;

@@ -1,4 +1,4 @@
-//! Render an exported bar without opening a window or audio device.
+//! Render a bar or a whole song without opening a window or audio device.
 //! The host mounts actual Mirui code, lays it out, then reads the same
 //! transformed and clipped voice rectangles as the live transport.
 use crate::{
@@ -25,9 +25,10 @@ pub struct Note {
     pub length: u32,
 }
 
-/// One frozen measure. Re-render after changing the layout or orbit order.
+/// One pass through a score. All note offsets share the same timeline.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Bar {
+pub struct Take {
+    bars: usize,
     bpm: u16,
     beats: u8,
     direction: Direction,
@@ -42,7 +43,10 @@ fn host() -> Host {
     app
 }
 
-impl Bar {
+/// Compatibility name for single-bar callers.
+pub type Bar = Take;
+
+impl Take {
     /// Pass the exported Rust module's `bar::mount` function here.
     pub fn from_rust(mount: impl FnOnce(&mut Host) -> TransportHandle) -> Result<Self, String> {
         let mut app = host();
@@ -50,16 +54,35 @@ impl Bar {
         Self::capture(&mut app, &clock)
     }
 
-    /// Run an exported Reflow module in its own Mirui world. Only load
-    /// modules from sources you trust.
+    /// Render every measure of a trusted Reflow MIRX. Reuse one Mirui
+    /// host, but retain the tails of the previous notes across downbeats.
     #[cfg(feature = "mirvm")]
     pub fn from_mirx(bytes: Vec<u8>) -> Result<Self, String> {
+        let modules = crate::vm::sequence(bytes)?;
         let mut app = host();
         let clock = crate::vm::install(&mut app);
         let root = app.spawn_root().id();
-        let _mounted = crate::vm::mount(&mut app, root, bytes)
+        let mounted = crate::vm::mount_module(&mut app, root, &modules[0])
             .map_err(|e| format!("Cannot mount Reflow bar: {e:?}"))?;
-        Self::capture(&mut app, &clock)
+        let mut take = Self::capture(&mut app, &clock)?;
+        for module in &modules[1..] {
+            mounted
+                .reload_module(&mut app, module)
+                .map_err(|e| format!("Cannot mount bar {}: {e:?}", take.bars + 1))?;
+            let bar = Self::capture(&mut app, &clock)?;
+            if (bar.bpm, bar.beats, bar.direction) != (take.bpm, take.beats, take.direction) {
+                return Err("Inconsistent Reflow meter".into());
+            }
+            for mut note in bar.notes {
+                note.start += take.frames;
+                take.notes.push(note);
+            }
+            take.bars += 1;
+            // Round downbeats on the global sample clock, not once per bar.
+            take.frames = (take.bars as u64 * u64::from(take.beats) * 60 * u64::from(RATE)
+                / u64::from(take.bpm)) as u32;
+        }
+        Ok(take)
     }
 
     fn capture(app: &mut Host, clock: &TransportHandle) -> Result<Self, String> {
@@ -130,12 +153,16 @@ impl Bar {
             )
         });
         Ok(Self {
+            bars: 1,
             bpm,
             beats,
             direction,
             frames: frames(bar),
             notes,
         })
+    }
+    pub fn bars(&self) -> usize {
+        self.bars
     }
     pub fn notes(&self) -> &[Note] {
         &self.notes

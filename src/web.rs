@@ -55,10 +55,20 @@ impl Reflow {
             JsValue::from_str(&e)
         })
     }
+    pub fn exporting_song(&self) {
+        self.1.notice("正在导出整曲");
+    }
+    pub fn song_error(&self) {
+        self.1.notice("整曲导出失败，请检查乐谱");
+    }
+    #[cfg(feature = "mirvm")]
+    pub fn mirx_limit(&self) -> usize {
+        crate::vm::MAX_MIRX_BYTES
+    }
     pub fn downloaded(&self, kind: u8) {
         self.1.notice(match kind {
             3 => "把源码放入 SDK 的 player/src/bar.rs",
-            4 => "拖入 MIRX 编辑，Alt 拖入试听",
+            4 | 6 => "拖入 MIRX 编辑，Alt 拖入试听",
             _ => "已请求下载，请查看浏览器下载列表",
         });
     }
@@ -194,12 +204,21 @@ impl Reflow {
     }
 }
 
+/// Compile a snapshot in the worker so the audio transport can keep running.
+#[cfg(feature = "compiler")]
+#[wasm_bindgen]
+pub fn compile_song(json: &str) -> Result<Vec<u8>, JsValue> {
+    let score = score::Score::from_json(json).map_err(JsValue::from_str)?;
+    crate::vm::compile_song(&score).map_err(|e| JsValue::from_str(&e))
+}
+
 /// Render only in the preview worker, independent of the editor's audio graph.
 #[cfg(all(feature = "render", feature = "mirvm"))]
 #[wasm_bindgen]
 pub struct Audition {
     pub bpm: u16,
     pub beats: u8,
+    pub bars: u32,
     pub notes: u32,
     wav: Vec<u8>,
 }
@@ -209,13 +228,14 @@ pub struct Audition {
 impl Audition {
     #[wasm_bindgen(constructor)]
     pub fn new(bytes: Vec<u8>) -> Result<Self, JsValue> {
-        let bar =
-            crate::render::Bar::from_mirx(bytes).map_err(|error| JsValue::from_str(&error))?;
+        let take =
+            crate::render::Take::from_mirx(bytes).map_err(|error| JsValue::from_str(&error))?;
         Ok(Self {
-            bpm: bar.bpm(),
-            beats: bar.beats(),
-            notes: bar.notes().len() as u32,
-            wav: bar.wav(),
+            bpm: take.bpm(),
+            beats: take.beats(),
+            bars: take.bars() as u32,
+            notes: take.notes().len() as u32,
+            wav: take.wav(),
         })
     }
     pub fn wav(self) -> Vec<u8> {

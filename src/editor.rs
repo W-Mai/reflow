@@ -49,6 +49,7 @@ pub enum Action {
     Save,
     Export,
     Bundle,
+    SongBundle,
     Wave,
 }
 
@@ -679,6 +680,7 @@ impl Editor {
             Export => self.command = 3,
             Bundle => self.command = 4,
             Wave => self.command = 5,
+            SongBundle => self.command = 6,
         }
     }
     pub fn selected_sound(&self) -> Sound {

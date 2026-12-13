@@ -130,7 +130,7 @@ __FILES__
    }
    const request = synth.take_request();
    if (request === 1) { picker.value = ''; picker.click(); }
-   if (request >= 2 && request <= 5) save(request);
+   if (request >= 2 && request <= 6) save(request);
    const rev = synth.revision();
    if (last !== rev) {
      last = rev;

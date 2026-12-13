@@ -73,13 +73,16 @@ Press **[** or **]** to audition adjacent pads. Drag vertically, use the pitch c
 
 **Save** or Cmd/Ctrl + S downloads the full score as JSON. **Open** restores it. Older single-bar files still work. The browser also remembers recent edits when local storage is available.
 
-| Export the current bar | How to use it |
+| Export | How to use it |
 | --- | --- |
-| **WAV** | Listen in a media player or drag the stereo clip into a DAW. |
-| **MIRX** | Drop it into Reflow or use Open to edit this bar. Alt/Option-drop to preview only. A MirVM host with ReflowApi can hot-reload it. |
-| **Rust** | Replace `player/src/bar.rs` in the SDK, then run `cargo run -- --rust rust.wav` inside `player`. |
+| **Song MIRX** | `song.mirx` includes the entire editable score and one pass from bar 1, regardless of the current selection. |
+| **Bar MIRX** | `bar.mirx` captures the selected bar in its current orbit order. |
+| **WAV** | Listen to the current bar in a media player or drag it into a DAW. |
+| **Rust** | Replace `player/src/bar.rs` in the SDK with the exported bar, then run `cargo run -- --rust rust.wav` inside `player`. |
 
-Opening a MIRX loads a one-bar score and supports Undo. New exports retain the chord, muted notes and orbit rules, starting in the exported order. Older modules use the saved layout with C as the default chord and muted pads for spacers. WAV uses the studio samples and synths with a short fade and no room effect.
+Drop a MIRX into Reflow or choose Open to resume editing chords, muted notes and orbit rules. Undo restores your previous work. Older modules use the saved layout with C as the default chord and muted pads for spacers.
+
+**To listen or save the full mix**, Alt/Option-drop `song.mirx` and choose **WAV** in the preview. The dry mix sustains notes across bar lines and fades only at the end.
 
 [SDK and integration](CRATE.md) · [Rust bar](tests/fixtures/bar.rs) · [Render to WAV](examples/play_bar/main.rs) · [Compile from JSON](examples/compile_bar.rs)
 
@@ -96,7 +99,7 @@ Open `target/reflow.html`. The file embeds fonts, samples, code and third-party 
 
 Run `python3 tools/release.py` to build a static site in `dist/pages/` and the offline edition, soundtrack, preview and SHA-256 checksums in `dist/releases/`. This command only prepares local files.
 
-In a clean checkout, run `python3 tools/sdk.py bar.mirx` to package the crate and a standalone example host under `dist/0.5.0/sdk/`. Pass additional exported bars with unique names to include them.
+In a clean checkout, run `python3 tools/sdk.py bar.mirx` to package the crate and a standalone example host under `dist/0.5.0/sdk/`. Pass additional MIRX exports with unique names to include them.
 
 ## Credits
 

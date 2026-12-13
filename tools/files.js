@@ -17,11 +17,12 @@
    if (player.paused) player.play().catch(() => {});
    else player.pause();
  });
- function listen(name, {bytes,bpm,beats,notes}) {
+ function listen(name, {bytes,bpm,beats,bars,notes}) {
    synth.begin_preview();
    document.querySelector('#clip').textContent = name;
    const count = notes + (english ? (notes === 1 ? ' note' : ' notes') : ' 个音符');
-   preview.querySelector('small').textContent = bpm+' BPM · '+beats+'/4 · '+count;
+   const span = bars > 1 ? bars + (english ? ' bars · ' : ' 小节 · ') : '';
+   preview.querySelector('small').textContent = bpm+' BPM · '+beats+'/4 · '+span+count;
    close.setAttribute('aria-label', english ? 'Close' : '关闭');
    preview.classList.toggle('light',light);
    // Display the peak of each block of signed stereo PCM after the WAV header.
@@ -45,18 +46,19 @@
  const renderer = new Blob([document.querySelector('#engine').textContent,
    document.querySelector('#renderer').textContent], {type:'text/javascript'});
  let busy = false;
- async function render(bytes, edit = false) {
+ async function runWorker({bytes, edit = false, score}) {
    busy = true;
-   if (!edit) synth.rendering();
+   if (score !== undefined) synth.exporting_song();
+   else if (!edit) synth.rendering();
    const url = URL.createObjectURL(renderer);
    let worker, timer;
    try {
      worker = new Worker(url);
      return await new Promise((resolve,reject) => {
-       timer = setTimeout(reject, 12000);
+       timer = setTimeout(reject, edit ? 12000 : 30000);
        worker.onerror = reject;
        worker.onmessage = ({data}) => data ? resolve(data) : reject();
-       worker.postMessage({binary:module_or_path,bytes,edit},[bytes.buffer]);
+       worker.postMessage({binary:module_or_path,bytes,edit,score},bytes ? [bytes.buffer] : []);
      });
    } finally {
      clearTimeout(timer);
@@ -72,11 +74,11 @@
    if (!file || busy || preview.open) return;
    const name = file.name.toLowerCase();
    if (name.endsWith('.rs')) return synth.downloaded(3);
-   if (file.size > 524288) return synth.file_error();
    const module = name.endsWith('.mirx');
+   if (file.size > (module ? synth.mirx_limit() : 524288)) return synth.file_error();
    try {
      if (module) {
-       const result = await render(new Uint8Array(await file.arrayBuffer()), !previewOnly);
+       const result = await runWorker({bytes:new Uint8Array(await file.arrayBuffer()), edit:!previewOnly});
        if (result.score) synth.load_bar(JSON.stringify(result.score),result.legacy);
        else listen(file.name,result);
      }
@@ -94,19 +96,24 @@
    const a = document.createElement('a');
    let payload;
    try {
-     if (request === 5) {
+     if (request === 5 || request === 6) {
        if (busy) return;
-       payload = (await render(synth.bundle())).bytes;
-     } else payload = request === 4 ? synth.bundle() : request === 3 ? synth.rust() : synth.score();
+       const job = request === 6 ? {score:synth.score()} : {bytes:synth.bundle()};
+       payload = (await runWorker(job)).bytes;
+     } else if (request === 4) payload = synth.bundle();
+     else if (request === 3) payload = synth.rust();
+     else payload = synth.score();
    } catch {
      if (request === 5) synth.preview_error();
+     if (request === 6) synth.song_error();
      return;
    }
    const [name,type] = {
      2:['Reflow.score.json','application/json'],
      3:['bar.rs','text/plain'],
      4:['bar.mirx','application/octet-stream'],
-     5:['bar.wav','audio/wav']
+     5:['bar.wav','audio/wav'],
+     6:['song.mirx','application/octet-stream']
    }[request];
    a.download = name;
    a.href = URL.createObjectURL(new Blob([payload], {type}));

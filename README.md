@@ -93,15 +93,18 @@
 
 **保存** 或 Cmd/Ctrl + S 下载 JSON 乐谱，包括每轮换位规则。用 **打开** 恢复。浏览器允许本地存储时会自动恢复最近的编辑。换电脑或移动网页文件前，建议先保存乐谱。
 
-| 导出当前小节 | 怎么用 |
+| 导出 | 怎么用 |
 | --- | --- |
-| **WAV** | 下载立体声音频，双击听或拖进编曲软件。 |
-| **MIRX** | 直接拖入或用文件夹打开，继续编辑这一个小节。按住 Alt / Option 拖入可单独试听。支持在 MirVM 宿主中热替换。 |
-| **Rust** | 用导出的 `bar.rs` 替换 SDK 里的 `player/src/bar.rs`，进入 `player` 运行 `cargo run -- --rust rust.wav`。 |
+| **整曲 MIRX** | `song.mirx` 从第一小节开始，保存整首乐谱和一轮演奏。选中哪个小节都可以导出。 |
+| **小节 MIRX** | `bar.mirx` 保存当前小节和这一轮的排列。 |
+| **WAV** | 下载当前小节的立体声音频，双击听或拖进编曲软件。 |
+| **Rust** | 用当前小节导出的 `bar.rs` 替换 SDK 里的 `player/src/bar.rs`，进入 `player` 运行 `cargo run -- --rust rust.wav`。 |
 
-打开 MIRX 会载入独立的单小节乐谱，撤销可恢复原作。新版保留和弦、静音音符和轮换规则，打开时从导出那一轮的顺序开始。旧版按可恢复的布局读入，和弦默认 C，空位以静音块代替。WAV 用工作室的采样和合成音色，末尾淡出，不带房间混响。
+把 MIRX 拖回工作室或用文件夹打开，继续编辑和弦、静音音符和轮换规则。撤销可恢复原作。旧版按可恢复的布局读入，和弦默认 C，空位以静音块代替。
 
-[SDK 与宿主接入](CRATE.md) · [Rust 实际导出](tests/fixtures/bar.rs) · [WAV 渲染器示例](examples/play_bar/main.rs) · [从 JSON 提取小节](examples/compile_bar.rs)
+**只想听一遍或下载整曲音频？** 按住 Alt / Option 拖入 `song.mirx`，在试听窗里点 **WAV**。导出的干声保留跨小节的尾音，只在整曲末尾淡出。
+
+[SDK 与宿主接入](CRATE.md) · [Rust 实际导出](tests/fixtures/bar.rs) · [WAV 渲染器示例](examples/play_bar/main.rs) · [从 JSON 编译整曲或小节](examples/compile_bar.rs)
 
 ## 在自己的 Mirui 应用中演奏
 
@@ -145,7 +148,7 @@ cargo test --locked --all-features
 
 运行 `python3 tools/release.py` 会重新构建并生成 `dist/pages/` 静态站点和 `dist/releases/` 离线包、原声包、实录及 SHA-256 校验文件。整个打包过程在本地完成。
 
-在干净工作区运行 `python3 tools/sdk.py bar.mirx`，可将本地 crate、路径依赖示例和导出小节打包到 `dist/0.5.0/sdk/`。可一次传入多个不同文件名的模块。
+在干净工作区运行 `python3 tools/sdk.py bar.mirx`，可将本地 crate、路径依赖示例和 MIRX 文件打包到 `dist/0.5.0/sdk/`。可一次传入多个不同文件名的模块。
 
 仓库已包含处理过的采样。需要重建时，准备好 NumPy、curl 和 FFmpeg，运行 `python3 tools/pack.py`。
 

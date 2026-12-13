@@ -23,6 +23,11 @@
 self.onmessage = async ({data}) => {
   try {
     await wasm_bindgen({module_or_path:data.binary});
+    if (data.score !== undefined) {
+      const bytes = wasm_bindgen.compile_song(data.score);
+      self.postMessage({bytes}, [bytes.buffer]);
+      return;
+    }
     if (data.edit) {
       try {
         self.postMessage(JSON.parse(wasm_bindgen.open_bar(data.bytes)));
@@ -31,10 +36,10 @@ self.onmessage = async ({data}) => {
         // A playable custom module may have no equivalent editable layout.
       }
     }
-    const bar = new wasm_bindgen.Audition(data.bytes);
-    const {bpm, beats, notes} = bar;
-    const bytes = bar.wav();
-    self.postMessage({bytes, bpm, beats, notes}, [bytes.buffer]);
+    const take = new wasm_bindgen.Audition(data.bytes);
+    const {bpm, beats, bars, notes} = take;
+    const bytes = take.wav();
+    self.postMessage({bytes, bpm, beats, bars, notes}, [bytes.buffer]);
   } catch {
     self.postMessage(null);
   }

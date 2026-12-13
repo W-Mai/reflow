@@ -125,8 +125,9 @@ pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
                             button(d.clone(),t.clone(),Tab(Guide),257,144)
                         }
                         Row(gap:20){
-                            button(d.clone(),t.clone(),Rust,534,144)
-                            button(d.clone(),t.clone(),Bundle,534,144)
+                            button(d.clone(),t.clone(),Rust,252,144)
+                            button(d.clone(),t.clone(),SongBundle,400,144)
+                            button(d.clone(),t.clone(),Bundle,396,144)
                         }
                     }
                 }

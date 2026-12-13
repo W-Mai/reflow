@@ -1,4 +1,4 @@
-"""Pack the local crate, a path-dependent example host, and optional exported bars."""
+"""Pack the local crate, a path-dependent example host, and optional MIRX exports."""
 import hashlib
 import json
 import os
@@ -58,10 +58,10 @@ reflow = {{ package = "{name}", path = "../{slug}", default-features = false, fe
 mirui = {{ version = "=0.61.2", default-features = false, features = ["audio", "std", "quad-aa"] }}
 """, encoding="utf-8")
         shutil.copyfile("docs/C-to-G.json", host / "C-to-G.json")
-        for path in ("bar.mirx", "src/bar.rs"):
+        for selection, path in (("2", "bar.mirx"), ("2", "src/bar.rs"), ("all", "song.mirx")):
             subprocess.run([
                 "cargo", "run", "--locked", "--example", "compile_bar", "--no-default-features", "--features", "compiler",
-                "--", host / "C-to-G.json", "2", host / path,
+                "--", host / "C-to-G.json", selection, host / path,
             ], check=True)
         # Build as a downstream project. Keep build outputs out of the SDK.
         env = dict(os.environ, CARGO_TARGET_DIR=str(Path("target/sdk").resolve()))
@@ -69,6 +69,7 @@ mirui = {{ version = "=0.61.2", default-features = false, features = ["audio", "
             subprocess.run(["cargo", *args], cwd=host, env=env, check=True)
         cargo("generate-lockfile")
         cargo("run", "--locked", "--", "bar.mirx", "sample.wav")
+        cargo("run", "--locked", "--", "song.mirx", "song.wav")
         cargo("run", "--locked", "--no-default-features", "--", "--rust", "source.wav")
         check = host / "source.wav"
         if check.read_bytes() != (host / "sample.wav").read_bytes():

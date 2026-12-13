@@ -9,27 +9,29 @@ Reflow turns Mirui layout geometry into music. An editor, a MirVM module and a R
 | 文件 / File | 怎么用 | What to do |
 | --- | --- | --- |
 | `Reflow.score.json` | 拖回工作室继续编辑整首曲子。保留和弦、临时变音与轮换规则。 | Reopen the full score, including harmony and orbit rules. |
+| `song.mirx` | 拖回工作室编辑整曲。按住 Alt / Option 拖入试听，点 WAV 下载整曲。 | Drop to edit all bars. Alt/Option-drop to preview or save the entire WAV. |
 | `bar.wav` | 双击听，或拖入编曲软件。 | Open in a media player or DAW. |
 | `bar.mirx` | 直接打开编辑当前小节。Alt / Option 拖入只试听。 | Drop to edit one bar, or Alt/Option-drop to preview. Load at runtime in a Reflow-enabled MirVM host. |
 | `bar.rs` | 放到 SDK 的 `player/src/bar.rs`，或作为模块编进自己的 Mirui 应用。 | Compile as a Rust module in the SDK player or your Mirui app. |
 
-后三种文件只取选中的一个小节。新版 MIRX 的 MODULE 保留当轮演奏，META 的 reflow.score.v1 保存可编辑的小节。打开后可撤销。只加载可信来源的模块和源码。
+启用 `compiler` 后，`vm::compile_song(&score)?` 从第一小节起编译一轮，每小节一个 MODULE，按播放顺序排列。META 中的 `reflow.song.v1` 保存整份乐谱，保留轮换规则。`vm::compile(&score, lap)?` 只编译当前小节，`reflow.score.v1` 保存当轮排列。只加载可信来源的模块和源码。
 
-The playable MODULE captures the current bar and order. A separate META entry stores editable source for that bar only. Load only trusted modules and source code.
+With `compiler`, `vm::compile_song(&score)?` writes one MODULE per bar in playback order and the entire score in `reflow.song.v1` metadata. `vm::compile(&score, lap)?` captures one bar in its current orbit order with `reflow.score.v1` metadata. Load only trusted modules and source code.
 
 ### SDK 快速试听 / First run
 
-解压 SDK，先听 `player/sample.wav`。两个示例都取自 `C-to-G.json` 第二小节。使用支持 2024 版的 Rust 工具链，在解压目录运行下面的命令。首次构建可能需要联网下载依赖。
+解压 SDK，先听 `player/song.wav`，再听 `player/sample.wav`。前者是完整的 C → G，后者只取 G 小节。使用支持 2024 版的 Rust 工具链，在解压目录运行下面的命令。首次构建可能需要联网下载依赖。
 
-Open `player/sample.wav` for a reference. From the extracted SDK folder, use a Rust toolchain with 2024 edition support. Open either WAV after rendering.
+Compare `player/song.wav` (C to G) and `player/sample.wav` (G alone). From the extracted SDK folder, use a Rust toolchain with 2024 edition support. Open the resulting WAV to listen.
 
 ```sh
 cd player
+cargo run --locked -- song.mirx full.wav
 cargo run --locked -- bar.mirx mirx.wav
 cargo run --locked -- --rust rust.wav
 ```
 
-换一份 MIRX 只要改第一个命令的输入路径。换 Rust 源码需要替换 `player/src/bar.rs` 再编译。只用源码时还可以运行 `cargo run --locked --no-default-features -- --rust rust.wav`。
+整曲和单小节共用同一个播放器，运行时即可指定 MIRX 路径。换 Rust 源码需要替换 `player/src/bar.rs` 再编译。只用源码时还可以运行 `cargo run --locked --no-default-features -- --rust rust.wav`。
 
 Change the MIRX path at runtime or replace `player/src/bar.rs` and recompile. Disable default features on the SDK player for a Rust-only build.
 
@@ -50,30 +52,30 @@ mirui = { version = "=0.61.2", default-features = false, features = ["audio", "s
 | 无 / none | `music`, `score`, `harmony`, `rust_bar` | 自定义布局与静态 Rust 小节 / Live Rust bars and layout instruments |
 | `studio` (default) | `reflow::install` | 含字体的完整编辑器 / The complete editor with fonts |
 | `mirvm` | `vm::install`, `vm::mount` | 动态加载、热替换 / Load and reload at runtime |
-| `render` | `render::Bar` | 读音符时间、取立体声采样和 WAV / Note timings, stereo frames and WAV |
-| `compiler` | `vm::compile` | 把乐谱编译为 MIRX，含 mirvm / Compile a score to MIRX, includes mirvm |
+| `render` | `render::Take` | 读音符时间、取立体声采样和 WAV / Note timings, stereo frames and WAV |
+| `compiler` | `vm::compile_song`, `vm::compile` | 把乐谱编译为 MIRX，含 mirvm / Compile a score to MIRX, includes mirvm |
 
-### 打开小节 / Recover an editable bar
+### 打开乐谱 / Recover an editable score
 
-启用 `mirvm`，调用 `reflow::vm::open_score(bytes)?`。返回值的 `score` 是可编辑的单小节乐谱。若 `legacy` 为真，旧模块只保留了演奏时的布局。原和弦、轮换规则和静音前的声音无法推回，默认使用 C 与静音占位。
+启用 `mirvm`，调用 `reflow::vm::open_score(bytes)?`。返回值的 `score` 包含所有小节，从第一小节开始。若 `legacy` 为真，旧模块只保留了演奏时的布局。原和弦、轮换规则和静音前的声音无法推回，默认使用 C 与静音占位。
 
-With `mirvm`, call `reflow::vm::open_score(bytes)?` and read `score` and `legacy`. Legacy recovery mounts a trusted module, reads the layout and defaults to C and muted spacers. A legacy module cannot supply its original harmony, orbit flags or muted sounds.
+With `mirvm`, call `reflow::vm::open_score(bytes)?` to recover every bar in `score`. Check `legacy` for older modules. Legacy recovery mounts a trusted module, reads the layout and defaults to C and muted spacers. A legacy module cannot supply its original harmony, orbit flags or muted sounds.
 
 ### 取音频 / Getting the audio
 
 ```rust
 # #[cfg(all(feature = "mirvm", feature = "render"))]
 fn convert(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
-    let bar = reflow::render::Bar::from_mirx(bytes)?;
-    println!("{} BPM, {} notes", bar.bpm(), bar.notes().len());
-    Ok(bar.wav())
+    let take = reflow::render::Take::from_mirx(bytes)?;
+    println!("{} bars, {} BPM, {} notes", take.bars(), take.bpm(), take.notes().len());
+    Ok(take.wav())
 }
 ```
 
 Rust 文件放在 `src/bar.rs`，入口写 `mod bar;`。用 `reflow::render::Bar::from_rust(bar::mount)?` 取得同一种结果。
-`notes()` 返回起音和时长，单位为采样帧。`stereo()` 返回双声道浮点帧。`wav()` 返回 32 kHz、16 位、立体声 PCM 文件。离线混音使用工作室的采样和合成音色，保留一个小节的长度，末尾淡出，不含浏览器混响。
+`notes()` 返回起音和时长，单位为采样帧。`stereo()` 返回双声道浮点帧。`wav()` 返回 32 kHz、16 位、立体声 PCM 文件。离线混音使用工作室的采样和合成音色，按整份文件的时长输出，音符可跨小节自然衰减，末尾淡出，不含浏览器混响。
 
-For a source file, declare `mod bar;` and call `reflow::render::Bar::from_rust(bar::mount)?`. Both paths expose note times in frames, stereo f32 frames and 32 kHz 16-bit stereo WAV. The dry studio mix fades at the bar boundary. The browser's room effect is separate.
+For a source file, declare `mod bar;` and call `reflow::render::Bar::from_rust(bar::mount)?`. Both paths expose note times in frames, stereo f32 frames and 32 kHz 16-bit stereo WAV. The dry mix sustains tails across bar lines and fades at the end of the file. The browser's room effect is separate.
 
 ### 实时接入 / Live playback
 
@@ -85,7 +87,9 @@ The live host supplies default widgets, systems, a clock, an AudioPlugin connect
 
 Call `bar::mount` once to create and start a new player. To reuse an existing transport, call `bar::attach` under your chosen parent, then start the clock.
 
-**MIRX**　为宿主安装一次 Reflow 扩展并挂载模块。保留返回值，在用户操作时调用 `clock.start()`。
+**MIRX**　`vm::mount` 挂载主模块，即整曲的第一小节。需要控制小节切换时，先用 `let bars = vm::sequence(bytes)?;`，再用 `vm::mount_module(app, parent, &bars[0])`。在小节边界调用 `mounted.reload_module(app, &bars[i])`。自建运行时可参考 `vm::BAR_FUEL` 设置执行预算。
+
+`vm::mount` loads the primary bar. To drive a live playhead, use `vm::sequence(bytes)?`, `vm::mount_module` for the first bar and `mounted.reload_module` on each downbeat. For a custom runtime, allow `vm::BAR_FUEL` per callback for dense bars. Use `render::Take::from_mirx` for automatic full-length rendering.
 
 ```rust
 use mirui::prelude::*;
@@ -109,11 +113,13 @@ Keep both handles. Call `clock.start()` from a user gesture. Use `MountedBar::re
 
 ## 从完整乐谱生成文件 / Build from JSON
 
-在库目录内运行。小节从 1 开始计数，扩展名决定导出格式。命令行采用第一轮排列。
+在库目录内运行。`all` 从头导出一轮整曲。也可以指定从 1 开始的小节号，按第一轮排列导出单个小节。
 
-Run from the library directory. Select a one-based bar number. The CLI freezes the first orbit order.
+Run from the library directory. Use `all` for one full pass, or a one-based bar number for a single bar in its initial orbit order.
 
 ```sh
+cargo run --example compile_bar --features compiler -- Reflow.score.json all song.mirx
+cargo run --example play_bar --features mirvm,render -- song.mirx full.wav
 cargo run --example compile_bar --features compiler -- Reflow.score.json 1 bar.mirx
 cargo run --example compile_bar --features compiler -- Reflow.score.json 1 bar.rs
 cargo run --example play_bar --features mirvm,render -- bar.mirx bar.wav

@@ -70,6 +70,7 @@ outlines! {
     HAT:"M12 3V20 M4 10L12 7L20 10Z M3 13H21 M8 21L12 19L16 21",
     CODE:"M7 6L2 12L7 18 M17 6L22 12L17 18 M14 4L10 20",
     WAVE:"M2 10V14 M6 6V18 M10 2V22 M14 8V16 M18 5V19 M22 10V14",
+    SONG:"M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12 M2 17L12 22L22 17",
     VM:"M3 7L12 2L21 7V17L12 22L3 17Z M3 7L12 12L21 7 M12 12V22",
     SCORE:"M10 17V6L20 4V15 M10 9L20 7 M10 17A3.5 3 0 1 1 3 17A3.5 3 0 1 1 10 17 M20 15A3 3 0 1 1 14 15A3 3 0 1 1 20 15",
 }
@@ -217,6 +218,7 @@ pub fn symbol(
         Demo(i) => VOICES[[0, 1, 5, 3][i]],
         Rust => &CODE,
         Bundle => &VM,
+        SongBundle => &SONG,
         Wave => &WAVE,
         Json => &SCORE,
         Harmony => &CHEVRON,
@@ -260,7 +262,7 @@ pub fn symbol(
     } else if matches!(key,Tab(p) if desk.pane==p)
         || key == Marquee && desk.box_armed
         || desk.hot == Some(key)
-        || matches!(key, Split(_) | Bundle | Harmony | Listen(_))
+        || matches!(key, Split(_) | Bundle | SongBundle | Harmony | Listen(_))
     {
         theme.primary
     } else {

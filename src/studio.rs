@@ -108,6 +108,7 @@ pub(crate) enum Key {
     Json,
     Rust,
     Bundle,
+    SongBundle,
     Wave,
 }
 impl Key {
@@ -298,7 +299,8 @@ impl Key {
                 }
                 Json => "保存整首",
                 Rust => "导出 Rust",
-                Bundle => "导出 MIRX",
+                Bundle => "导出当前小节 MIRX",
+                SongBundle => "导出整首 MIRX",
                 Wave => "导出本小节音频",
             },
         )
@@ -330,7 +332,8 @@ impl Key {
             Language => if d.english() { "中文" } else { "EN" }.into(),
             Json => "JSON".into(),
             Rust => "Rust".into(),
-            Bundle => "MIRX".into(),
+            Bundle => tr(d, "小节 MIRX").into(),
+            SongBundle => tr(d, "整曲 MIRX").into(),
             Wave => "WAV".into(),
             _ => String::new(),
         }
@@ -399,6 +402,7 @@ impl Key {
             Open => d.action(Action::Open),
             Save | Json => d.action(Action::Save),
             Bundle => d.action(Action::Bundle),
+            SongBundle => d.action(Action::SongBundle),
             Wave => d.action(Action::Wave),
             Rust => d.action(Action::Export),
             Undo => d.action(Action::Undo),
@@ -463,6 +467,7 @@ fn face(d: &EditorHandle, t: &TransportHandle, k: Key) -> Color {
             | Beats
             | Json
             | Bundle
+            | SongBundle
             | Wave
             | Rust
             | Split(_)
@@ -541,7 +546,7 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
                 if ${!matches!(k,Language|Beats|Bar(_)|Root(_)|Kind(_)|Commit(_))}{
                     View(frame:icon)[Glyph{key:k,d:d.clone(),t:t.clone()},IgnoreHitTest]
                 }
-                if ${matches!(k,Language|Harmony|Root(_)|Kind(_)|Commit(_)|Beats|Bar(_)|Demo(_)|Json|Rust|Bundle|Wave)}{
+                if ${matches!(k,Language|Harmony|Root(_)|Kind(_)|Commit(_)|Beats|Bar(_)|Demo(_)|Json|Rust|Bundle|SongBundle|Wave)}{
                     Text(text:${k.caption(&d)},font_size:${if matches!(k,Bar(_)) && d.score().count()>13 && k.caption(&d).len()>4{11}else{size}},capacity:32,
                         text_color:${if matches!(k,Commit(_))&&target(&d)==d.score().chord(){palette(&d).disabled}
                          else if k==Commit(Change::Remap){palette(&d).canvas}
@@ -703,11 +708,12 @@ fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
                     }
                 }
                 Pane::Files=>{
-                    Row(grow:1,align:AlignItems::Center,justify:JustifyContent::Center,gap:14){
-                        button(d.clone(),t.clone(),Json,206,52)
-                        button(d.clone(),t.clone(),Wave,206,52)
-                        button(d.clone(),t.clone(),Rust,206,52)
-                        button(d.clone(),t.clone(),Bundle,206,52)
+                    Row(grow:1,align:AlignItems::Center,justify:JustifyContent::Center,gap:12){
+                        button(d.clone(),t.clone(),Json,152,52)
+                        button(d.clone(),t.clone(),Wave,136,52)
+                        button(d.clone(),t.clone(),Rust,136,52)
+                        button(d.clone(),t.clone(),SongBundle,210,52)
+                        button(d.clone(),t.clone(),Bundle,200,52)
                     }
                 }
                 Pane::Guide=>{
