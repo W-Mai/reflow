@@ -5,7 +5,7 @@ pub(super) fn degree_name(d: &EditorHandle, i: u8) -> String {
     let chord = d.score().chord();
     chord
         .degree_pitch(d.octave(), i)
-        .map_or_else(|| tr(d, "休止").into(), |p| chord.note_name(p))
+        .map_or_else(|| tr(d, "休止").into(), |p| note_picker::label(d, p))
 }
 
 #[compose]
@@ -70,7 +70,7 @@ pub(super) fn write_panel(d: model!(Editor), t: model!(Transport), phone: bool) 
             Row(grow:1,height:58,gap:6,align:AlignItems::Center,justify:JustifyContent::Center){
                 button(d.clone(),t.clone(),Insertion,42,46)
                 button(d.clone(),t.clone(),Octave(-1),38,46)
-                Text(text:${degree_name(&d,1)},width:40,height:48,font_size:15,capacity:12,paragraph:ParagraphStyle::label(),text_color:${palette(&d).text})
+                Text(text:${degree_name(&d,1)},width:44,height:48,font_size:13,capacity:12,paragraph:ParagraphStyle::label(),text_color:${palette(&d).text})
                 button(d.clone(),t.clone(),Octave(1),38,46)
                 walk ${1..=8u8} with i by i{ degree_key(d.clone(),t.clone(),i,false) }
                 degree_key(d.clone(),t.clone(),0,false)

@@ -32,12 +32,19 @@ fn scaled(d: &EditorHandle, px: i32) -> Fixed {
     Fixed::from_ratio(px * height(d), BOARD.1)
 }
 
+fn pad_label_size(width: Fixed, screen: Fixed) -> i32 {
+    if screen >= crate::PORTRAIT_MIN {
+        ((width.to_int() - 12) / 3).clamp(14, 31)
+    } else {
+        16
+    }
+}
 fn label(d: &EditorHandle, s: Sound) -> String {
     match s.instrument {
         Instrument::Kick => "K".into(),
         Instrument::Hat => "H".into(),
         Instrument::Snare => "S".into(),
-        _ => d.score().chord().note_name(s.pitch),
+        _ => crate::studio::note_picker::label(d, s.pitch),
     }
 }
 
@@ -64,7 +71,9 @@ fn pitch_key(d: model!(Editor), key: u8) -> Entity {
             on PressCancelled {cancel.set(false);}
             on Tap {d.play_key(key);}
         {
-            Text(style:StylePreset::OVERLAY,text:${let c=reference(&d);c.name(c.root+key)},capacity:6,font_size:14,border_radius:17,
+            Text(style:StylePreset::OVERLAY,text:${let c=reference(&d);
+                    if note(&d).instrument.pitched(){d.notation().label(&d.score(),c,c.root+key,false)}
+                    else{c.name(c.root+key)}},capacity:8,font_size:${if d.notation().mode==crate::notation::Mode::Letters{14}else{12}},border_radius:17,
                 paragraph:ParagraphStyle::label(),
                 scale:${if down.get(){0.88}else if over.get(){1.12}else{1.0}},
                 bg_color:${if key==reference(&d).interval(note(&d).pitch){palette(&d).primary}else if fill.get()||reference(&d).chord_tone(key){palette(&d).selected}else{palette(&d).control}},
@@ -105,14 +114,16 @@ fn fill(d: &EditorHandle, id: Id, lit: bool) -> Color {
 // An independent drag surface keeps pitch and volume gestures on the pad itself.
 #[compose]
 fn grip(d: model!(Editor), id: Id, phone: bool) -> Entity {
+    // On narrow portrait pads leave the first line clear for accidentals.
     let size = if phone { 94 } else { 38 };
     let unit = if phone { 9 } else { 4 };
     let over = Signal::new(false);
     let hover = over.clone();
     let shade = over.clone();
     ui! {
-        Stack(frame:size,top:3,left:@(width,height){width},translate_x:-(size+3),
-            visible:@(width,height){width>=112 && height>=68}) [TouchAction::None]
+        Stack(frame:size,top:@(width,id("reflow-studio").height as screen){if screen>=crate::PORTRAIT_MIN && width<180{35}else{3}},
+            left:@(width,height){width},translate_x:-(size+3),
+            visible:@(width,height,id("reflow-studio").height as screen){width>=112 && height>=68 && (screen<crate::PORTRAIT_MIN || width>=180 || height>=110)}) [TouchAction::None]
             on HoverChanged {hover.set(event.hovered);}
             on Tap {d.tap(id);}
             on DragStart {d.grab(id);}
@@ -167,7 +178,7 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
             ]
             if ${!d.focus_mode() && !vacant(&d,id) && !current(&d,id).muted} {
                 Text(left:10,top:6,text:${label(&d,current(&d,id))},capacity:10,
-                    font_size:${if d.portrait(){31}else{16}},
+                    font_size:@(width,id("reflow-studio").height as screen){pad_label_size(width,screen)},
                     visible:@(width,height){width>=56 && height>=58},
                     text_color:${palette(&d).text})[IgnoreHitTest]
             }
@@ -323,7 +334,7 @@ pub(crate) fn flying(d: model!(Editor), t: model!(Transport), key: u64) -> Entit
                 border_width:${if d.portrait(){5}else{2}})[IgnoreHitTest]{
                 View(style:StylePreset::OVERLAY)[Print::new(d.clone(),t.clone(),id,Signal::new(None)),IgnoreHitTest]
                 Text(left:10,top:7,text:${label(&d,current(&d,id))},capacity:10,visible:@(width,height){width>=82 && height>=60},
-                    font_size:${if d.portrait(){31}else{16}},text_color:${palette(&d).text})[IgnoreHitTest]
+                    font_size:@(width,id("reflow-studio").height as screen){pad_label_size(width,screen)},text_color:${palette(&d).text})[IgnoreHitTest]
             }
         }
     }

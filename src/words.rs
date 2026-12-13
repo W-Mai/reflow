@@ -34,6 +34,14 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         "请用 0-8 写音，- 延长，| 分节" => {
             "Use 0-8 for notes, - to hold and | for a new bar"
         }
+        "关闭" => "Close",
+        "音高显示" => "Note labels",
+        "音高显示 L" => "Note labels L",
+        "音名" => "Letters",
+        "固定调" => "Fixed Do",
+        "首调" => "Movable Do",
+        "全曲" => "Song",
+        "随和弦" => "Chord",
         "重命名 F2" => "Rename F2",
         "切换曲目" => "More songs",
         "请输入 1 至 64 个字符的曲名" => "Enter 1 to 64 characters",

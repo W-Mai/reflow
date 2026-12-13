@@ -226,7 +226,7 @@ pub fn symbol(
         Wave => &WAVE,
         Json => &SCORE,
         Harmony => &CHEVRON,
-        Dismiss => &CLOSE,
+        Dismiss | CloseReading => &CLOSE,
         Listen(mode) => {
             if desk
                 .draft
@@ -238,7 +238,8 @@ pub fn symbol(
                 &PLAY
             }
         }
-        Language | Beats | Bar(_) | Root(_) | Kind(_) | Commit(_) => return,
+        Reading | ReadAs(_) | Numerals(_) | Reference(_) | Language | Beats | Bar(_) | Root(_)
+        | Kind(_) | Commit(_) => return,
     };
     let empty = selecting
         && desk.marks.is_empty()

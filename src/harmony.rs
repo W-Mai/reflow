@@ -86,6 +86,25 @@ impl Instrument {
 pub const ROOTS: [&str; 12] = [
     "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B",
 ];
+/// A written note. Enharmonic spellings can fall across an octave boundary.
+pub(crate) struct Spelling {
+    pub degree: usize,
+    pub accidental: &'static str,
+}
+impl Spelling {
+    pub fn octave(&self, pitch: i16) -> i16 {
+        pitch.div_euclid(12) - 1
+            + match (self.degree, self.accidental) {
+                (0, "b") => 1,  // Cb
+                (6, "#") => -1, // B#
+                _ => 0,
+            }
+    }
+    fn name(&self) -> String {
+        let name = ["C", "D", "E", "F", "G", "A", "B"][self.degree];
+        format!("{name}{}", self.accidental)
+    }
+}
 impl Chord {
     pub const fn new(root: u8, quality: Quality) -> Self {
         Self { root, quality }
@@ -193,40 +212,45 @@ impl Chord {
         }
     }
     // Spell scale degrees with their own letter where possible, e.g. Gm has Bb.
-    pub fn name(self, pitch: u8) -> String {
+    pub(crate) fn spelling(self, pitch: u8) -> Spelling {
+        // Diatonic letters used by ROOTS, including Eb, Ab and Bb.
+        const LETTER: [usize; 12] = [0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
+        let pc = (pitch % 12) as usize;
         let offset = self.interval(pitch);
         if let Some(i) = self.quality.scale().iter().position(|&n| n == offset) {
-            let letter = ([0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6][(self.root % 12) as usize] + i) % 7;
-            let base = [0, 2, 4, 5, 7, 9, 11][letter];
+            let degree = (LETTER[(self.root % 12) as usize] + i) % 7;
+            let base = Quality::Major.scale()[degree];
             let diff = (pitch % 12 + 12 - base) % 12;
-            let name = ["C", "D", "E", "F", "G", "A", "B"][letter];
-            match diff {
-                0 => name.into(),
-                1 => format!("{name}#"),
-                11 => format!("{name}b"),
-                _ => ROOTS[pitch as usize % 12].into(),
+            if matches!(diff, 0 | 1 | 11) {
+                let accidental = match diff {
+                    1 => "#",
+                    11 => "b",
+                    _ => "",
+                };
+                return Spelling { degree, accidental };
             }
-        } else {
-            ROOTS[pitch as usize % 12].into()
+        }
+        Spelling {
+            degree: LETTER[pc],
+            accidental: &ROOTS[pc][1..],
         }
     }
-    pub fn note_name(self, pitch: u8) -> String {
-        let label = self.name(pitch);
-        let octave = i16::from(pitch) / 12 - 1
-            + if label == "Cb" {
-                1
-            } else if label == "B#" {
-                -1
-            } else {
-                0
-            };
-        format!("{label}{octave}")
+    pub fn name(self, pitch: u8) -> String {
+        self.spelling(pitch).name()
     }
-    pub fn tones(self) -> String {
+    pub fn note_name(self, pitch: u8) -> String {
+        let note = self.spelling(pitch);
+        format!("{}{}", note.name(), note.octave(i16::from(pitch)))
+    }
+    pub(crate) fn tone_pitches(self) -> impl Iterator<Item = u8> {
         [0, 2, 4, 6]
             .into_iter()
             .take(if self.quality.seventh() { 4 } else { 3 })
-            .map(|i| self.name(self.root % 12 + self.quality.scale()[i]))
+            .map(move |i| self.root % 12 + self.quality.scale()[i])
+    }
+    pub fn tones(self) -> String {
+        self.tone_pitches()
+            .map(|p| self.name(p))
             .collect::<Vec<_>>()
             .join("   ")
     }

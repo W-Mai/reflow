@@ -32,6 +32,16 @@ Select **EN** in the header. The language choice is saved locally when browser s
 
 Each demo spans 8 to 16 bars. Click a number to jump to a bar, or use the controls on the right to copy or remove it. In portrait mode use the arrows beside the bar number to turn pages and **Layout** to copy or remove a bar. A score holds up to 16 bars. Tempo, beat count, gap and scan direction apply to the whole score.
 
+## Fixed and movable Do
+
+Tap **CDE** beside the chord or press **L** to choose Letters, Fixed Do or Movable Do. Choose syllables or numbers. In *Lanterns*, D4 reads **Re4** with Fixed Do and **Do4** with Movable Do set to Song. Tap outside or press **Esc** to close.
+
+- **Fixed Do** keeps Do on C. **Movable Do → Song** uses the piece’s tonic, including in minor keys. Custom scores start with the root of the first bar.
+- **Chord** follows the current bar’s root. Pick any of the twelve pitches to pin Do yourself.
+- In number mode, `1` is Do in octave 4. Read `1'` an octave higher and `1,` an octave lower. Accidentals come first, as in `#4` and `b3`.
+
+The browser remembers your choice locally. Audio, chords, exports and input stay the same. The top row of **1–8** shortcuts follows the chord scale. The labels underneath show the resulting notes.
+
 ## Enter a melody
 
 Choose **New**, then tap the keyboard icon or press **N**. Type `1 3 5 8`. On a G minor bar those degrees play G, Bb, D and G.

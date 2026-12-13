@@ -135,6 +135,22 @@ cargo run --example play_bar --features mirvm,render -- bar.mirx bar.wav
 
 Use `Score::from_json` for legacy scores. Root indices run from C = 0 to B = 11. Replace preserves pitches and Remap preserves degrees.
 
+## 首调与固定调 / Note labels
+
+`reflow::notation` 可以独立于工作室使用。将 `anchor` 设为 `Anchor::Song`、`Anchor::Chord` 或 `Anchor::Root(7)`，分别按全曲、当前和弦或指定的 G 读谱。
+
+The label API works without the studio feature. Fixed Do uses C. Movable Do can follow the song, the current chord or a chosen pitch class. Pass `false` as the last argument to hide the octave.
+
+```rust
+use reflow::{notation::{Anchor, Mode, Notation}, score::preset};
+
+let score = preset(6);
+let view = Notation { mode: Mode::Movable, anchor: Anchor::Root(7), numbers: false };
+assert_eq!(view.label(&score, score.chord(), 67, true), "Do4");
+let fixed = Notation { mode: Mode::Fixed, ..view };
+assert_eq!(fixed.label(&score, score.chord(), 67, true), "Sol4");
+```
+
 ## 来源 / Credits
 
 Third-party notices are included under `assets/`. See `assets/Instruments-CC-BY.txt` for recording credits. A source license for Reflow itself has not yet been selected.

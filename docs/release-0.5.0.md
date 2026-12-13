@@ -10,9 +10,29 @@
 
 In **Lanterns**, listen for the zither sweep at the end of bar 8. The first page also includes **Sea Mail**, **Last Train**, **Fifth Light** and **Nightflight**. Tap **1 / 2** for the original four. Use the pencil or **F2** to rename your copy. Undo works, and JSON and MIRX keep the title.
 
+## 首调与固定调
+
+点和弦旁的 **CDE** 或按 **L**，切换音名、固定调或首调。可以用唱名或数字读谱。比如在《渡灯》的 **D** 调里，同一个 D4 在固定调下是 **Re4**，首调下是 **Do4**。点面板外或按 **Esc** 收起。
+
+- **固定调** 始终以 C 为 Do。**首调 → 全曲** 使用曲目主音，自建谱默认取第一小节的根音。小调用主音作 Do。
+- **随和弦** 让 Do 跟随当前小节根音。也可以直接点选 12 个音中的一个来固定 Do。
+- 数字 `1` 表示第 4 八度的 Do，`1'` 高一组，`1,` 低一组。升降号写在前面，如 `#4` 和 `b3`。
+
+显示偏好保存在本机，不改变声音、和弦、导出文件或输入规则。琴键上方的 **1–8** 是和弦级数快捷键，下方显示实际发音的读法。
+
+## Fixed and movable Do
+
+Tap **CDE** beside the chord or press **L** to choose Letters, Fixed Do or Movable Do. Choose syllables or numbers. In *Lanterns*, D4 reads **Re4** with Fixed Do and **Do4** with Movable Do set to Song. Tap outside or press **Esc** to close.
+
+- **Fixed Do** keeps Do on C. **Movable Do → Song** uses the piece’s tonic, including in minor keys. Custom scores start with the root of the first bar.
+- **Chord** follows the current bar’s root. Pick any of the twelve pitches to pin Do yourself.
+- In number mode, `1` is Do in octave 4. Read `1'` an octave higher and `1,` an octave lower. Accidentals come first, as in `#4` and `b3`.
+
+The browser remembers your choice locally. Audio, chords, exports and input stay the same. The top row of **1–8** shortcuts follows the chord scale. The labels underneath show the resulting notes.
+
 ## 连续写旋律
 
-点 **新建**，然后点底栏琴键或按 **N**。试着连敲 `1 3 5 8`。换到 G 小和弦，再敲就会听到 G、Bb、D、G。数字表示当前和弦音阶里的级数，触控键下方写着实际音名。
+点 **新建**，然后点底栏琴键或按 **N**。试着连敲 `1 3 5 8`。换到 G 小和弦，再敲就会听到 G、Bb、D、G。
 
 - **1–8** 写音，**0** 休止，**-** 延长一格，**Z / X** 降升八度。点已有音块后，下一个音会写在这里，之后继续沿扫描方向插入。**I** 切换插入与覆盖。
 - 在琴键面板粘贴 `1155665- | 4433221-`，竖线会在当前位置后插入小节，不覆盖后面的乐谱。空格播放，整次粘贴可一次撤销。

@@ -10,7 +10,10 @@ use crate::harmony::{Change, Chord, Quality, ROOTS};
 use input::{batch_panel, degree_name, write_panel};
 #[path = "chord_picker.rs"]
 mod chord_picker;
+#[path = "note_picker.rs"]
+pub(crate) mod note_picker;
 use crate::music::{Direction, Instrument, Transport, TransportHandle};
+use crate::notation::{Anchor, Mode};
 use crate::print::{mix, note, pitch};
 use crate::score::{
     Edit, Id, Score,
@@ -26,6 +29,7 @@ use mirui::ui::{
     IgnoreHitTest,
     widgets::{ParagraphStyle, Slider, Text, TextOverflow},
 };
+use note_picker::note_panel;
 use phone::{phone_header, phone_panel, phone_strip};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,13 +53,14 @@ impl Dial {
             Pitch => {
                 let s = note(d);
                 if s.instrument.pitched() {
-                    d.score().chord().note_name(s.pitch)
+                    note_picker::label(d, s.pitch)
                 } else {
                     pitch(s.pitch)
                 }
             }
             Weight => format!("{}x", d.score().node(d.selected()).weight),
             Gap => format!("{} px", d.score().gap),
+            Tempo if d.portrait() => d.score().bpm.to_string(),
             Tempo => format!("{} BPM", d.score().bpm),
         }
     }
@@ -75,6 +80,11 @@ pub(crate) enum Key {
     ClearMarks,
     Level(i8),
     Harmony,
+    Reading,
+    ReadAs(Mode),
+    Numerals(bool),
+    Reference(Anchor),
+    CloseReading,
     Root(u8),
     Kind(Quality),
     Listen(Change),
@@ -129,6 +139,10 @@ impl Key {
             Marquee => d.box_armed(),
             Insertion => d.insert(),
             Harmony => true,
+            Reading => d.reading() || d.notation().mode != Mode::Letters,
+            ReadAs(mode) => d.notation().mode == mode,
+            Numerals(numbers) => d.notation().numbers == numbers,
+            Reference(anchor) => d.notation().anchor == anchor,
             Root(i) => target(d).root == i,
             Kind(q) => target(d).quality == q,
             Listen(mode) => d.draft().is_some_and(|p| p.listening == Some(mode)),
@@ -189,6 +203,9 @@ impl Key {
                     }
                 }
                 Harmony => "小节和弦",
+                Reading => "音高显示 L",
+                ReadAs(_) | Numerals(_) | Reference(_) => return self.caption(d),
+                CloseReading => "关闭",
                 Root(i) => return ROOTS[i as usize].into(),
                 Kind(q) => match q {
                     Quality::Major => "大三和弦",
@@ -315,6 +332,33 @@ impl Key {
             Demo(i) => pair(d, TITLES[i]).into(),
             MoreSongs => if d.encore() { "1 / 2" } else { "2 / 2" }.into(),
             Harmony => d.score().chord().symbol(),
+            Reading => d.notation().indicator(&d.score()),
+            ReadAs(mode) => tr(
+                d,
+                match mode {
+                    Mode::Letters => "音名",
+                    Mode::Fixed => "固定调",
+                    Mode::Movable => "首调",
+                },
+            )
+            .into(),
+            Numerals(n) => if n { "1  2  3" } else { "Do Re Mi" }.into(),
+            Reference(Anchor::Root(root)) => ROOTS[root as usize].into(),
+            Reference(anchor) => {
+                let s = d.score();
+                let mut notation = d.notation();
+                notation.anchor = anchor;
+                let root = notation.tonic(&s, s.chord());
+                let text = tr(
+                    d,
+                    if anchor == Anchor::Song {
+                        "全曲"
+                    } else {
+                        "随和弦"
+                    },
+                );
+                format!("{} · {}", text, ROOTS[root as usize])
+            }
             Root(i) => ROOTS[i as usize].into(),
             Kind(q) => if q == Quality::Major {
                 "Maj"
@@ -366,6 +410,20 @@ impl Key {
             Similar => d.select_set(true),
             ClearMarks => d.clear_marks(),
             Level(n) => d.tweak(Edit::Gain(n)),
+            Reading => d.note_picker(!d.reading()),
+            CloseReading => d.note_picker(false),
+            ReadAs(mode) => d.display_notes(crate::notation::Notation {
+                mode,
+                ..d.notation()
+            }),
+            Numerals(numbers) => d.display_notes(crate::notation::Notation {
+                numbers,
+                ..d.notation()
+            }),
+            Reference(anchor) => d.display_notes(crate::notation::Notation {
+                anchor,
+                ..d.notation()
+            }),
             Harmony => {
                 d.begin_chord(t.running());
                 t.stop();
@@ -470,6 +528,10 @@ fn face(d: &EditorHandle, t: &TransportHandle, k: Key) -> Color {
     } else if matches!(
         k,
         Demo(_)
+            | Reading
+            | ReadAs(_)
+            | Reference(_)
+            | Numerals(_)
             | Bar(_)
             | Beats
             | Json
@@ -514,7 +576,9 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
     } else {
         24
     };
-    let size = if k == Rename {
+    let size = if k == Reading {
+        if h > 80 { 34 } else { 15 }
+    } else if k == Rename {
         if h > 80 { 38 } else { 15 }
     } else if k == Harmony && h > 80 {
         36
@@ -544,7 +608,7 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
         12
     };
     ui! {
-        Stack(height:h,width:${if matches!(k,Bar(_)){(798/d.score().count() as i32-6).min(w)}else{w}})
+        Stack(height:h,width:${if matches!(k,Bar(_)){(712/d.score().count() as i32-6).min(w)}else{w}})
             on HoverChanged {d.point(k,event.hovered,event.x.to_int(),event.y.to_int());}
             on Pressed {d.press(k,event.x.to_int(),event.y.to_int());}
             on Released {d.lift(k);}
@@ -558,7 +622,7 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
                 translate_y:${if d.hot()==Some(k)&&d.held()!=Some(k){-2}else{0}},
                 animate:(bg_color=SNAPPY,scale=SNAPPY,translate_y=SNAPPY)
             )[IgnoreHitTest]{
-                if ${!matches!(k,Language|Beats|Bar(_)|Root(_)|Kind(_)|Commit(_))}{
+                if ${!matches!(k,Reading|ReadAs(_)|Reference(_)|Numerals(_)|Language|Beats|Bar(_)|Root(_)|Kind(_)|Commit(_))}{
                     View(frame:icon)[Glyph{key:k,d:d.clone(),t:t.clone()},IgnoreHitTest]
                 }
                 if ${k==Rename}{
@@ -566,7 +630,7 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
                         paragraph:ParagraphStyle::label_start().with_overflow(TextOverflow::Ellipsis),
                         text_color:${palette(&d).text})[IgnoreHitTest]
                 }
-                if ${matches!(k,Language|Harmony|Root(_)|Kind(_)|Commit(_)|Beats|Bar(_)|Demo(_)|MoreSongs|Json|Rust|Bundle|SongBundle|Wave)}{
+                if ${matches!(k,Reading|ReadAs(_)|Reference(_)|Numerals(_)|Language|Harmony|Root(_)|Kind(_)|Commit(_)|Beats|Bar(_)|Demo(_)|MoreSongs|Json|Rust|Bundle|SongBundle|Wave)}{
                     Text(text:${k.caption(&d)},font_size:${if matches!(k,Bar(_)) && d.score().count()>13 && k.caption(&d).len()>4{11}else{size}},capacity:32,
                         text_color:${if matches!(k,Commit(_))&&target(&d)==d.score().chord(){palette(&d).disabled}
                          else if k==Commit(Change::Remap){palette(&d).canvas}
@@ -581,7 +645,7 @@ fn dial(d: model!(Editor), t: model!(Transport), kind: Dial, w: i32, h: i32) -> 
     ui! {
         Row(frame:(w,h),border_radius:h/3,bg_color:${palette(&d).surface},align:AlignItems::Center){
             button(d.clone(),t.clone(),Step(kind,-1),h,h)
-            Text(text:${kind.read(&d)},font_size:${if d.portrait(){42}else{16}},grow:1,height:h,
+            Text(text:${kind.read(&d)},font_size:${if !d.portrait(){16}else if kind==Pitch && kind.read(&d).len()>=5{36}else{42}},grow:1,height:h,
                 capacity:16,paragraph:ParagraphStyle::label(),text_color:${palette(&d).text})
             button(d.clone(),t.clone(),Step(kind,1),h,h)
         }
@@ -651,6 +715,7 @@ fn strip(d: model!(Editor), t: model!(Transport)) -> Entity {
         Row(height:34,align:AlignItems::Center,gap:8){
             button(d.clone(),t.clone(),Rename,106,34)
             button(d.clone(),t.clone(),Harmony,96,34)
+            button(d.clone(),t.clone(),Reading,78,34)
             Row(grow:1,height:34,gap:6,align:AlignItems::Center){
                 walk ${0..d.score().count()} with i by i {
                     button(d.clone(),t.clone(),Bar(i),104,34)
@@ -756,7 +821,7 @@ fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
 #[compose]
 pub fn studio(d: model!(Editor), t: model!(Transport)) {
     ui! {
-        Column(bg_color:${palette(&d).canvas},padding:(40,16),row_gap:${if d.portrait(){24}else{12}},align:AlignItems::Stretch){
+        Column(id:"reflow-studio",bg_color:${palette(&d).canvas},padding:(40,16),row_gap:${if d.portrait(){24}else{12}},align:AlignItems::Stretch){
             if ${d.portrait()}{phone_header(d.clone(),t.clone())}else{header(d.clone(),t.clone())}
             if ${d.portrait()&&!d.focus_mode()}{phone_strip(d.clone(),t.clone())}
             if ${!d.portrait()&&!d.focus_mode()}{strip(d.clone(),t.clone())}
@@ -775,7 +840,10 @@ pub fn studio(d: model!(Editor), t: model!(Transport)) {
             walk ${d.draft().is_some().then_some(d.portrait())} with phone by phone{
                 picker(d.clone(),t.clone(),phone)
             }
-            if ${d.message()!=HINT && d.draft().is_none()}{
+            walk ${d.reading().then_some(d.portrait())} with phone by phone{
+                note_panel(d.clone(),t.clone(),phone)
+            }
+            if ${d.message()!=HINT && d.draft().is_none() && !d.reading()}{
                 Text(left:${if d.portrait(){60}else{320}},top:${if d.portrait(){318}else{134}},width:${if d.portrait(){1080}else{560}},height:${if d.portrait(){132}else{44}},
                     text:${tr(&d,d.message())},capacity:164,font_size:${if d.portrait(){32}else{16}},
                     paragraph:ParagraphStyle::label(),border_radius:14,bg_color:${palette(&d).text},text_color:${palette(&d).canvas})[IgnoreHitTest]

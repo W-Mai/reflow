@@ -1,5 +1,6 @@
 use crate::harmony::{Change, Chord};
 use crate::music::{Instrument, Sound, Transport, Voice};
+use crate::notation::Notation;
 use crate::score::{Edit, Id, Score, preset, songs};
 use crate::studio::Key;
 use mirui::prelude::*;
@@ -71,6 +72,10 @@ pub struct Editor {
     pub draft: Option<Draft>,
     #[observe]
     pub english: bool,
+    #[observe]
+    pub notation: Notation,
+    #[observe]
+    pub reading: bool,
     #[observe]
     pub encore: bool,
     #[observe]
@@ -165,6 +170,8 @@ impl Default for Editor {
             score,
             draft: None,
             english: false,
+            notation: Notation::default(),
+            reading: false,
             encore: true,
             light: false,
             portrait: false,
@@ -414,7 +421,7 @@ impl Editor {
         }
     }
     pub fn begin_chord(&mut self, was_playing: bool) {
-        if self.draft.is_some() {
+        if self.reading || self.draft.is_some() {
             return;
         }
         self.cancel_drag();
@@ -553,7 +560,7 @@ impl Editor {
     }
     pub fn resize(&mut self, portrait: bool, height: i32) {
         let height = if portrait {
-            height.clamp(1500, 3000)
+            height.clamp(crate::PORTRAIT_MIN, 3000)
         } else {
             height.clamp(660, 1340)
         };
@@ -564,6 +571,18 @@ impl Editor {
         self.reset_pointer();
         self.cancel_drag();
         self.portrait = portrait;
+    }
+    pub fn display_notes(&mut self, notation: Notation) {
+        self.notation = notation;
+    }
+    pub fn note_picker(&mut self, open: bool) {
+        if self.draft.is_some() {
+            return;
+        }
+        self.cancel_drag();
+        self.reset_pointer();
+        self.reading = open;
+        self.message = HINT;
     }
     pub fn light_mode(&mut self, light: bool) {
         self.light = light;

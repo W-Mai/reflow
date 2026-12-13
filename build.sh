@@ -66,6 +66,8 @@ __GLUE__
  system.addEventListener('change', e => {
    if (!preferred) { light = e.matches; synth.theme(light); backdrop(light); }
  });
+ const notationKey = 'reflow.notation.v1';
+ try { synth.restore_notation(localStorage.getItem(notationKey) || ''); } catch {}
  const localeKey = 'reflow.language.v1';
  const applyLanguage = en => {
    document.documentElement.lang = en ? 'en' : 'zh-CN';
@@ -113,11 +115,15 @@ __FILES__
        : !command && !e.altKey && key === ']' ? 'next'
        : !command && !e.altKey && e.shiftKey && key === 'arrowup' ? 'semitone-up'
        : !command && !e.altKey && e.shiftKey && key === 'arrowdown' ? 'semitone-down'
-       : !command && !e.altKey && ['b','n','v','z','x','-','i','0','1','2','3','4','5','6','7','8','h',' ', 'arrowleft','arrowright','arrowup','arrowdown','m','f'].includes(key) ? key : null;
+       : !command && !e.altKey && ['l','b','n','v','z','x','-','i','0','1','2','3','4','5','6','7','8','h',' ', 'arrowleft','arrowright','arrowup','arrowdown','m','f'].includes(key) ? key : null;
    if (action) { e.preventDefault(); if (!e.repeat || action.startsWith("arrow")) synth.key(action); }
  });
  const draw = () => {
    synth.tick();
+   const notation = synth.take_notation_change();
+   if (notation) {
+     try { localStorage.setItem(notationKey, notation); } catch {}
+   }
    if (synth.english()!==english) {
      english = !english;
      applyLanguage(english);

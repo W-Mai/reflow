@@ -20,6 +20,9 @@ pub const TITLES: [(&str, &str); 9] = [
     ("第五盏灯", "Fifth Light"),
     ("夜航信号", "Nightflight"),
 ];
+// Home keys, in the same stable order as TITLES. Nightflight opens on
+// Amaj7 but resolves to C# minor, so the first root alone is insufficient.
+pub const TONICS: [u8; TITLES.len()] = [9, 2, 4, 4, 2, 5, 10, 2, 1];
 pub const STYLES: [(&str, &str); TITLES.len()] = [
     ("古典", "Classical"),
     ("流行", "Pop"),

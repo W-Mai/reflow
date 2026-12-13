@@ -110,7 +110,7 @@
  picker.type = 'file';
  picker.accept = '.json,application/json,.mirx';
  async function openFile(file, previewOnly = false) {
-   if (!file || busy || preview.open || rename.open) return;
+   if (!file || busy || preview.open || rename.open || synth.reading()) return;
    const name = file.name.toLowerCase();
    if (name.endsWith('.rs')) return synth.downloaded(3);
    const module = name.endsWith('.mirx');

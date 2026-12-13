@@ -16,6 +16,7 @@ pub struct Reflow(
     App<WebCanvasSurface, WebCanvasRendererFactory>,
     EditorHandle,
     TransportHandle,
+    crate::notation::Notation, // Last view saved by the browser.
 );
 
 #[wasm_bindgen]
@@ -31,7 +32,8 @@ impl Reflow {
             .add_plugin(AudioPlugin::<_, 128>::with_capacity(sink, &BANK));
         let (editor, clock) = install(&mut app);
         clock.set_player(player);
-        Self(app, editor, clock)
+        let notation = editor.notation();
+        Self(app, editor, clock, notation)
     }
     pub fn viewport(&self, portrait: bool, height: u16) {
         self.1.resize(portrait, i32::from(height));
@@ -89,6 +91,26 @@ impl Reflow {
     pub fn language(&self, english: bool) {
         self.1.language(english);
     }
+    pub fn reading(&self) -> bool {
+        self.1.reading()
+    }
+    pub fn take_notation_change(&mut self) -> Option<String> {
+        let view = self.1.notation();
+        if view == self.3 {
+            return None;
+        }
+        self.3 = view;
+        serde_json::to_string(&view).ok()
+    }
+    pub fn restore_notation(&mut self, json: &str) {
+        use crate::notation::{Anchor, Notation};
+        if let Ok(view) = serde_json::from_str::<Notation>(json)
+            && !matches!(view.anchor, Anchor::Root(n) if n >= 12)
+        {
+            self.3 = view;
+            self.1.display_notes(view);
+        }
+    }
     pub fn take_request(&self) -> u8 {
         let cmd = self.1.command();
         if cmd != 0 {
@@ -122,7 +144,7 @@ impl Reflow {
         self.1.load(text);
     }
     pub fn load_bar(&self, json: &str, legacy: bool) {
-        if self.1.draft().is_some() {
+        if self.reading() || self.1.draft().is_some() {
             return;
         }
         let rev = self.1.revision();
@@ -139,7 +161,10 @@ impl Reflow {
     }
     pub fn copy_pads(&self) -> String {
         let d = &self.1;
-        if d.draft().is_some() || (d.pane() == editor::Pane::Select && d.marks().is_empty()) {
+        if self.reading()
+            || d.draft().is_some()
+            || (d.pane() == editor::Pane::Select && d.marks().is_empty())
+        {
             return String::new();
         }
         d.copy_pads();
@@ -147,6 +172,9 @@ impl Reflow {
             .map_or_else(String::new, |s| s.as_ref().clone())
     }
     pub fn paste_phrase(&self, text: &str) -> bool {
+        if self.reading() {
+            return false;
+        }
         if text.starts_with("Reflow pads v1\n") && text.len() <= score::MAX_BYTES {
             self.1.paste_pads(text);
             return true;
@@ -162,6 +190,12 @@ impl Reflow {
     }
     pub fn key(&self, key: &str) {
         use crate::studio::Key::*;
+        if self.reading() {
+            if matches!(key, "escape" | "l") {
+                self.1.note_picker(false);
+            }
+            return;
+        }
         if let Some(draft) = self.1.draft() {
             match key {
                 "escape" => Dismiss.activate(&self.1, &self.2),
@@ -190,6 +224,7 @@ impl Reflow {
                 Degree(digit.as_bytes()[0] - b'0')
             }
             "h" => Harmony,
+            "l" => Reading,
             "semitone-up" => return self.1.tweak(score::Edit::Pitch(1)),
             "semitone-down" => return self.1.tweak(score::Edit::Pitch(-1)),
             " " => Play,

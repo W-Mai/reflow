@@ -39,11 +39,13 @@ fn example(d: &EditorHandle, mode: Change) -> String {
     notes
         .into_iter()
         .map(|(a, b)| {
-            if mode == Remap {
-                draft.target.note_name(b)
+            let view = d.notation();
+            let chord = if mode == Replace && view.mode == Mode::Letters {
+                score.chord()
             } else {
-                score.chord().note_name(a)
-            }
+                draft.target
+            };
+            view.label(&score, chord, if mode == Remap { b } else { a }, true)
         })
         .collect::<Vec<_>>()
         .join("    ")
@@ -94,7 +96,7 @@ pub(super) fn picker(d: model!(Editor), t: model!(Transport), phone: bool) -> En
                     Text(text:${format!("{}  >  {}",d.score().chord().symbol(),target(&d).symbol())},capacity:30,
                         font_size:sz,text_color:${palette(&d).text})
                     Spacer()
-                    Text(text:${target(&d).tones()},capacity:36,font_size:from,text_color:${palette(&d).primary})
+                    Text(text:${note_picker::tones(&d,target(&d))},capacity:36,font_size:from,text_color:${palette(&d).primary})
                     button(d.clone(),t.clone(),Dismiss,head,head)
                 }
                 Spacer()

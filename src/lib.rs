@@ -10,6 +10,7 @@ mod font;
 mod glyph;
 pub mod harmony;
 pub mod music;
+pub mod notation;
 #[cfg(feature = "studio")]
 mod print;
 pub mod score;
@@ -43,6 +44,8 @@ use mirui::prelude::*;
 use music::TransportHandle;
 pub const W: u16 = 1200;
 pub const H: u16 = 750;
+#[cfg(feature = "studio")]
+const PORTRAIT_MIN: i32 = 1500;
 pub const BANK: AudioBank = AudioBank::new(&[]);
 
 #[cfg(feature = "studio")]
