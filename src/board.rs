@@ -115,7 +115,8 @@ fn fill(d: &EditorHandle, id: Id, lit: bool) -> Color {
     if vacant(d, id) {
         return mix(p.canvas, p.line, 36);
     }
-    let base = p.pad(current(d, id), lit);
+    let sound = current(d, id);
+    let base = p.pad(sound, lit && sound.gain > 0);
     if destination(d, id) {
         mix(base, p.primary, 65)
     } else if has_selection(d) && marked(d, id) {

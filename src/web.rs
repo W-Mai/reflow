@@ -41,6 +41,9 @@ impl Reflow {
             .backend
             .set_logical_size(Some((W, self.1.viewport_height() as u16)));
     }
+    pub fn reduce_motion(&self, reduced: bool) {
+        self.1.reduce_motion(reduced);
+    }
     pub fn light(&self) -> bool {
         self.1.light()
     }

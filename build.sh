@@ -48,6 +48,9 @@ __GLUE__
  await wasm_bindgen({module_or_path});
  startup.message('正在打开乐谱…','Opening score…');
  const synth = new wasm_bindgen.Reflow(document.querySelector('canvas'));
+ const motion = matchMedia('(prefers-reduced-motion: reduce)');
+ synth.reduce_motion(motion.matches);
+ motion.addEventListener('change', e => synth.reduce_motion(e.matches));
  const portrait = matchMedia('(max-aspect-ratio: 9/10)');
  const canvas = document.querySelector('canvas');
  const fit = () => {

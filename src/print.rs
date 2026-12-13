@@ -52,6 +52,7 @@ const LAYERS: usize = 4;
 struct Trace {
     last: Option<Sound>,
     lines: [Path; LAYERS],
+    reach: f32,
     count: usize,
 }
 impl Trace {
@@ -59,6 +60,7 @@ impl Trace {
         Self {
             last: None,
             lines: std::array::from_fn(|_| Path::new()),
+            reach: 0.,
             count: 0,
         }
     }
@@ -69,6 +71,7 @@ impl Trace {
         }
         self.last = Some(s);
         self.count = 0;
+        self.reach = 0.;
         let amount = f32::from(s.gain) / 100.;
         let steps = f32::from(lobes(s.pitch));
         let mut tones = [None; LAYERS];
@@ -101,6 +104,7 @@ impl Trace {
                 };
                 let overtone = (x * 2. + ratio * 2.3).sin() * 0.16;
                 let r = 100. * (base + depth * (contour + overtone)) * (1. - 0.095 * layer as f32);
+                self.reach = self.reach.max(r);
                 let p = Point::new(Fixed::from_f32(r * a.sin()), Fixed::from_f32(-r * a.cos()));
                 if j == 0 {
                     path.move_to(p);
@@ -193,13 +197,88 @@ fn energy(t: AudioTone, age: u16) -> f32 {
     let u = f32::from(age - t.delay_ms) / f32::from(t.duration_ms.max(1));
     (1. - u).max(0.).powi(3)
 }
+fn low_voice(instrument: Instrument) -> bool {
+    matches!(
+        instrument,
+        Instrument::Bass | Instrument::Kick | Instrument::Tom
+    )
+}
+
+// A hi-hat's oscillator lasts 22 ms. Give the eye a separate envelope
+// driven by the same strike, without stretching the note or moving its pad.
+#[derive(Default, Clone, Copy)]
+struct Impact {
+    glow: f32,
+    lift: f32,
+    travel: f32,
+    wave: f32,
+}
+
+impl Impact {
+    fn at(sound: Sound, age: u16, gate: u16, reduced: bool) -> Self {
+        if age >= 320 || sound.muted || sound.gain == 0 {
+            return Self::default();
+        }
+        let lifetime = if low_voice(sound.instrument) {
+            320.
+        } else if sound.instrument.pitched() {
+            295.
+        } else {
+            225.
+        };
+        let level = 0.42 + 0.58 * (f32::from(sound.gain) / 100.).sqrt();
+        let age = f32::from(age);
+        let fade = (age / lifetime).min(1.);
+        let glow = level * (1. - fade * fade * (3. - 2. * fade));
+        if reduced {
+            return Self {
+                glow: glow * 0.56,
+                ..Self::default()
+            };
+        }
+
+        // A ratchet starts a new attack before the previous afterglow dies.
+        // Fit the recoil inside one subdivision so the next hit reads clearly.
+        let duration = if sound.feel.repeats > 1 {
+            (f32::from(gate) * 0.94).clamp(48., lifetime)
+        } else {
+            lifetime
+        };
+        let t = (age / duration).min(1.);
+        let travel = 1. - (1. - t).powi(2);
+        let recoil = if t < 0.15 {
+            1. - 0.54 * (1. - t / 0.15).powi(2)
+        } else {
+            (1. - (t - 0.15) / 0.85).powi(3)
+        };
+        Self {
+            glow: if sound.feel.repeats > 1 {
+                glow * (0.45 + 0.55 * (1. - t))
+            } else {
+                glow
+            },
+            lift: level * recoil,
+            travel,
+            wave: level * (1. - t).powi(2),
+        }
+    }
+}
+
 #[view(component=Print,priority=64)]
 pub fn ornament(
     figure: component!(),
     desk: model!(
         component.d,
         watch(
-            score, tuning, flash, selected, pane, light, portrait, focus_mode
+            score,
+            tuning,
+            flash,
+            selected,
+            pane,
+            light,
+            portrait,
+            focus_mode,
+            reduced_motion
         )
     ),
     clock: model!(component.t, watch(cursor, running)),
@@ -216,13 +295,15 @@ pub fn ornament(
         .flash
         .filter(|f| f.0 == figure.id)
         .map(|f| (f.1, PREVIEW_MS));
-    let pulse = test.or_else(|| {
-        if clock.running {
-            figure.pulse.get()
-        } else {
-            None
-        }
-    });
+    let playing = if clock.running && !s.muted {
+        figure.pulse.get()
+    } else {
+        None
+    };
+    let pulse = match (test, playing) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        _ => test.or(playing),
+    };
     let silent = s.muted && test.is_none();
     let (age, len) = pulse.unwrap_or((u16::MAX, 500));
     let mut envelopes = [0.; LAYERS];
@@ -233,9 +314,39 @@ pub fn ornament(
         envelopes[i] = energy(t, age);
         i += 1;
     });
-    let e = envelopes[0];
+    let hit = Impact::at(voice, age, len, desk.reduced_motion);
+    let e = envelopes[0].max(hit.glow);
     let r = paint.rect();
     let (w, h) = (r.w.to_f32(), r.h.to_f32());
+    let c = if silent {
+        theme.secondary
+    } else {
+        theme.voice(s.instrument)
+    };
+    // Large sustained chords share the screen. Keep their energy around the
+    // trace; let tiny drum pads use the edge as an extra visual cue.
+    if hit.glow > 0. {
+        let compact = w.min(h) < 108.;
+        let edge = if desk.portrait { 6. } else { 3.5 };
+        let tint = if compact { 54. } else { 24. };
+        paint.draw(&DrawCommand::Fill {
+            area: r,
+            transform: paint.transform(),
+            quad: None,
+            color: c,
+            radius: Fixed::from_int(14),
+            opa: (hit.glow * tint) as u8,
+        });
+        paint.draw(&DrawCommand::Border {
+            area: r,
+            transform: paint.transform(),
+            quad: None,
+            color: mix(c, theme.text, (hit.lift * 100.) as u8),
+            width: Fixed::from_f32(edge + hit.lift * 1.7),
+            radius: Fixed::from_int(14),
+            opa: (hit.glow * 225.) as u8,
+        });
+    }
     let keys = !desk.focus_mode
         && !desk.portrait
         && desk.selected == figure.id
@@ -273,20 +384,16 @@ pub fn ornament(
     let center = paint.transform().compose(&Transform::translate(cx, cy));
     let scale = Fixed::from_f32(radius / 100.);
     let pose = center.compose(&Transform::scale(scale, scale));
-    let c = if silent {
-        theme.secondary
-    } else {
-        theme.voice(s.instrument)
-    };
     if !silent {
+        let spread = Fixed::from_f32(1. + hit.lift * 0.56);
         paint.draw(&DrawCommand::FillPath {
             path: &SQUARE,
-            transform: pose,
+            transform: pose.compose(&Transform::scale(spread, spread)),
             paint: &haze(s.instrument as usize),
             opa: if desk.light {
-                (14. + e * 60.) as u8
+                (14. + e * 60. + hit.glow * 46.) as u8
             } else {
-                (35. + s.gain as f32 * 0.29 + e * 90.) as u8
+                (35. + s.gain as f32 * 0.29 + e * 90. + hit.glow * 60.) as u8
             },
             fill_rule: FillRule::EvenOdd,
         });
@@ -298,6 +405,59 @@ pub fn ornament(
     } else {
         marker(s.pitch)
     }) * 30;
+    // Expand inside the ornament. The scan still reads the exact same
+    // LayoutGeometry, even on a short note or while hovering a pad.
+    let heavy = low_voice(s.instrument);
+    // Reserve the key ring even on a loud voice with wide harmonics.
+    let limit = if keys { 96. } else { 106. } / cache.reach.max(1.);
+    let bright = !heavy && !s.instrument.pitched();
+    let weight = if heavy { 0.36 } else { 0.25 };
+    let twist = if heavy {
+        0.
+    } else if bright {
+        14.
+    } else {
+        9.
+    };
+    let stroke = (80. / radius).clamp(1., 2.5);
+    let spark = mix(c, theme.text, (hit.glow * 190.) as u8);
+    if hit.wave > 0.01 && !bright {
+        // A kick pushes out a circular wave. A pitched strike leaves an
+        // expanding copy of its own contour behind the contracting voice.
+        if heavy {
+            let rr = Fixed::from_f32(radius * (0.56 + hit.travel * if keys { 0.42 } else { 0.55 }));
+            paint.draw(&DrawCommand::Border {
+                area: Rect {
+                    x: cx - rr,
+                    y: cy - rr,
+                    w: rr * 2,
+                    h: rr * 2,
+                },
+                transform: paint.transform(),
+                quad: None,
+                color: spark,
+                radius: rr,
+                width: Fixed::from_f32((radius * 0.031).clamp(1.5, 4.) * (1.3 - hit.travel)),
+                opa: (225. * hit.wave) as u8,
+            });
+        } else if radius >= 26. {
+            let expand = Fixed::from_f32((1.06 + hit.travel * 0.46).min(limit));
+            let turn = Fixed::from_f32(angle as f32 - hit.travel * 10.);
+            paint.draw(&DrawCommand::StrokePath {
+                path: &cache.lines[0],
+                transform: pose
+                    .compose(&Transform::rotate_deg(turn))
+                    .compose(&Transform::scale(expand, expand)),
+                paint: &Paint::Color(c.into()),
+                width: Fixed::from_f32(1.65 * stroke),
+                opa: (180. * hit.wave) as u8,
+                line_cap: LineCap::Round,
+                line_join: LineJoin::Round,
+                miter_limit: Fixed::from_int(4),
+                dash: &[],
+            });
+        }
+    }
     let span = if radius < 30. {
         2
     } else if radius < 66. {
@@ -307,19 +467,34 @@ pub fn ornament(
     };
     for (layer, path) in cache.lines.iter().take(cache.count).enumerate().rev() {
         let rings = if layer == 0 { span } else { (span / 2).max(1) };
-        let color = Paint::Color(mix(c, theme.text, (envelopes[layer] * 155.) as u8).into());
+        let energy = envelopes[layer].max(hit.glow * if layer == 0 { 1. } else { 0.55 });
+        let color = Paint::Color(mix(c, theme.text, (energy * 180.) as u8).into());
+        let swell = if desk.reduced_motion {
+            0.
+        } else {
+            hit.lift * weight + envelopes[layer] * 0.045
+        };
         for j in 0..rings {
             let f = j as f32 / rings as f32;
-            let zoom = Fixed::from_f32((1. - f * 0.45) * (1. + envelopes[layer] * 0.075));
-            let twist = if s.gain == 0 {
+            let zoom = Fixed::from_f32((1. - f * 0.45) * (1. + swell).min(limit));
+            let offset = if s.gain == 0 {
                 0.
             } else {
                 f * (135. / lobes(s.pitch) as f32)
             };
-            let turn = Fixed::from_f32(angle as f32 + twist + envelopes[layer] * 4.);
+            let turn = Fixed::from_f32(angle as f32 + offset + hit.lift * twist * (1. - 1.8 * f));
             let transform = pose
                 .compose(&Transform::rotate_deg(turn))
                 .compose(&Transform::scale(zoom, zoom));
+            if j == 0 && layer == 0 && hit.glow > 0.01 {
+                paint.draw(&DrawCommand::FillPath {
+                    path,
+                    transform,
+                    paint: &Paint::Color(c.into()),
+                    opa: (hit.glow * 105.) as u8,
+                    fill_rule: FillRule::EvenOdd,
+                });
+            }
             let alpha = if silent {
                 36
             } else if j == 0 && layer == 0 {
@@ -332,8 +507,11 @@ pub fn ornament(
                 transform,
                 paint: &color,
                 width: Fixed::from_f32(
-                    (if j == 0 && layer == 0 { 1.7 } else { 0.95 })
-                        * (80.0 / radius).clamp(1., 2.5),
+                    (if j == 0 && layer == 0 {
+                        1.7 + 2.2 * hit.glow
+                    } else {
+                        0.95 + 0.45 * hit.glow
+                    }) * stroke,
                 ),
                 opa: alpha,
                 line_cap: LineCap::Round,
@@ -358,7 +536,20 @@ pub fn ornament(
         } else {
             1.
         };
-        let rim = Fixed::from_f32(radius * 0.97);
+        let size = size + hit.lift * if lead { 1.6 } else { 0.7 };
+        let rim = Fixed::from_f32(radius * (0.97 + hit.lift * 0.085));
+        if bright && hit.wave > 0.01 && (radius > 36. || k % 2 == 0) {
+            let start = Fixed::from_f32(radius * (0.49 + 0.6 * hit.travel));
+            let end = Fixed::from_f32(radius * (0.9 + 0.32 * hit.travel));
+            paint.draw(&DrawCommand::Line {
+                p1: Point::new(cx - pos.m01 * start, cy - pos.m11 * start),
+                p2: Point::new(cx - pos.m01 * end, cy - pos.m11 * end),
+                transform: paint.transform(),
+                color: spark,
+                width: Fixed::from_f32((radius * 0.025).clamp(1.25, 3.)),
+                opa: (hit.wave * 245.) as u8,
+            });
+        }
         let x = cx - pos.m01 * rim;
         let y = cy - pos.m11 * rim;
         for (rad, opa) in [
@@ -434,5 +625,53 @@ mod tests {
         assert_eq!(energy(tones[2], 64), 1.);
         assert_eq!(energy(tones[2], 280), 0.);
         assert!(energy(tones[0], 280) > 0.);
+    }
+
+    #[test]
+    fn short_hits_remain_visible_and_decay_without_a_second_attack() {
+        let hat = Sound::new(Instrument::Hat, 84);
+        let at = |age| Impact::at(hat, age, 22, false);
+        assert!(at(35).lift > at(0).lift);
+        assert!(at(95).glow > 0.5);
+        assert!(at(210).glow < 0.05);
+        assert_eq!(at(225).glow, 0.);
+        for inst in Instrument::ALL {
+            let mut sound = Sound::new(inst, 60);
+            let loud = Impact::at(sound, 30, 55, false);
+            sound.gain = 12;
+            assert!(loud.lift > Impact::at(sound, 30, 55, false).lift);
+            let mut last = 1.;
+            for age in 0..=320 {
+                let hit = Impact::at(sound, age, 55, false);
+                assert!((0.0..=last).contains(&hit.glow));
+                last = hit.glow;
+            }
+            assert_eq!(last, 0.);
+        }
+    }
+
+    #[test]
+    fn ratchets_recoil_before_the_next_strike() {
+        let mut kick = Sound::new(Instrument::Kick, 34);
+        kick.feel.repeats = 4;
+        let start = Impact::at(kick, 0, 60, false);
+        let peak = Impact::at(kick, 10, 60, false);
+        let rest = Impact::at(kick, 58, 60, false);
+        assert!(peak.lift > start.lift && start.lift > rest.lift);
+        assert!(rest.lift < 0.01 && rest.glow < start.glow * 0.5);
+        assert_eq!(rest.wave, 0.);
+    }
+
+    #[test]
+    fn silent_notes_and_motion_preferences_do_not_trigger_geometry() {
+        let mut pad = Sound::new(Instrument::Pluck, 64);
+        let reduced = Impact::at(pad, 35, 160, true);
+        assert!(reduced.glow > 0.);
+        assert_eq!((reduced.lift, reduced.travel, reduced.wave), (0., 0., 0.));
+        pad.muted = true;
+        assert_eq!(Impact::at(pad, 0, 160, false).glow, 0.);
+        pad.muted = false;
+        pad.gain = 0;
+        assert_eq!(Impact::at(pad, 0, 160, false).glow, 0.);
     }
 }

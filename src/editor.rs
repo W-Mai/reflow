@@ -98,6 +98,8 @@ pub struct Editor {
     #[observe]
     pub light: bool,
     #[observe]
+    pub reduced_motion: bool,
+    #[observe]
     pub portrait: bool,
     #[observe]
     pub viewport_height: i32,
@@ -198,6 +200,7 @@ impl Default for Editor {
             library_page: 0,
             kit: None,
             light: false,
+            reduced_motion: false,
             portrait: false,
             viewport_height: crate::H as i32,
             preset: Some(opening),
@@ -614,6 +617,9 @@ impl Editor {
         self.reset_pointer();
         self.reading = open;
         self.message = HINT;
+    }
+    pub fn reduce_motion(&mut self, reduced: bool) {
+        self.reduced_motion = reduced;
     }
     pub fn light_mode(&mut self, light: bool) {
         self.light = light;
