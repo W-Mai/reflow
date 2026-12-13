@@ -35,10 +35,7 @@ fn drum_parts_stay_editable_and_ignore_harmonic_changes() {
         }
         // Saved songs open on the first bar regardless of the last playhead.
         song.page = 0;
-        assert_eq!(
-            Score::from_json(&serde_json::to_string(&song).unwrap()).unwrap(),
-            song
-        );
+        assert_eq!(Score::from_rust(&song.to_rust().unwrap()).unwrap(), song);
     }
     for voice in Instrument::ALL {
         assert_eq!(voices.contains(&voice), !voice.pitched());
@@ -72,7 +69,7 @@ fn drum_songs_round_trip_with_every_hit_and_rest() {
             .filter(|n| !n.muted)
             .count();
         let bytes = vm::compile_song(&s).unwrap();
-        assert_eq!(vm::open_score(bytes.clone()).unwrap().score, s);
+        assert_eq!(vm::open_score(bytes.clone()).unwrap(), s);
         let t = Take::from_mirx(bytes).unwrap();
         assert_eq!((t.bars(), t.beats(), t.bpm()), (s.count(), s.beats, s.bpm));
         assert_eq!(t.notes().len(), count);

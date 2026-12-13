@@ -91,7 +91,7 @@ fn button_and_label_use_layout_for_onset_duration_and_axis() {
 fn saved_bar_is_valid_rust_and_plays_the_same_opening_as_editor() {
     // This checked-in fixture is both generated source and compiled test code.
     assert_eq!(
-        reflow::rust_bar(&preset(0), 0),
+        preset(0).snapshot(0).to_rust().unwrap(),
         include_str!("fixtures/bar.rs")
     );
     let rec = Recording::default();
@@ -110,9 +110,29 @@ fn saved_bar_is_valid_rust_and_plays_the_same_opening_as_editor() {
     let mut app = App::headless(1120, 338);
     app.add_plugin(AudioPlugin::new(rec.clone(), &BANK));
     app.with_default_widgets().with_default_systems();
-    exported::mount(&mut app);
+    exported::score().mount(&mut app);
     app.advance_ms(48);
     assert_eq!(rec.notes(), opening);
+}
+
+#[test]
+fn rust_song_recomposes_on_each_downbeat_with_reused_pad_ids() {
+    let mut app = App::headless(1120, 338);
+    app.add_plugin(AudioPlugin::new(Recording::default(), &BANK));
+    app.with_default_widgets().with_default_systems();
+    let mut song = Score::from_rust(include_str!("../docs/C-to-G.rs")).unwrap();
+    song.bpm = 120;
+    song.beats = 1;
+    let clock = song.mount(&mut app);
+    let pitches = Rc::new(RefCell::new(vec![]));
+    let recorded = pitches.clone();
+    clock.set_player(Rc::new(move |_, sound, _, _| {
+        recorded.borrow_mut().push(sound.pitch)
+    }));
+    for _ in 0..72 {
+        app.advance_ms(16);
+    }
+    assert_eq!(*pitches.borrow(), [60, 64, 67, 67, 71, 74, 60]);
 }
 
 #[test]
@@ -122,9 +142,9 @@ fn nested_edits_are_reversible_and_bad_files_are_atomic() {
     let (d, _) = reflow::install(&mut app);
     for i in 0..PRESETS.len() {
         d.action(Action::Edit(Edit::Preset(i)));
-        assert_eq!(Score::from_json(&d.json()).unwrap(), preset(i));
+        assert_eq!(Score::from_rust(&d.source().unwrap()).unwrap(), preset(i));
     }
-    let before = d.json();
+    let before = d.source().unwrap();
     for op in [
         Edit::Split(false),
         Edit::Split(true),
@@ -140,7 +160,7 @@ fn nested_edits_are_reversible_and_bad_files_are_atomic() {
         d.action(Action::Edit(op));
         app.advance_ms(16);
     }
-    let after = d.json();
+    let after = d.source().unwrap();
     let current = d.selected();
     assert_eq!(d.selected_sound().pitch, 62);
     assert!(d.selected_sound().muted);
@@ -148,26 +168,26 @@ fn nested_edits_are_reversible_and_bad_files_are_atomic() {
     for _ in 0..10 {
         d.action(Action::Undo);
     }
-    assert_eq!(d.json(), before);
+    assert_eq!(d.source().unwrap(), before);
     for _ in 0..10 {
         d.action(Action::Redo);
     }
-    assert_eq!(d.json(), after);
+    assert_eq!(d.source().unwrap(), after);
     assert_eq!(d.selected(), current);
     d.action(Action::Edit(Edit::Delete));
     app.advance_ms(20);
     d.load(&after);
     app.advance_ms(20);
-    assert_eq!(d.json(), after);
+    assert_eq!(d.source().unwrap(), after);
     for invalid in [
         "garbage".to_owned(),
-        after.replace("\"bpm\": 113", "\"bpm\": 0"),
-        after.replace("\"id\": 1,", "\"id\": 2,"),
+        after.replace("bpm: 113", "bpm: 0"),
+        after.replace("id: 1,", "id: 0,"),
     ] {
         let version = d.revision();
         d.load(&invalid);
         assert_eq!(d.revision(), version);
-        assert_eq!(d.json(), after);
+        assert_eq!(d.source().unwrap(), after);
     }
 }
 
@@ -178,8 +198,8 @@ fn orbit_is_a_keyed_reordering_with_a_moving_rest() {
     let mut expected = notes.keys(0);
     for lap in 0..10 {
         assert_eq!(notes.keys(lap), expected);
-        let code = reflow::rust_bar(&s, lap);
-        assert_eq!(code.matches("Spacer (").count(), 3);
+        let code = s.snapshot(lap).to_rust().unwrap();
+        assert_eq!(code.matches("Rest(").count(), 3);
         expected.rotate_left(1);
     }
 }
@@ -225,12 +245,12 @@ fn audition_is_separate_from_mute_and_a_drag_is_one_undo() {
     d.action(Action::Edit(Edit::Preset(6)));
     app.advance_ms(16);
     let id = d.selected();
-    let before = d.json();
+    let before = d.source().unwrap();
     for _ in 0..2 {
         d.tap(id);
         app.advance_ms(20);
         assert_eq!(rec.notes(), [(60, 310)]);
-        assert_eq!(d.json(), before);
+        assert_eq!(d.source().unwrap(), before);
     }
     d.action(Action::Edit(Edit::Mute));
     d.tap(id);
@@ -243,16 +263,16 @@ fn audition_is_separate_from_mute_and_a_drag_is_one_undo() {
     d.tune(80, -40); // vertical already locked
     assert_eq!(d.selected_sound().pitch, 64);
     assert_eq!(d.selected_sound().gain, 75);
-    assert_eq!(d.json(), before);
+    assert_eq!(d.source().unwrap(), before);
     d.release(0);
     assert_eq!(d.selected_sound().pitch, 64);
     d.action(Action::Undo);
-    assert_eq!(d.json(), before);
+    assert_eq!(d.source().unwrap(), before);
     d.drag(id);
     d.tune(-60, 2);
     assert_eq!(d.selected_sound().gain, 45);
     d.cancel_drag();
-    assert_eq!(d.json(), before);
+    assert_eq!(d.source().unwrap(), before);
     assert_eq!(d.selected_sound().gain, 75);
     d.play_key(7);
     assert_eq!(d.selected_sound().pitch, 67);
@@ -288,8 +308,8 @@ fn pitch_dial_respects_octaves_and_the_top_of_the_keyboard() {
 fn songs_round_trip_and_remain_editable_per_bar() {
     for index in songs::FIRST..songs::FIRST + songs::TITLES.len() {
         let mut score = preset(index);
-        let saved = serde_json::to_string(&score).unwrap();
-        assert_eq!(Score::from_json(&saved).unwrap(), score);
+        let saved = score.to_rust().unwrap();
+        assert_eq!(Score::from_rust(&saved).unwrap(), score);
         let count = score.count();
         assert_eq!(
             count,
@@ -315,10 +335,7 @@ fn songs_round_trip_and_remain_editable_per_bar() {
         }
         assert_eq!(score.count(), count);
         score.page = 0;
-        assert_eq!(
-            Score::from_json(&serde_json::to_string(&score).unwrap()).unwrap(),
-            score
-        );
+        assert_eq!(Score::from_rust(&score.to_rust().unwrap()).unwrap(), score);
     }
 }
 
@@ -333,7 +350,7 @@ fn bar_changes_sound_on_the_downbeat_and_language_is_not_a_score_edit() {
     d.action(Action::Edit(Edit::CopyBar));
     d.tweak(Edit::Pitch(7));
     d.select_bar(0);
-    let saved = d.json();
+    let saved = d.source().unwrap();
     app.advance_ms(48);
     rec.notes();
     t.start();
@@ -345,7 +362,7 @@ fn bar_changes_sound_on_the_downbeat_and_language_is_not_a_score_edit() {
         app.advance_ms(1135);
         rec.notes();
     }
-    assert_eq!(saved, d.json());
+    assert_eq!(saved, d.source().unwrap());
     t.stop();
     app.advance_ms(32);
     d.action(Action::Undo);
@@ -426,21 +443,21 @@ fn split_follows_scan_and_theme_does_not_change_history() {
     let mut app = App::headless(W, H);
     app.add_plugin(AudioPlugin::new(Recording::default(), &BANK));
     let (d, _) = reflow::install(&mut app);
-    let before = d.json();
+    let before = d.source().unwrap();
     d.light_mode(true);
     d.language(true);
     app.advance_ms(32);
     assert!(d.light());
     assert_eq!(d.revision(), 0);
     assert!(!d.can_undo());
-    assert_eq!(before, d.json());
+    assert_eq!(before, d.source().unwrap());
     for axis in 0..4 {
         d.action(Action::Edit(Edit::Preset(6)));
         for _ in 0..axis {
             d.action(Action::Edit(Edit::Rotate));
         }
         for together in [false, true] {
-            let start = d.json();
+            let start = d.source().unwrap();
             d.split_notes(together);
             let score = d.score();
             let reflow::score::Content::Group { column, .. } = score.active().content else {
@@ -449,7 +466,7 @@ fn split_follows_scan_and_theme_does_not_change_history() {
             assert_eq!(column, score.direction.vertical() != together);
             assert_eq!(d.selected_sound().pitch, if together { 67 } else { 60 });
             d.action(Action::Undo);
-            assert_eq!(start, d.json());
+            assert_eq!(start, d.source().unwrap());
             assert!(d.light());
         }
     }
@@ -498,14 +515,14 @@ fn adjacent_pad_wraps_without_changing_the_score() {
     d.action(Action::Edit(Edit::Preset(6)));
     d.split_notes(false);
     d.split_notes(true);
-    let before = d.json();
+    let before = d.source().unwrap();
     let rev = d.revision();
     let last = d.selected();
     d.adjacent_pad(true, 0);
     assert_eq!(d.selected(), d.score().active().focus());
     d.adjacent_pad(false, 0);
     assert_eq!(d.selected(), last);
-    assert_eq!(before, d.json());
+    assert_eq!(before, d.source().unwrap());
     assert_eq!(rev, d.revision());
 }
 
@@ -529,7 +546,7 @@ fn resizing_the_measure_keeps_vertical_timing_and_history() {
         ] {
             d.action(Action::Edit(op));
         }
-        let before = (d.json(), d.revision());
+        let before = (d.source().unwrap(), d.revision());
         d.resize(phone, height.into());
         d.focus(focus);
         app.advance_ms(48);
@@ -541,7 +558,7 @@ fn resizing_the_measure_keeps_vertical_timing_and_history() {
         app.advance_ms(1850);
         heard.extend(rec.notes());
         assert!(t.running());
-        assert_eq!(before, (d.json(), d.revision()));
+        assert_eq!(before, (d.source().unwrap(), d.revision()));
         assert_eq!(heard.len(), 3);
         heard
     }
@@ -571,7 +588,7 @@ fn preview_uses_the_actual_bar_and_never_advances_the_document() {
         d.action(Action::Edit(op));
     }
     app.advance_ms(32);
-    let before = d.json();
+    let before = d.source().unwrap();
     d.begin_chord(false);
     d.propose_chord(Chord::new(7, Quality::Major));
     for (mode, keys) in [(Remap, [67, 74]), (Replace, [60, 67])] {
@@ -582,10 +599,10 @@ fn preview_uses_the_actual_bar_and_never_advances_the_document() {
     }
     app.advance_ms(1280);
     assert_eq!(d.score().page, 1);
-    assert_eq!(d.json(), before);
+    assert_eq!(d.source().unwrap(), before);
     rec.notes();
     d.finish_chord(None);
     app.advance_ms(80);
     assert_eq!(rec.notes(), [(60, 1200), (67, 1200)]);
-    assert_eq!(d.json(), before);
+    assert_eq!(d.source().unwrap(), before);
 }

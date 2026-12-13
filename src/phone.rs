@@ -122,7 +122,7 @@ pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
                     Column(gap:34,align:AlignItems::Stretch){
                         Row(height:144,gap:20,align:AlignItems::Center,justify:JustifyContent::Center){
                             button(d.clone(),t.clone(),Open,257,144)
-                            button(d.clone(),t.clone(),Json,257,144)
+                            button(d.clone(),t.clone(),SongRust,257,144)
                             button(d.clone(),t.clone(),Wave,257,144)
                             button(d.clone(),t.clone(),Tab(Guide),257,144)
                         }

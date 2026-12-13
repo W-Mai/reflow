@@ -31,17 +31,17 @@ fn keys_follow_the_chord_and_use_the_existing_pad_first() {
     assert_eq!(pitches(d.score.active()), [67, 70, 74, 74, 79]);
     assert!(row[3].sound().unwrap().muted);
     assert!(!row[4].sound().unwrap().muted);
-    let old = d.json();
+    let old = d.source().unwrap();
     d.tap(row[1].id);
     d.shift_octave(-1);
     d.enter_note(3);
     assert_eq!(pitches(d.score.active()), [67, 58, 74, 74, 79]);
     d.action(Action::Undo);
-    assert_eq!(d.json(), old);
+    assert_eq!(d.source().unwrap(), old);
     assert!(!d.insert);
     d.action(Action::Redo);
     assert!(d.insert);
-    assert_eq!(Score::from_json(&d.json()).unwrap(), *d.score);
+    assert_eq!(Score::from_rust(&d.source().unwrap()).unwrap(), *d.score);
 }
 #[test]
 fn numeric_paste_is_atomic_and_does_not_overwrite_later_bars() {
@@ -50,7 +50,7 @@ fn numeric_paste_is_atomic_and_does_not_overwrite_later_bars() {
     d.tweak(Edit::Pitch(7));
     d.select_bar(0);
     d.show(Pane::Write);
-    let before = d.json();
+    let before = d.source().unwrap();
     let rev = d.revision;
     for invalid in [
         "1|3Q4",
@@ -61,7 +61,7 @@ fn numeric_paste_is_atomic_and_does_not_overwrite_later_bars() {
         "111111111111111111111111111111",
     ] {
         d.paste_phrase(invalid);
-        assert_eq!(d.json(), before);
+        assert_eq!(d.source().unwrap(), before);
         assert_eq!(d.revision, rev);
     }
     d.paste_phrase("1155665- | 4433221-");
@@ -72,7 +72,7 @@ fn numeric_paste_is_atomic_and_does_not_overwrite_later_bars() {
     assert_eq!(pitches(&d.score.bars[0]), [65, 65, 64, 64, 62, 62, 60]);
     assert_eq!(pitches(&d.score.bars[1]), [67]);
     d.action(Action::Undo);
-    assert_eq!(d.json(), before);
+    assert_eq!(d.source().unwrap(), before);
 }
 #[test]
 fn reverse_scan_inserts_in_playback_order_on_both_axes() {
@@ -96,7 +96,7 @@ fn mixed_instruments_are_replaced_absolutely_and_undo_together() {
     d.tweak(Edit::Instrument(1));
     d.tweak(Edit::Gain(-20));
     d.action(Action::Edit(Edit::Mute));
-    let before = d.json();
+    let before = d.source().unwrap();
     d.show(Pane::Select);
     assert!(d.marks.is_empty());
     d.tap(ids[0]);
@@ -119,7 +119,7 @@ fn mixed_instruments_are_replaced_absolutely_and_undo_together() {
     }
     assert_eq!(pitches(d.score.active()), [60, 64, 67, 72]);
     d.action(Action::Undo);
-    assert_eq!(d.json(), before);
+    assert_eq!(d.source().unwrap(), before);
     assert_eq!(d.marks, ids[..2]);
     d.action(Action::Redo);
     d.action(Action::Edit(Edit::Mute));
@@ -138,7 +138,7 @@ fn brush_cancel_and_empty_selection_never_change_the_document() {
         d.enter_note(n);
     }
     let ids: Vec<_> = d.score.active().children().iter().map(|n| n.id).collect();
-    let before = d.json();
+    let before = d.source().unwrap();
     let rev = d.revision;
     d.show(Pane::Select);
     d.tweak(Edit::Gain(-20));
@@ -157,7 +157,7 @@ fn brush_cancel_and_empty_selection_never_change_the_document() {
     d.release(0);
     assert!(d.marks.is_empty());
     assert_eq!(d.revision, rev);
-    assert_eq!(d.json(), before);
+    assert_eq!(d.source().unwrap(), before);
 }
 
 #[test]
@@ -179,7 +179,7 @@ fn clip_between_chords_keeps_pitches_rests_weights_and_fresh_selection() {
         Chord::new(7, Quality::Major),
         Change::Remap,
     )));
-    let before = d.json();
+    let before = d.source().unwrap();
     let rev = d.revision;
     d.paste_pads("");
     assert_eq!(d.revision, rev + 1);
@@ -191,10 +191,10 @@ fn clip_between_chords_keeps_pitches_rests_weights_and_fresh_selection() {
     assert_eq!(copied[1].sound().unwrap().pitch, 67);
     assert!(copied[1].sound().unwrap().muted);
     assert_eq!(copied[1].weight, 2);
-    assert!(Score::from_json(&d.json()).is_ok());
+    assert!(Score::from_rust(&d.source().unwrap()).is_ok());
     let marks = d.marks.clone();
     d.action(Action::Undo);
-    assert_eq!(before, d.json());
+    assert_eq!(before, d.source().unwrap());
     d.action(Action::Redo);
     assert_eq!(marks, d.marks);
 }
@@ -217,11 +217,11 @@ fn clipboard_retains_chords_and_rejects_invalid_or_oversized_pastes() {
     dense.paste_phrase("123456781234567812");
     dense.select_set(false);
     dense.copy_pads();
-    let before = dense.json();
+    let before = dense.source().unwrap();
     let rev = dense.revision;
     dense.paste_pads("");
     dense.paste_pads("not a Reflow clip");
-    assert_eq!(before, dense.json());
+    assert_eq!(before, dense.source().unwrap());
     assert_eq!(rev, dense.revision);
 }
 
@@ -240,17 +240,19 @@ fn rename_is_one_undoable_edit_and_is_independent_of_locale() {
     assert_eq!(d.revision, rev + 1);
     assert_eq!(d.score.page, 1);
     d.language(true);
-    assert_eq!(Score::from_json(&d.json()).unwrap().title, "雾中航线 / A");
+    assert_eq!(
+        Score::from_rust(&d.source().unwrap()).unwrap().title,
+        "雾中航线 / A"
+    );
     d.action(Action::Undo);
     assert_eq!(d.score, original);
     d.action(Action::Redo);
     assert_eq!(d.score.title, "雾中航线 / A");
     d.action(Action::Edit(Edit::Preset(6)));
     assert!(d.score.title.is_empty());
-    let mut file = serde_json::to_value(&*d.score).unwrap();
-    assert!(file.get("title").is_none());
-    file["title"] = "x".repeat(65).into();
-    assert!(Score::from_json(&file.to_string()).is_err());
+    let file = d.score.to_rust().unwrap();
+    let bad = file.replace(r#"Song("""#, &format!(r#"Song("{}""#, "x".repeat(65)));
+    assert!(Score::from_rust(&bad).is_err());
 }
 
 #[test]

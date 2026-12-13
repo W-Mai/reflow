@@ -1,6 +1,8 @@
-//! Export one visible bar as editable Rust. No runtime score decoder needed.
+//! Lower validated score data to MirCC input for each executable module.
+#[cfg(feature = "compiler")]
 use crate::score::{Content, Node, Score};
 use mirui::prelude::Color;
+#[cfg(feature = "compiler")]
 use std::fmt::Write;
 
 pub(crate) const fn rgb(hex: u32) -> Color {
@@ -23,7 +25,8 @@ pub(crate) const INK: [Color; crate::music::Instrument::ALL.len()] = [
     rgb(0xc7ddff),
 ];
 
-fn emit(n: &Node, score: &Score, lap: u32, depth: usize, vm: bool, out: &mut String) {
+#[cfg(feature = "compiler")]
+fn emit(n: &Node, score: &Score, lap: u32, depth: usize, out: &mut String) {
     let pad = "    ".repeat(depth);
     let (w, h) = n.minimum(score.gap);
     let flex = format!("grow: {}, min_width: {w}, min_height: {h}", n.weight);
@@ -40,7 +43,7 @@ fn emit(n: &Node, score: &Score, lap: u32, depth: usize, vm: bool, out: &mut Str
             .unwrap();
             for key in n.keys(lap) {
                 let c = children.iter().find(|c| c.key() == key).unwrap();
-                emit(c, score, lap, depth + 1, vm, out);
+                emit(c, score, lap, depth + 1, out);
             }
             writeln!(out, "{pad}}}").unwrap();
         }
@@ -54,89 +57,21 @@ fn emit(n: &Node, score: &Score, lap: u32, depth: usize, vm: bool, out: &mut Str
                 color.r, color.g, color.b
             )
             .unwrap();
-            if vm {
-                writeln!(
-                    out,
-                    "{pad}    Note {{ instrument: {}u8, pitch: {}u8, gain: {}u8 }},",
-                    s.instrument as u8, s.pitch, s.gain
-                )
-                .unwrap();
-                if !s.feel.straight() {
-                    writeln!(
-                        out,
-                        "{pad}    Timing {{ swing: {}u8, human: {}u8, repeats: {}u8 }},",
-                        s.feel.swing, s.feel.human, s.feel.repeats
-                    )
-                    .unwrap();
-                }
-            } else {
-                let feel = if s.feel.straight() {
-                    String::new()
-                } else {
-                    format!(
-                        ".with_feel({}, {}, {})",
-                        s.feel.swing, s.feel.human, s.feel.repeats
-                    )
-                };
-                writeln!(
-                    out,
-                    "{pad}    Voice::instrument(Instrument::{:?}, {}, {}){feel},",
-                    s.instrument, s.pitch, s.gain
-                )
-                .unwrap();
-            }
+            writeln!(
+                out,
+                "{pad}    Note {{ instrument: {}u8, pitch: {}u8, gain: {}u8, swing: {}u8, human: {}u8, repeats: {}u8 }},",
+                s.instrument as u8, s.pitch, s.gain, s.feel.swing, s.feel.human, s.feel.repeats
+            )
+            .unwrap();
             writeln!(out, "{pad}]").unwrap();
         }
     }
 }
-pub fn rust_bar(score: &Score, lap: u32) -> String {
-    let mut out = format!(
-        r#"// Reflow / Mirui 0.61.2 | Bar {} | {} | {} BPM | {}/4 | fixed orbit order
-// SDK: save as player/src/bar.rs, then run: cargo run -- --rust out.wav
-// App: install default widgets, systems and AudioPlugin, then call mount(app).
-// Existing transport: attach(app, parent, &clock) once, then clock.start().
-use mirui::prelude::*;
-use reflow::music::{{self, Direction, Measure, TransportHandle}};
-#[allow(unused_imports)]
-use reflow::music::{{Instrument, Voice}};
-
-pub fn mount<B: Surface, F: RendererFactory<B>>(app: &mut App<B, F>) -> TransportHandle {{
-    let clock = music::install(app);
-    let root = app.spawn_root().id();
-    attach(app, root, &clock);
-    clock.start();
-    clock
-}}
-
-pub fn attach<B: Surface, F: RendererFactory<B>>(app: &mut App<B, F>, parent: Entity, clock: &TransportHandle) {{
-    clock.configure({}, {}, Direction::{:?});
-    app.compose(parent, bar());
-}}
-
-#[compose]
-fn bar() {{
-    ui! {{
-        Row (frame: (1120, 338), align: AlignItems::Stretch) [Measure] {{
-"#,
-        score.page + 1,
-        score.chord().symbol(),
-        score.bpm,
-        score.beats,
-        score.bpm,
-        score.beats,
-        score.direction
-    );
-    emit(score.active(), score, lap, 3, false, &mut out);
-    out.push_str("        }\n    };\n}\n");
-    out
-}
-
 #[cfg(feature = "compiler")]
 pub(crate) fn module_source(score: &Score, lap: u32) -> String {
     let mut out = format!(
         r#"use mirui::prelude::*;
 use reflow::{{Meter, Note}};
-use groove::Timing;
 #[compose(export)]
 pub fn bar() -> Entity {{
     ui! {{
@@ -146,7 +81,7 @@ pub fn bar() -> Entity {{
 "#,
         score.bpm, score.beats, score.direction as u8
     );
-    emit(score.active(), score, lap, 3, true, &mut out);
+    emit(score.active(), score, lap, 3, &mut out);
     out.push_str("        }\n    }\n}\n");
     out
 }

@@ -1,8 +1,8 @@
 # Reflow · 排练
 
-[Local preview · Start a beat with Quick compose](docs/quick-compose.md)
+**0.6.0-dev.1 local preview** · [Two-bar Rust score](docs/C-to-G.rs) · [Quick compose](docs/quick-compose.md) · [Quick start](docs/release-0.6.0-dev.1.md) · [Rust and MirVM](CRATE.md) · [Portrait layout](docs/studio-phone.png) · [13-second walkthrough](docs/controls.mp4) · [Focus mode](docs/studio-focus.png)
 
-**0.5.0** · [Quick start](docs/release-0.5.0.md) · [Rust and MirVM](CRATE.md) · [Portrait layout](docs/studio-phone.png) · [13-second walkthrough](docs/controls.mp4) · [Focus mode](docs/studio-focus.png)
+The online studio and downloads below are the published **0.5.0** version. This branch accepts only current RS and MIRX projects. It leaves older drafts untouched.
 
 [Drum pack](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Drums.zip) · [Listen to all five drum tracks](https://benign.host/reflow/audio/drums.mp3) · [Rust SDK](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-SDK.zip)
 
@@ -12,7 +12,7 @@ Lay out an interface and listen to it play. A pad starts when the playhead reach
 
 ![Four percussion rows in Palm Trick and the five drum studies](docs/drums-en.png)
 
-**Start playing**　Open `Reflow.html` from the offline edition or [build it locally](#files-and-building). Select **EN** and choose **Frame Skip**. Listen for the half-time groove in bar 5 and the break kicking back in at bar 9. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
+**Start playing**　Open `Reflow.html` from the local preview or [build it locally](#files-and-building). Select **EN** and choose **Frame Skip**. Listen for the half-time groove in bar 5 and the break kicking back in at bar 9. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
 
 **Mirui Community Edition** · **14 instruments** · **14 editable scores** · **English / 简体中文**
 
@@ -67,7 +67,7 @@ Choose **New**, then tap the keyboard icon or press **N**. Type `1 3 5 8`. On a 
 
 ## Take the same phrase from C to G
 
-[Watch the 17-second walkthrough](docs/chords.mp4) · [Two-bar score](docs/C-to-G.json)
+[Watch the 17-second walkthrough](docs/chords.mp4) · [Two-bar score](docs/C-to-G.rs)
 
 Use the overlapping pages with a plus sign to fork a bar. Click the chord beside the down arrow or press **H** to choose a root and quality. Each play button loops the current bar. Press **Esc** to cancel.
 
@@ -76,7 +76,7 @@ Use the overlapping pages with a plus sign to fork a bar. Click the chord beside
 - **Replace** keeps the pitches and uses the new chord for future edits.
 - **Remap** keeps scale degrees. C4 E4 G4 becomes G4 B4 D5 over G or G4 Bb4 D5 over G minor.
 
-One undo restores the entire bar. Muted melodic pads follow the change. Drums, timing, gain and pad count stay intact. Notes outside C1–C7 fold by octaves. Old scores use C as a starting reference and retain their original pitches.
+One undo restores the entire bar. Muted melodic pads follow the change. Drums, timing, gain and pad count stay intact. Notes outside C1–C7 fold by octaves.
 
 ## Write your first bar
 
@@ -95,22 +95,23 @@ Press **[** or **]** to audition adjacent pads. Drag vertically, use the pitch c
 
 ## Files and building
 
-**Rename a song** by tapping the pencil beside its title or pressing **F2**. Enter 1 to 64 characters, then press Enter to confirm or Esc to cancel. Undo works on renames. Your title stays the same across languages and travels with JSON and both MIRX exports. Library originals stay intact.
+**Rename a song** by tapping the pencil beside its title or pressing **F2**. Enter 1 to 64 characters, then press Enter to confirm or Esc to cancel. Undo works on renames. Your title stays the same across languages and travels with RS and MIRX exports. Library originals stay intact.
 
-**Save** or Cmd/Ctrl + S downloads the full score as JSON. **Open** restores it. Older single-bar files still work. The browser also remembers recent edits when local storage is available.
+**Save** or Cmd/Ctrl + S downloads the full score as an `.rs` file. Drop it back in or choose **Open**. The browser also remembers recent edits when local storage is available.
 
 | Export | How to use it |
 | --- | --- |
+| **Song RS** | Edit the `reflow::song!` declaration in a text editor. Change the first `Row` to `Column` and drop it back in to hear a chord. |
+| **Bar RS** | `bar.rs` opens on its own or compiles as a Rust module. It captures the current orbit order. |
 | **Song MIRX** | `song.mirx` includes the entire editable score and one pass from bar 1, regardless of the current selection. |
 | **Bar MIRX** | `bar.mirx` captures the selected bar in its current orbit order. |
 | **WAV** | Listen to the current bar in a media player or drag it into a DAW. |
-| **Rust** | Replace `player/src/bar.rs` in the SDK with the exported bar, then run `cargo run -- --rust rust.wav` inside `player`. |
 
-Drop a MIRX into Reflow or choose Open to resume editing chords, muted notes and orbit rules. Undo restores your previous work. Older modules use the saved layout with C as the default chord and muted pads for spacers.
+Drop an RS or MIRX file into Reflow or choose Open to resume editing chords, muted notes and orbit rules. Undo restores your previous work. RS import reads only the song declaration. Saving normalizes formatting and discards comments. Run `cargo run --locked -- C-to-G.rs full.wav` inside the SDK’s `player` directory to render a complete score.
 
 **To listen or save the full mix**, Alt/Option-drop `song.mirx` and choose **WAV** in the preview. The dry mix sustains notes across bar lines and fades only at the end.
 
-[SDK and integration](CRATE.md) · [Rust bar](tests/fixtures/bar.rs) · [Render to WAV](examples/play_bar/main.rs) · [Compile from JSON](examples/compile_bar.rs)
+[SDK and integration](CRATE.md) · [Rust bar](tests/fixtures/bar.rs) · [Render to WAV](examples/play_bar/main.rs) · [Compile from RS](examples/compile_bar.rs)
 
 Use a Rust toolchain supporting the 2024 edition, Python 3 and a POSIX shell.
 
@@ -125,7 +126,7 @@ Open `target/reflow.html`. The file embeds fonts, samples, code and third-party 
 
 Run `python3 tools/release.py` to build a static site in `dist/pages/` and the offline edition, soundtrack, preview and SHA-256 checksums in `dist/releases/`. This command only prepares local files.
 
-In a clean checkout, run `python3 tools/sdk.py bar.mirx` to package the crate and a standalone example host under `dist/0.5.0/sdk/`. Pass additional MIRX exports with unique names to include them.
+In a clean checkout, run `python3 tools/sdk.py bar.mirx` to package the crate and a standalone example host under `dist/0.6.0-dev.1/sdk/`. Pass additional MIRX exports with unique names to include them.
 
 ## Credits
 

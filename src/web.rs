@@ -72,7 +72,7 @@ impl Reflow {
     }
     pub fn downloaded(&self, kind: u8) {
         self.1.notice(match kind {
-            3 => "把源码放入 SDK 的 player/src/bar.rs",
+            2 | 3 => "拖回 RS 继续编辑",
             4 | 6 => "拖入 MIRX 编辑，Alt 拖入试听",
             _ => "已请求下载，请查看浏览器下载列表",
         });
@@ -103,13 +103,10 @@ impl Reflow {
             return None;
         }
         self.3 = view;
-        serde_json::to_string(&view).ok()
+        Some(view.preference())
     }
-    pub fn restore_notation(&mut self, json: &str) {
-        use crate::notation::{Anchor, Notation};
-        if let Ok(view) = serde_json::from_str::<Notation>(json)
-            && !matches!(view.anchor, Anchor::Root(n) if n >= 12)
-        {
+    pub fn restore_notation(&mut self, text: &str) {
+        if let Some(view) = crate::notation::Notation::parse_preference(text) {
             self.3 = view;
             self.1.display_notes(view);
         }
@@ -124,8 +121,12 @@ impl Reflow {
     pub fn revision(&self) -> u32 {
         self.1.revision()
     }
-    pub fn rust(&self) -> String {
-        rust_bar(&self.1.score(), self.2.lap())
+    pub fn rust(&self) -> Result<String, JsValue> {
+        self.1
+            .score()
+            .snapshot(self.2.lap())
+            .to_rust()
+            .map_err(JsValue::from_str)
     }
     pub fn title(&self) -> String {
         studio::title(&self.1)
@@ -140,27 +141,24 @@ impl Reflow {
         self.1.rename(title);
         !title.trim().is_empty() && self.1.score().title == title.trim()
     }
-    pub fn score(&self) -> String {
-        self.1.json()
+    pub fn score(&self) -> Result<String, JsValue> {
+        self.1.source().map_err(|e| JsValue::from_str(&e))
     }
     pub fn load(&self, text: &str) {
         self.1.load(text);
     }
-    pub fn load_bar(&self, json: &str, legacy: bool) {
+    pub fn open_source(&self, source: &str) {
         if self.reading() || self.1.draft().is_some() {
             return;
         }
         let rev = self.1.revision();
-        self.1.load(json);
+        self.1.load(source);
         if self.1.revision() != rev {
             self.2.stop();
-            if legacy {
-                self.1.notice("旧 MIRX 已还原，和弦暂用 C，空位已静音");
-            }
         }
     }
     pub fn file_error(&self) {
-        self.1.notice("无法打开文件，请检查格式及大小");
+        self.1.notice("请使用当前版本的 RS 或 MIRX 文件");
     }
     pub fn copy_pads(&self) -> String {
         let d = &self.1;
@@ -178,7 +176,7 @@ impl Reflow {
         if self.reading() {
             return false;
         }
-        if text.starts_with("Reflow pads v1\n") && text.len() <= score::MAX_BYTES {
+        if text.starts_with("Reflow pads RS\n") && text.len() <= score::MAX_BYTES {
             self.1.paste_pads(text);
             return true;
         }
@@ -274,8 +272,8 @@ impl Reflow {
 /// Compile a snapshot in the worker so the audio transport can keep running.
 #[cfg(feature = "compiler")]
 #[wasm_bindgen]
-pub fn compile_song(json: &str) -> Result<Vec<u8>, JsValue> {
-    let score = score::Score::from_json(json).map_err(JsValue::from_str)?;
+pub fn compile_song(source: &str) -> Result<Vec<u8>, JsValue> {
+    let score = score::Score::from_rust(source).map_err(|e| JsValue::from_str(&e))?;
     crate::vm::compile_song(&score).map_err(|e| JsValue::from_str(&e))
 }
 
@@ -314,7 +312,7 @@ impl Audition {
 /// the boundary back to the editor.
 #[cfg(feature = "mirvm")]
 #[wasm_bindgen]
-pub fn open_bar(bytes: Vec<u8>) -> Result<String, JsValue> {
-    let bar = crate::vm::open_score(bytes).map_err(|e| JsValue::from_str(&e))?;
-    serde_json::to_string(&bar).map_err(|e| JsValue::from_str(&e.to_string()))
+pub fn open_source(bytes: Vec<u8>) -> Result<String, JsValue> {
+    let song = crate::vm::open_score(bytes).map_err(|e| JsValue::from_str(&e))?;
+    song.to_rust().map_err(JsValue::from_str)
 }

@@ -5,9 +5,8 @@ use mirui::ecs::{DeltaTimeMs, MonoClock};
 use mirui::prelude::*;
 use mirui::ui::Parent;
 use mirui::ui::{LayoutGeometry, LayoutGeometryRead, Outputs};
-use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Direction {
     #[default]
     Right,
@@ -32,7 +31,7 @@ impl Direction {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Instrument {
     Bell,
     Pluck,
@@ -75,13 +74,12 @@ impl Instrument {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Sound {
     pub instrument: Instrument,
     pub pitch: u8,
     pub gain: u8,
     pub muted: bool,
-    #[serde(default, skip_serializing_if = "crate::feel::Feel::straight")]
     pub feel: crate::feel::Feel,
 }
 impl Sound {

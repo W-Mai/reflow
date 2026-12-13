@@ -57,11 +57,11 @@ mirvm = ["reflow/mirvm"]
 reflow = {{ package = "{name}", path = "../{slug}", default-features = false, features = ["render"] }}
 mirui = {{ version = "=0.61.2", default-features = false, features = ["audio", "std", "quad-aa"] }}
 """, encoding="utf-8")
-        shutil.copyfile("docs/C-to-G.json", host / "C-to-G.json")
+        shutil.copyfile("docs/C-to-G.rs", host / "C-to-G.rs")
         for selection, path in (("2", "bar.mirx"), ("2", "src/bar.rs"), ("all", "song.mirx")):
             subprocess.run([
                 "cargo", "run", "--locked", "--example", "compile_bar", "--no-default-features", "--features", "compiler",
-                "--", host / "C-to-G.json", selection, host / path,
+                "--", host / "C-to-G.rs", selection, host / path,
             ], check=True)
         # Build as a downstream project. Keep build outputs out of the SDK.
         env = dict(os.environ, CARGO_TARGET_DIR=str(Path("target/sdk").resolve()))
@@ -75,6 +75,11 @@ mirui = {{ version = "=0.61.2", default-features = false, features = ["audio", "
         if check.read_bytes() != (host / "sample.wav").read_bytes():
             raise RuntimeError("MIRX and Rust renders disagree")
         check.unlink()
+        cargo("run", "--locked", "--no-default-features", "--", "C-to-G.rs", "rs-song.wav")
+        source_song = host / "rs-song.wav"
+        if source_song.read_bytes() != (host / "song.wav").read_bytes():
+            raise RuntimeError("Full song differs between MIRX and RS")
+        source_song.unlink()
         for bar in bars:
             (host / "extras").mkdir(exist_ok=True)
             shutil.copyfile(bar, host / "extras" / bar.name)

@@ -128,7 +128,6 @@ fn assemble(index: usize, bpm: u16, beats: u8, bars: impl Iterator<Item = (Chord
         chords,
         track: Some(index),
         title: String::new(),
-        version: 1,
         bpm,
         beats,
         direction: Direction::Right,

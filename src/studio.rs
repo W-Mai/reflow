@@ -123,7 +123,7 @@ pub(crate) enum Key {
     Step(Dial, i8),
     BarBy(bool),
     PadBy(bool),
-    Json,
+    SongRust,
     Rust,
     Bundle,
     SongBundle,
@@ -230,8 +230,8 @@ impl Key {
                 Commit(_) => "确认更改",
                 Dismiss => "取消",
                 New => "新建",
-                Open => "打开 JSON / MIRX",
-                Save => "保存",
+                Open => "打开 RS / MIRX",
+                Save => "保存整曲 RS",
                 Undo => "撤销",
                 Redo => "重做",
                 Play => {
@@ -330,8 +330,8 @@ impl Key {
                         "上一个音"
                     }
                 }
-                Json => "保存整首",
-                Rust => "导出 Rust",
+                SongRust => "保存整首",
+                Rust => "导出小节 RS",
                 Bundle => "导出当前小节 MIRX",
                 SongBundle => "导出整首 MIRX",
                 Wave => "导出本小节音频",
@@ -392,8 +392,8 @@ impl Key {
             }
             Beats => format!("{}/4", d.score().beats),
             Language => if d.english() { "中文" } else { "EN" }.into(),
-            Json => "JSON".into(),
-            Rust => "Rust".into(),
+            SongRust => tr(d, "整曲 RS").into(),
+            Rust => tr(d, "小节 RS").into(),
             Bundle => tr(d, "小节 MIRX").into(),
             SongBundle => tr(d, "整曲 MIRX").into(),
             Wave => "WAV".into(),
@@ -476,7 +476,7 @@ impl Key {
                 edit(Edit::Preset(6));
             }
             Open => d.action(Action::Open),
-            Save | Json => d.action(Action::Save),
+            Save | SongRust => d.action(Action::Save),
             Bundle => d.action(Action::Bundle),
             SongBundle => d.action(Action::SongBundle),
             Wave => d.action(Action::Wave),
@@ -550,7 +550,7 @@ fn face(d: &EditorHandle, t: &TransportHandle, k: Key) -> Color {
             | Numerals(_)
             | Bar(_)
             | Beats
-            | Json
+            | SongRust
             | Bundle
             | SongBundle
             | Wave
@@ -648,7 +648,7 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
                         paragraph:ParagraphStyle::label_start().with_overflow(TextOverflow::Ellipsis),
                         text_color:${palette(&d).text})[IgnoreHitTest]
                 }
-                if ${matches!(k,Q(op) if !op.icon()) || matches!(k,Reading|ReadAs(_)|Reference(_)|Numerals(_)|Language|Harmony|Root(_)|Kind(_)|Commit(_)|Beats|Bar(_)|Demo(_)|MoreSongs|Json|Rust|Bundle|SongBundle|Wave)}{
+                if ${matches!(k,Q(op) if !op.icon()) || matches!(k,Reading|ReadAs(_)|Reference(_)|Numerals(_)|Language|Harmony|Root(_)|Kind(_)|Commit(_)|Beats|Bar(_)|Demo(_)|MoreSongs|SongRust|Rust|Bundle|SongBundle|Wave)}{
                     Text(text:${k.caption(&d)},font_size:${if matches!(k,Bar(_)) && d.score().count()>13 && k.caption(&d).len()>4{11}else{size}},capacity:32,
                         text_color:${if matches!(k,Commit(_))&&target(&d)==d.score().chord(){palette(&d).disabled}
                          else if k==Commit(Change::Remap){palette(&d).canvas}
@@ -846,7 +846,7 @@ fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
                 }
                 Pane::Files=>{
                     Row(grow:1,align:AlignItems::Center,justify:JustifyContent::Center,gap:12){
-                        button(d.clone(),t.clone(),Json,152,52)
+                        button(d.clone(),t.clone(),SongRust,152,52)
                         button(d.clone(),t.clone(),Wave,136,52)
                         button(d.clone(),t.clone(),Rust,136,52)
                         button(d.clone(),t.clone(),SongBundle,210,52)

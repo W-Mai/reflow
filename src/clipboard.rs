@@ -1,7 +1,7 @@
 //! A pad selection is a small, independently validated one-bar score.
 //! Clipboard data never carries editor handles, commands or file paths.
 use super::*;
-const HEADER: &str = "Reflow pads v1\n";
+const HEADER: &str = "Reflow pads RS\n";
 
 fn prune(node: &Node, ids: &[Id], lap: u32) -> Option<Node> {
     if node.sound().is_some() {
@@ -77,11 +77,10 @@ impl Score {
             chords: vec![self.chord()],
             bpm: self.bpm,
             beats: self.beats,
-            version: 1,
             gap: self.gap,
             direction: self.direction,
         };
-        Some(format!("{HEADER}{}", serde_json::to_string(&bar).ok()?))
+        Some(format!("{HEADER}{}", bar.to_rust().ok()?))
     }
 
     /// Insert after the selected region in scan order. Only the scratch
@@ -91,7 +90,8 @@ impl Score {
         text: &str,
         targets: &[Id],
     ) -> Result<(Self, Vec<Id>), &'static str> {
-        let src = Score::from_json(text.strip_prefix(HEADER).ok_or("请先复制音块")?)?;
+        let src = Score::from_rust(text.strip_prefix(HEADER).ok_or("请先复制音块")?)
+            .map_err(|_| "无法识别乐谱格式")?;
         if src.count() != 1 {
             return Err("无法识别乐谱格式");
         }

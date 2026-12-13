@@ -2,9 +2,8 @@
 //! resolved MIDI notes. Only ambiguous spellings need additional storage.
 use crate::music::{Instrument, Sound};
 use crate::score::{Content, Node};
-use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Quality {
     #[default]
     Major,
@@ -58,7 +57,7 @@ impl Quality {
         )
     }
 }
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Chord {
     pub root: u8,
     pub quality: Quality,
@@ -71,10 +70,10 @@ pub enum Change {
     Remap,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Degree {
-    step: i8,
-    alteration: u8,
+    pub(crate) step: i8,
+    pub(crate) alteration: u8,
 }
 
 impl Instrument {
@@ -271,7 +270,7 @@ impl Node {
                 if mode == Change::Remap {
                     s.pitch = new.folded(degree);
                     // A chromatic offset can coincide with a diatonic note in
-                    // the new mode. Preserve it for the return trip and JSON.
+                    // the new mode. Preserve it for the return trip and Rust export.
                     self.degree = (new.degree(s.pitch) != degree).then_some(degree);
                 }
             }

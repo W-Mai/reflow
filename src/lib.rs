@@ -10,32 +10,33 @@ mod font;
 #[cfg(feature = "studio")]
 mod glyph;
 pub mod harmony;
+mod layout;
 pub mod music;
 pub mod notation;
-#[cfg(feature = "studio")]
-mod print;
-pub mod score;
-#[cfg(feature = "studio")]
-mod studio;
-#[cfg(feature = "studio")]
-mod theme;
-#[cfg(feature = "mirvm")]
-pub mod vm;
-#[cfg(feature = "studio")]
-mod words;
-pub use export::rust_bar;
 #[cfg(all(feature = "studio", target_arch = "wasm32"))]
 mod output;
+#[cfg(feature = "studio")]
+mod print;
 #[cfg(feature = "render")]
 pub mod render;
+pub mod score;
+mod source;
+#[cfg(feature = "studio")]
+mod studio;
 #[cfg(any(
     all(feature = "studio", target_arch = "wasm32"),
     test,
     feature = "render"
 ))]
 mod synth;
+#[cfg(feature = "studio")]
+mod theme;
+#[cfg(feature = "mirvm")]
+pub mod vm;
 #[cfg(all(feature = "studio", target_arch = "wasm32"))]
 mod web;
+#[cfg(feature = "studio")]
+mod words;
 #[cfg(feature = "studio")]
 use editor::{Editor, EditorHandle};
 use mirui::audio::AudioBank;

@@ -4,7 +4,6 @@
 mod clipboard;
 use crate::harmony::{Change, Chord, Degree};
 use crate::music::{Direction, Instrument, Sound};
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 pub type Id = u32;
 
@@ -14,39 +13,31 @@ pub const MAX_BARS: usize = 16;
 pub const MAX_TITLE: usize = 64;
 pub const PRESETS: [&str; 7] = ["Bloom", "Orbit", "Weave", "Row", "Column", "Pairs", "Blank"];
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Score {
-    pub version: u8,
     pub bpm: u16,
     pub beats: u8,
     pub gap: u8,
     pub direction: Direction,
     pub root: Node,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bars: Vec<Node>,
-    #[serde(default)]
     pub chords: Vec<Chord>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub track: Option<usize>,
     /// Only user-supplied names are saved. Empty uses the localized label.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub title: String,
-    // The playhead is transient. Keeping the first tree at root lets v1 files
-    // with a single bar load unchanged.
-    #[serde(skip)]
+    // The playhead is transient.
     pub page: usize,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Node {
     pub id: Id,
     pub weight: u8,
     pub content: Content,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub degree: Option<Degree>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Content {
     Pad(Sound),
     Group {
@@ -237,7 +228,7 @@ impl Score {
         Ok(())
     }
     pub fn chord(&self) -> Chord {
-        self.chords.get(self.page).copied().unwrap_or_default()
+        self.chords[self.page]
     }
     pub fn count(&self) -> usize {
         self.bars.len() + 1
@@ -257,25 +248,11 @@ impl Score {
         }
     }
 
-    pub fn from_json(json: &str) -> Result<Self, &'static str> {
-        if json.len() > MAX_BYTES {
-            return Err("文件过大");
-        }
-        let mut s: Self = serde_json::from_str(json).map_err(|_| "无法识别乐谱格式")?;
-        // Pre-harmony scores have absolute pitches only. Keep every note.
-        if s.chords.is_empty() {
-            s.chords = vec![Chord::default(); s.count()];
-        }
-        s.title = s.title.trim().to_owned();
-        s.validate()?;
-        Ok(s)
-    }
     pub(crate) fn validate(&self) -> Result<(), &'static str> {
         if !Self::valid_title(&self.title) {
             return Err("请输入 1 至 64 个字符的曲名");
         }
         if self.track.is_some_and(|i| i >= songs::TITLES.len())
-            || self.version != 1
             || !(45..=200).contains(&self.bpm)
             || !(1..=12).contains(&self.beats)
             || !(2..=24).contains(&self.gap)
@@ -377,10 +354,6 @@ impl Score {
     }
     pub fn apply(&mut self, id: Id, edit: Edit) -> Result<Id, &'static str> {
         use Edit::*;
-        // Also accept legacy scores deserialized directly by a host.
-        if self.chords.is_empty() {
-            self.chords.resize(self.count(), Chord::default());
-        }
         if self.page >= self.count() || self.chords.len() != self.count() {
             return Err("和弦设置有误");
         }
@@ -743,7 +716,6 @@ pub fn preset(i: usize) -> Score {
         chords: vec![Chord::default()],
         bars: vec![],
         page: 0,
-        version: 1,
         bpm,
         beats,
         gap: 8,

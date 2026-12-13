@@ -117,21 +117,21 @@ fn changing_labels_preserves_the_score_history_and_entry_keys() {
     use reflow::editor::{Action, Editor};
     let mut a = Editor::default();
     let mut b = Editor::default();
-    let before = a.json();
+    let before = a.source().unwrap();
     let rev = a.revision;
     a.note_picker(true);
     a.display_notes(movable(Anchor::Root(3)));
     a.begin_chord(false);
     assert!(a.draft.is_none());
     a.note_picker(false);
-    assert_eq!(a.json(), before);
+    assert_eq!(a.source().unwrap(), before);
     assert_eq!(a.revision, rev);
     for d in [&mut a, &mut b] {
         d.enter_note(3);
     }
-    assert_eq!(a.json(), b.json());
+    assert_eq!(a.source().unwrap(), b.source().unwrap());
     a.display_notes(Notation::default());
     a.action(Action::Undo);
-    assert_eq!(a.json(), before);
+    assert_eq!(a.source().unwrap(), before);
     assert_eq!(a.notation, Notation::default());
 }

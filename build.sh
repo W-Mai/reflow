@@ -68,7 +68,7 @@ __GLUE__
  system.addEventListener('change', e => {
    if (!preferred) { light = e.matches; synth.theme(light); backdrop(light); }
  });
- const notationKey = 'reflow.notation.v1';
+ const notationKey = 'reflow.notation.rs';
  try { synth.restore_notation(localStorage.getItem(notationKey) || ''); } catch {}
  const applyLanguage = en => {
    document.documentElement.lang = en ? 'en' : 'zh-CN';
@@ -78,7 +78,7 @@ __GLUE__
  let english = synth.english();
  applyLanguage(english);
 __FILES__
- const cache = 'reflow.local.v1.' + location.pathname;
+ const cache = 'reflow.source.v1.' + location.pathname;
  let restored = null;
  try { restored = localStorage.getItem(cache); } catch {}
  if (restored) synth.load(restored); else synth.welcome();

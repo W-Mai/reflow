@@ -38,7 +38,7 @@
    if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(stem)) stem = '_'+stem;
    while (new TextEncoder().encode(stem).length > 220) stem = [...stem].slice(0,-1).join('');
    const bar = stem ? stem+' - '+String(synth.bar_number()).padStart(2,'0') : 'bar';
-   return {2:(stem||'Reflow')+'.score.json', 3:'bar.rs', 4:bar+'.mirx', 5:bar+'.wav', 6:(stem||'song')+'.mirx'}[request];
+   return {2:(stem||'song')+'.rs', 3:'bar.rs', 4:bar+'.mirx', 5:bar+'.wav', 6:(stem||'song')+'.mirx'}[request];
  }
  const close = preview.querySelector('button');
  close.onclick = () => preview.close();
@@ -108,23 +108,22 @@
  }
  const picker = document.createElement('input');
  picker.type = 'file';
- picker.accept = '.json,application/json,.mirx';
+ picker.accept = '.rs,.mirx';
  async function openFile(file, previewOnly = false) {
    if (!file || busy || preview.open || rename.open || synth.reading()) return;
    const name = file.name.toLowerCase();
-   if (name.endsWith('.rs')) return synth.downloaded(3);
    const module = name.endsWith('.mirx');
    if (file.size > (module ? synth.mirx_limit() : 524288)) return synth.file_error();
    try {
      if (module) {
        const result = await runWorker({bytes:new Uint8Array(await file.arrayBuffer()), edit:!previewOnly});
-       if (result.score) synth.load_bar(JSON.stringify(result.score),result.legacy);
+       if (result.source) synth.open_source(result.source);
        else listen(file.name,result);
      }
-     else if (name.endsWith('.json') || file.type === 'application/json') synth.load(await file.text());
+     else if (name.endsWith('.rs')) synth.open_source(await file.text());
      else synth.file_error();
    } catch {
-     if (module) synth.preview_error();
+     if (module && previewOnly) synth.preview_error();
      else synth.file_error();
    }
  }
@@ -148,7 +147,7 @@
      if (request === 6) synth.song_error();
      return;
    }
-   const type = {2:'application/json',3:'text/plain',5:'audio/wav'}[request] || 'application/octet-stream';
+   const type = {2:'text/plain',3:'text/plain',5:'audio/wav'}[request] || 'application/octet-stream';
    a.download = name;
    a.href = URL.createObjectURL(new Blob([payload], {type}));
    a.click();

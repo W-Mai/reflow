@@ -251,7 +251,7 @@ mod tests {
     fn backwards_box_add_cancel_then_overlapping_group_move_and_undo() {
         let (mut d, tiles) = row();
         let ids: Vec<_> = tiles.iter().map(|p| p.0).collect();
-        let original = d.json();
+        let original = d.source().unwrap();
         let rev = d.revision;
         d.box_mode();
         d.begin_box(182, 80);
@@ -268,7 +268,7 @@ mod tests {
         d.additive(false);
         d.drag(ids[0]);
         d.carry(tiles.clone(), 130, 30, ids[1]);
-        assert_eq!(d.json(), original);
+        assert_eq!(d.source().unwrap(), original);
         d.drop_tiles(tiles, 130, 30);
         assert_eq!(d.marks, ids[1..3]);
         assert_eq!(d.revision, rev + 1);
@@ -279,7 +279,7 @@ mod tests {
             [64, 60, 62, 65, 67, 69]
         );
         d.action(Action::Undo);
-        assert_eq!(d.json(), original);
+        assert_eq!(d.source().unwrap(), original);
         assert_eq!(d.marks, ids[..2]);
         d.action(Action::Redo);
         assert_eq!(d.marks, ids[1..3]);
@@ -290,11 +290,11 @@ mod tests {
         let (mut d, tiles) = row();
         d.tap(tiles[0].0);
         d.tap(tiles[2].0);
-        let before = d.json();
+        let before = d.source().unwrap();
         let rev = d.revision;
         d.drag(tiles[0].0);
         d.drop_tiles(tiles, 453, 30);
-        assert_eq!(d.json(), before);
+        assert_eq!(d.source().unwrap(), before);
         assert_eq!(d.revision, rev);
         assert_eq!(d.marks.len(), 2);
         assert!(d.flight.as_ref().unwrap().landing);

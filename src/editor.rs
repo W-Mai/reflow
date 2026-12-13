@@ -756,15 +756,13 @@ impl Editor {
             .sound(self.selected)
             .unwrap_or(Sound::new(Instrument::Bell, 60))
     }
-    pub fn json(&self) -> String {
-        let score = self
-            .original
+    /// Only committed edits are allowed into autosave, downloads and the worker.
+    pub fn source(&self) -> Result<String, String> {
+        self.original
             .as_ref()
-            .map_or(self.score.as_ref(), |s| s.0.as_ref());
-        if score.count() == 1 {
-            return serde_json::to_string_pretty(score).unwrap();
-        }
-        serde_json::to_string(score).expect("score has a finite tree")
+            .map_or(self.score.as_ref(), |s| s.0.as_ref())
+            .to_rust()
+            .map_err(str::to_owned)
     }
     pub fn flip_library(&mut self) {
         self.library_page = (self.library_page + 1) % songs::SHELVES.len();
@@ -785,11 +783,11 @@ impl Editor {
             self.replace(next, false);
         }
     }
-    pub fn load(&mut self, json: &str) {
+    pub fn load(&mut self, text: &str) {
         if self.draft.is_some() {
             return;
         }
-        match Score::from_json(json) {
+        match Score::from_rust(text) {
             Ok(score) => {
                 self.push();
                 let selected = score.active().focus();
@@ -799,7 +797,7 @@ impl Editor {
                 self.cancel_drag();
                 self.message = "已打开乐谱，撤销可恢复上一个作品";
             }
-            Err(e) => self.message = e,
+            Err(_) => self.notice("无法识别乐谱格式"),
         }
     }
     pub fn notice(&mut self, text: &'static str) {

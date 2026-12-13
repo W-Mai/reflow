@@ -3,7 +3,7 @@
 use crate::music::{self, Direction, Instrument, Measure, Transport, TransportHandle, Voice};
 #[path = "import.rs"]
 mod import;
-pub use import::{ImportedBar, ImportedScore, MAX_MIRX_BYTES, open_score, sequence};
+pub use import::{MAX_MIRX_BYTES, open_score, sequence};
 use mirui::prelude::*;
 use mirvm::{Module, ModuleResourcesPlugin, VmError, VmRuntime};
 
@@ -24,40 +24,17 @@ pub struct Note {
     pub instrument: u8,
     pub pitch: u8,
     pub gain: u8,
+    pub swing: u8,
+    pub human: u8,
+    pub repeats: u8,
 }
 
 mirui::native_manifest! {
     pub ReflowApi;
     namespace = "reflow";
-    version = 1;
+    version = 2;
     types: [Meter, Note];
     components: [Meter, Note];
-}
-
-/// Keep the v1 meter/note ABI intact for old scores and hosts.
-#[mirui::component]
-#[mirui::native(namespace = "groove", component)]
-#[derive(Clone, Copy)]
-pub struct Timing {
-    pub swing: u8,
-    pub human: u8,
-    pub repeats: u8,
-}
-impl Timing {
-    fn feel(self) -> crate::feel::Feel {
-        crate::feel::Feel {
-            swing: self.swing.min(100),
-            human: self.human.min(100),
-            repeats: self.repeats.clamp(1, 8),
-        }
-    }
-}
-mirui::native_manifest! {
-    pub GrooveApi;
-    namespace = "groove";
-    version = 1;
-    types: [Timing];
-    components: [Timing];
 }
 
 /// Newly mounted entities need their own playback signals, including after reload.
@@ -66,7 +43,6 @@ fn bind_module(
     clock: model!(Transport),
     bars: query!(Entity, Meter; without Measure;),
     notes: query!(Entity, Note; without Voice;),
-    timings: query!(Timing),
     commands: commands!(),
 ) {
     for (entity, spec) in bars {
@@ -83,9 +59,11 @@ fn bind_module(
     for (entity, n) in notes {
         if let Some(&instrument) = Instrument::ALL.get(usize::from(n.instrument)) {
             let mut voice = Voice::instrument(instrument, n.pitch.clamp(24, 96), n.gain.min(100));
-            if let Some(t) = timings.get(entity) {
-                voice.sound.feel = t.feel();
-            }
+            voice.sound.feel = crate::feel::Feel {
+                swing: n.swing.min(100),
+                human: n.human.min(100),
+                repeats: n.repeats.clamp(1, 8),
+            };
             commands.insert(entity, voice);
         }
     }
@@ -99,15 +77,10 @@ fn meter_view() {}
 pub const BAR_FUEL: u32 = 8192;
 
 /// Install once in an app with default widgets, default systems and an AudioPlugin.
-/// When configuring ModuleResourcesPlugin yourself, register ReflowApi and GrooveApi and use
-/// [bind] instead.
+/// When configuring ModuleResourcesPlugin yourself, register ReflowApi and use [bind].
 pub fn install<B: Surface, F: RendererFactory<B>>(app: &mut App<B, F>) -> TransportHandle {
     let own_runtime = app.world.resource::<VmRuntime>().is_none();
-    app.add_plugin(
-        ModuleResourcesPlugin::new()
-            .with_native_api::<ReflowApi>()
-            .with_native_api::<GrooveApi>(),
-    );
+    app.add_plugin(ModuleResourcesPlugin::new().with_native_api::<ReflowApi>());
     if own_runtime && let Some(vm) = app.world.resource_mut::<VmRuntime>() {
         vm.fuel_budget = BAR_FUEL;
     }
@@ -132,10 +105,10 @@ impl MountedBar {
     pub fn reload<B: Surface, F: RendererFactory<B>>(
         &self,
         app: &mut App<B, F>,
-        bytes: impl Into<mirvm::ModuleBytes>,
-    ) -> Result<(), VmError> {
-        let next = Module::from_mirx(bytes)?;
-        self.reload_module(app, &next)
+        bytes: Vec<u8>,
+    ) -> Result<(), String> {
+        self.reload_module(app, &sequence(bytes)?[0])
+            .map_err(|e| format!("{e:?}"))
     }
     /// Switch to another verified bar from [sequence].
     pub fn reload_module<B: Surface, F: RendererFactory<B>>(
@@ -157,10 +130,9 @@ impl MountedBar {
 pub fn mount<B: Surface, F: RendererFactory<B>>(
     app: &mut App<B, F>,
     parent: Entity,
-    bytes: impl Into<mirvm::ModuleBytes>,
-) -> Result<MountedBar, VmError> {
-    let module = Module::from_mirx(bytes)?;
-    mount_module(app, parent, &module)
+    bytes: Vec<u8>,
+) -> Result<MountedBar, String> {
+    mount_module(app, parent, &sequence(bytes)?[0]).map_err(|e| format!("{e:?}"))
 }
 
 /// Compose one bar returned by [sequence].
@@ -186,7 +158,7 @@ pub fn compile(score: &crate::score::Score, lap: u32) -> Result<Vec<u8>, String>
     if score.page >= score.count() {
         return Err("Invalid bar index".into());
     }
-    import::encode(import::snapshot(score, lap), import::SOURCE)
+    import::encode(score.snapshot(lap), import::SOURCE)
 }
 
 /// Compile one complete pass starting on the first downbeat, independent of

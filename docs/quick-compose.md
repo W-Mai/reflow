@@ -44,7 +44,7 @@ Open **Variations**, lock **Voice** and audition Sparse, Bounce, Fills and Wild.
 Rebuild the demo from this checkout. Use the matching preview SDK for exports with groove settings.
 
 ```sh
-cargo run --locked --no-default-features --example quick_beat > Slipstream.json
-cargo run --locked --no-default-features --features compiler --example compile_bar -- Slipstream.json all Slipstream.mirx
+cargo run --locked --no-default-features --example quick_beat > Slipstream.rs
+cargo run --locked --no-default-features --features compiler --example compile_bar -- Slipstream.rs all Slipstream.mirx
 cargo run --locked --no-default-features --features render,mirvm --example play_bar -- Slipstream.mirx Slipstream.wav
 ```

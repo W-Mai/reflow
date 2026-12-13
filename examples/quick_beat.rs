@@ -1,5 +1,5 @@
 //! A four-bar loop made with the same stamps and brush as the studio.
-//! cargo run --example quick_beat --no-default-features > Slipstream.json
+//! cargo run --example quick_beat --no-default-features > Slipstream.rs
 use reflow::{
     feel::Feel,
     harmony::{Change, Chord, Quality::*},
@@ -79,6 +79,6 @@ fn main() -> Result<(), &'static str> {
             );
         }
     }
-    println!("{}", serde_json::to_string(&song).unwrap());
+    print!("{}", song.to_rust()?);
     Ok(())
 }

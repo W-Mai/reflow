@@ -48,13 +48,13 @@ def main():
     for selection, path in (("2", sample), ("all", song)):
         subprocess.run([
             "cargo", "run", "--locked", "--example", "compile_bar", "--no-default-features",
-            "--features", "compiler", "--", "docs/C-to-G.json", selection, path,
+            "--features", "compiler", "--", "docs/C-to-G.rs", selection, path,
         ], check=True)
     bundle(offline, {
         song.name: song,
         sample.name: sample,
         "Reflow.html": player,
-        "C-to-G.json": "docs/C-to-G.json",
+        "C-to-G.rs": "docs/C-to-G.rs",
         "Start Here.md": notes,
         "Credits.txt": "target/credits.txt",
     })

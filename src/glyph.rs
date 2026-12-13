@@ -270,7 +270,7 @@ pub fn symbol(
         Bundle => &VM,
         SongBundle => &SONG,
         Wave => &WAVE,
-        Json => &SCORE,
+        SongRust => &SCORE,
         Harmony => &CHEVRON,
         Dismiss | CloseReading => &CLOSE,
         Listen(mode) => {

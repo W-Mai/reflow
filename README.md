@@ -1,8 +1,8 @@
 # 排练 · Reflow
 
-[本地预览 · 用快编写第一段鼓](docs/quick-compose.md)
+**0.6.0-dev.1 本地预览** · [两小节 Rust 乐谱](docs/C-to-G.rs) · [快编](docs/quick-compose.md) · [上手指南](docs/release-0.6.0-dev.1.md) · [Rust 与 MirVM 接入](CRATE.md) · [手机版](docs/studio-phone.png) · [13 秒操作实录](docs/controls.mp4) · [专注模式](docs/studio-focus.png)
 
-**0.5.0**　[上手指南](docs/release-0.5.0.md) · [Rust 与 MirVM 接入](CRATE.md) · [手机版](docs/studio-phone.png) · [13 秒操作实录](docs/controls.mp4) · [专注模式](docs/studio-focus.png)
+下方在线版与下载均为已发布的 **0.5.0**。本分支只打开新版 RS 和 MIRX 工程，不迁移旧文件或旧草稿。
 
 [下载鼓曲包](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Drums.zip) · [五首鼓曲连听](https://benign.host/reflow/audio/drums.mp3) · [下载 Rust SDK](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-SDK.zip)
 
@@ -12,7 +12,7 @@
 
 ![《鬼手》的四行鼓谱和五首可编辑的鼓曲](docs/drums.png)
 
-**开始演奏**　[从源码构建](#本地构建)，或解压 0.5.0 离线包后打开 `Reflow.html`。点 **碎帧**，听第 5 小节突然切入半速律动，第 9 小节再冲回双倍密度。也可以点 **新建**，从一个音开始。
+**开始演奏**　[从源码构建](#本地构建)，或解压本地预览包后打开 `Reflow.html`。点 **碎帧**，听第 5 小节突然切入半速律动，第 9 小节再冲回双倍密度。也可以点 **新建**，从一个音开始。
 
 鼠标停在图标上，或在触屏上长按，就能看到名称。点播放键旁的四角图标或按 **F** 进入专注模式，按 **Esc** 返回。点太阳或月亮切换外观，也可以按 **T**。桌面按 **[** 或 **]** 逐个试听音块，竖屏用底部的左右箭头。
 
@@ -67,7 +67,7 @@
 
 ## 同一句旋律，换一个和弦
 
-[看 17 秒实录](docs/chords.mp4) · [打开两小节示例](docs/C-to-G.json) · [手机界面](docs/chords-phone.png)
+[看 17 秒实录](docs/chords.mp4) · [打开两小节示例](docs/C-to-G.rs) · [手机界面](docs/chords-phone.png)
 
 写好第一小节，点小节条右侧带加号的双页图标。副本沿用原和弦。点带下拉箭头的和弦名或按 **H**，选新根音和和弦类型。确认前，点两侧的播放键对比同一小节。点叉号或按 **Esc** 取消。
 
@@ -80,7 +80,7 @@
 
 两种选择只改当前小节，可一次撤销。替换后，后续编辑按新和弦走。映射时，贝斯、旋律和静音的有调音块跟随和弦移动，鼓组、节奏和音量保持原样。切到七和弦时会映射已有的七级音，音块数量保持不变。
 
-每小节可以选 12 个根音和 8 种和弦。大三与大七使用大调音阶，小三与小七使用自然小调，属七使用混合利底亚，减三与半减七使用洛克里亚，增三使用升五级的大调音阶。超出 C1 到 C7 的音按八度折回。旧版乐谱默认用 C 作参照，原音高不变。
+每小节可以选 12 个根音和 8 种和弦。大三与大七使用大调音阶，小三与小七使用自然小调，属七使用混合利底亚，减三与半减七使用洛克里亚，增三使用升五级的大调音阶。超出 C1 到 C7 的音按八度折回。
 
 ## 十四种音色
 
@@ -113,22 +113,23 @@
 
 ## 保留作品
 
-**改曲名**　点曲名旁的铅笔或按 **F2**，输入 1 至 64 个字符。回车确认，Esc 取消。改名可以撤销，切换语言会保留自定义名称。JSON 和两种 MIRX 都会保留曲名。给示例改名只影响当前副本。
+**改曲名**　点曲名旁的铅笔或按 **F2**，输入 1 至 64 个字符。回车确认，Esc 取消。改名可以撤销，切换语言会保留自定义名称。RS 和 MIRX 都会保留曲名。给示例改名只影响当前副本。
 
-**保存** 或 Cmd/Ctrl + S 下载 JSON 乐谱，包括每轮换位规则。用 **打开** 恢复。浏览器允许本地存储时会自动恢复最近的编辑。换电脑或移动网页文件前，建议先保存乐谱。
+**保存** 或 Cmd/Ctrl + S 下载整曲 `.rs`，包含每轮换位规则。用 **打开** 或拖入文件恢复。浏览器允许本地存储时会自动恢复最近的编辑。换电脑或移动网页文件前，建议先保存乐谱。
 
 | 导出 | 怎么用 |
 | --- | --- |
+| **整曲 RS** | 在文本编辑器里修改 `reflow::song!` 声明。把第一小节的 `Row` 换成 `Column`，拖回工作室听听齐奏。 |
+| **小节 RS** | `bar.rs` 只保存当前小节这一轮的排列。可独立打开，也可编译成 Rust 模块。 |
 | **整曲 MIRX** | `song.mirx` 从第一小节开始，保存整首乐谱和一轮演奏。选中哪个小节都可以导出。 |
 | **小节 MIRX** | `bar.mirx` 保存当前小节和这一轮的排列。 |
 | **WAV** | 下载当前小节的立体声音频，双击听或拖进编曲软件。 |
-| **Rust** | 用当前小节导出的 `bar.rs` 替换 SDK 里的 `player/src/bar.rs`，进入 `player` 运行 `cargo run -- --rust rust.wav`。 |
 
-把 MIRX 拖回工作室或用文件夹打开，继续编辑和弦、静音音符和轮换规则。撤销可恢复原作。旧版按可恢复的布局读入，和弦默认 C，空位以静音块代替。
+把 RS 或 MIRX 拖回工作室或用文件夹打开，继续编辑和弦、静音音符和轮换规则。撤销可恢复原作。RS 只读取乐谱声明，保存时会统一格式并移除注释。用 SDK 渲染整曲时，在 `player` 中运行 `cargo run --locked -- C-to-G.rs full.wav`。
 
 **只想听一遍或下载整曲音频？** 按住 Alt / Option 拖入 `song.mirx`，在试听窗里点 **WAV**。导出的干声保留跨小节的尾音，只在整曲末尾淡出。
 
-[SDK 与宿主接入](CRATE.md) · [Rust 实际导出](tests/fixtures/bar.rs) · [WAV 渲染器示例](examples/play_bar/main.rs) · [从 JSON 编译整曲或小节](examples/compile_bar.rs)
+[SDK 与宿主接入](CRATE.md) · [Rust 实际导出](tests/fixtures/bar.rs) · [WAV 渲染器示例](examples/play_bar/main.rs) · [从 RS 编译整曲或小节](examples/compile_bar.rs)
 
 ## 在自己的 Mirui 应用中演奏
 
@@ -172,7 +173,7 @@ cargo test --locked --all-features
 
 运行 `python3 tools/release.py` 会重新构建并生成 `dist/pages/` 静态站点和 `dist/releases/` 离线包、原声包、实录及 SHA-256 校验文件。整个打包过程在本地完成。
 
-在干净工作区运行 `python3 tools/sdk.py bar.mirx`，可将本地 crate、路径依赖示例和 MIRX 文件打包到 `dist/0.5.0/sdk/`。可一次传入多个不同文件名的模块。
+在干净工作区运行 `python3 tools/sdk.py bar.mirx`，可将本地 crate、路径依赖示例和 MIRX 文件打包到 `dist/0.6.0-dev.1/sdk/`。可一次传入多个不同文件名的模块。
 
 仓库已包含处理过的采样。需要重建时，准备好 NumPy、curl 和 FFmpeg，运行 `python3 tools/pack.py`。
 

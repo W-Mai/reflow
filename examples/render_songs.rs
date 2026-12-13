@@ -13,14 +13,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let score = songs::song(index);
         let bytes = vm::compile_song(&score)?;
         let name = out.join(format!("{:02}-{}", index + 1, en.replace(' ', "-")));
+        fs::write(name.with_extension("rs"), score.to_rust()?)?;
         fs::write(name.with_extension("mirx"), &bytes)?;
         let take = Take::from_mirx(bytes)?;
+        let rust = Take::from_score(&score)?;
+        if rust != take {
+            return Err(format!("{en} has different Rust and MirVM timing").into());
+        }
+        let wav = take.wav();
+        if rust.wav() != wav {
+            return Err(format!("{en} has different Rust and MirVM audio").into());
+        }
         println!(
             "{zh} / {en} · {} bars · {} notes",
             take.bars(),
             take.notes().len()
         );
-        fs::write(name.with_extension("wav"), take.wav())?;
+        fs::write(name.with_extension("wav"), wav)?;
     }
     Ok(())
 }

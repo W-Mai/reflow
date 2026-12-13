@@ -4,9 +4,9 @@ fn main() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     let path = args
         .next()
-        .ok_or("Usage: score.json [all | bar number] [output.mirx | output.rs]")?;
+        .ok_or("Usage: song.rs [all | bar number] [output.mirx | output.rs]")?;
     let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-    let mut score = Score::from_json(&text)?;
+    let mut score = Score::from_rust(&text)?;
     let selection = args.next().unwrap_or_else(|| "1".into());
     let all = selection == "all";
     let name = if all {
@@ -27,8 +27,8 @@ fn main() -> Result<(), String> {
         .and_then(|s| s.to_str())
     {
         Some("mirx") if all => reflow::vm::compile_song(&score)?,
-        Some("rs") if all => return Err("Use .mirx to export the whole song".into()),
-        Some("rs") => reflow::rust_bar(&score, 0).into_bytes(),
+        Some("rs") if all => score.to_rust()?.into_bytes(),
+        Some("rs") => score.snapshot(0).to_rust()?.into_bytes(),
         Some("mirx") => reflow::vm::compile(&score, 0)?,
         _ => return Err("Use an output ending in .mirx or .rs".into()),
     };

@@ -1,34 +1,26 @@
 # 排练 · Reflow SDK
 
 双击 **player/song.wav** 听完整的 C → G。**player/sample.wav** 单独演奏第二小节 G4、B4、D5。
-如果有离线工作室，打开 Reflow.html 并把 **player/song.mirx** 拖进去编辑整曲，或拖入 **player/bar.mirx** 编辑第二小节。按住 Alt / Option 拖入只试听。
+将 **player/C-to-G.rs** 或 **player/song.mirx** 拖回同版工作室即可编辑整曲。按住 Alt / Option 拖入 MIRX 只试听。
 
 ## 渲染整曲或单个小节
 
-安装支持 2024 版的 Rust 工具链。首次构建需要下载 Cargo 依赖。保持 player 和 __CRATE__ 并排。
-
-1. 将工作室导出的 **song.mirx** 或 **bar.mirx** 放进 player。也可以直接在命令里换成其他文件的路径。
-2. 将导出的 **bar.rs** 放到 **player/src/bar.rs**。Rust 源码会被编译，务必先确认来源可信。
-3. 在解压目录运行相应命令，双击输出的 WAV 试听。
+使用支持 Rust 2024 的工具链，保持 player 和 __CRATE__ 并排。在解压目录运行下列命令。首次构建可能需要联网下载依赖。
 
 ```sh
 cd player
+cargo run --locked --no-default-features -- C-to-G.rs rs-song.wav
 cargo run --locked -- song.mirx full.wav
 cargo run --locked -- bar.mirx mirx.wav
-cargo run --locked -- --rust rust.wav
+cargo run --locked --no-default-features -- --rust rust.wav
 ```
 
-只用 Rust 时可以运行 `cargo run --locked --no-default-features -- --rust rust.wav`，省去 MirVM。
-完整 JSON 和整曲 MIRX 都能恢复所有小节。
+前三条播放命令可直接换成自己的 `.rs` 或 `.mirx` 路径。`.rs` 必须为一条 `reflow::song!` 声明，读谱时不会执行 Rust。最后一条命令使用编译进播放器的 **player/src/bar.rs**，可换成可信的整曲或小节源码重新构建。仅使用 Rust 时可关闭默认特性以去掉 MirVM。
 
 ## Render a song or bar
 
-Open **player/song.wav** to hear C change to G, or **player/sample.wav** for G alone. Drop a trusted Reflow MIRX
-into the studio to edit all its bars. Alt/Option-drop to preview. To build the player, use Rust with 2024 edition support and
-keep both directories together. Cargo may download dependencies on first use.
+Listen to **player/song.wav** for the C to G progression, or **player/sample.wav** for G alone. Drop **player/C-to-G.rs** or **player/song.mirx** into the matching studio to edit both bars. Alt/Option-drop a MIRX to preview it.
 
-The first two commands after **cd player** read a MIRX at runtime. The third compiles **player/src/bar.rs**.
-Replace any input file with a trusted export and open the resulting WAV. Add `--no-default-features`
-before the first `--` for a Rust-only build. Resume editing with JSON or Song MIRX.
+Use a Rust 2024 toolchain and keep the directories together. Cargo may download dependencies on first use. Run the commands above from the extracted SDK directory. The player reads a single `reflow::song!` declaration from an RS file or loads a Reflow MIRX at runtime. The final command uses the compiled **player/src/bar.rs** module. Only compile trusted code. Disable default features for a Rust-only player.
 
 [在 Mirui 应用里接入 / Host API](__CRATE__/CRATE.md) · [采样署名 / Recording credits](__CRATE__/assets/Instruments-CC-BY.txt)

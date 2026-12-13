@@ -105,11 +105,7 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         "正在导出整曲" => "Exporting song",
         "整曲导出失败，请检查乐谱" => "Song export failed. Check the score.",
         "导出本小节音频" => "Export bar audio",
-        "把源码放入 SDK 的 player/src/bar.rs" => "Put the source in SDK player/src/bar.rs",
         "拖入 MIRX 编辑，Alt 拖入试听" => "Drop to edit, Alt-drop to preview",
-        "旧 MIRX 已还原，和弦暂用 C，空位已静音" => {
-            "Legacy MIRX restored in C with muted spacers"
-        }
         "无法试听，请用排练导出的 MIRX" => "Choose a Reflow MIRX to preview",
         "正在生成音频" => "Rendering audio",
         "我的乐谱" => "My score",
@@ -125,7 +121,7 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         "拖六点手柄交换，长按图标看名称" => {
             "Drag grips to swap. Hold icons for tips."
         }
-        "打开 JSON / MIRX" => "Open JSON / MIRX",
+        "打开 RS / MIRX" => "Open RS / MIRX",
         "删除音块" => "Delete pad",
         "亮色" => "Light",
         "暗色" => "Dark",
@@ -155,7 +151,11 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         "静音" => "Mute",
         "取消静音" => "Unmute",
         "音高" => "Pitch",
-        "导出 Rust" => "Export Rust",
+        "整曲 RS" => "Song RS",
+        "小节 RS" => "Bar RS",
+        "保存整曲 RS" => "Save song RS",
+        "导出小节 RS" => "Export bar RS",
+        "拖回 RS 继续编辑" => "Drop the RS file to edit it",
         "大小" => "Size",
         "间距" => "Gap",
         "行列互换" => "Flip group",
@@ -176,9 +176,7 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         "请先选中音块" => "Select a pad first",
         "请先拆分音块" => "Split the pad first",
         "请拖到另一个音块上" => "Drop on another pad",
-        "无法打开文件，请检查格式及大小" => {
-            "Could not open file. Check its format and size."
-        }
+        "请使用当前版本的 RS 或 MIRX 文件" => "Use a current Reflow RS or MIRX file",
         "已打开乐谱，撤销可恢复上一个作品" => {
             "Score loaded. Undo to restore your previous work."
         }

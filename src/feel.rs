@@ -1,9 +1,8 @@
 //! Per-pad performance settings. Timings are in milliseconds multiplied by BPM,
 //! exactly the same units as the Mirui layout scanner.
 use crate::music::Sound;
-use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Feel {
     /// 0 is straight, 100 moves the offbeat to the last triplet eighth.
     pub swing: u8,

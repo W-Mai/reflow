@@ -3,9 +3,8 @@ use crate::{
     harmony::{Chord, ROOTS},
     score::Score,
 };
-use serde::{Deserialize, Serialize};
 
-#[derive(Default, Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Mode {
     #[default]
     Letters,
@@ -13,7 +12,7 @@ pub enum Mode {
     Movable,
 }
 
-#[derive(Default, Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Anchor {
     /// The home key of a library piece, or the opening root of a custom score.
     #[default]
@@ -24,7 +23,7 @@ pub enum Anchor {
     Root(u8),
 }
 
-#[derive(Default, Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Notation {
     pub mode: Mode,
     pub anchor: Anchor,
@@ -32,6 +31,36 @@ pub struct Notation {
 }
 
 impl Notation {
+    pub fn preference(self) -> String {
+        let anchor = match self.anchor {
+            Anchor::Song => 12,
+            Anchor::Chord => 13,
+            Anchor::Root(n) => n,
+        };
+        format!("{:?}/{anchor}/{}", self.mode, self.numbers)
+    }
+    pub fn parse_preference(text: &str) -> Option<Self> {
+        let (mode, rest) = text.split_once('/')?;
+        let (anchor, numbers) = rest.split_once('/')?;
+        let mode = match mode {
+            "Letters" => Mode::Letters,
+            "Movable" => Mode::Movable,
+            "Fixed" => Mode::Fixed,
+            _ => return None,
+        };
+        let anchor = match anchor.parse().ok()? {
+            12 => Anchor::Song,
+            13 => Anchor::Chord,
+            n @ 0..=11 => Anchor::Root(n),
+            _ => return None,
+        };
+        Some(Self {
+            mode,
+            anchor,
+            numbers: numbers.parse().ok()?,
+        })
+    }
+
     pub fn tonic(self, score: &Score, chord: Chord) -> u8 {
         if self.mode != Mode::Movable {
             return 0;

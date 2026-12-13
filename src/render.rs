@@ -43,11 +43,36 @@ fn host() -> Host {
     app
 }
 
-/// Compatibility name for single-bar callers.
-pub type Bar = Take;
-
 impl Take {
-    /// Pass the exported Rust module's `bar::mount` function here.
+    /// Render an entire Rust declaration without invoking MirVM or a Rust compiler.
+    pub fn from_score(score: &crate::score::Score) -> Result<Self, String> {
+        score.validate()?;
+        let mut s = score.clone();
+        s.page = 0;
+        let mut take = Self::from_rust(|app| s.snapshot(0).mount(app))?;
+        for i in 1..s.count() {
+            s.page = i;
+            take.append(Self::from_rust(|app| s.snapshot(i as u32).mount(app))?)?;
+        }
+        Ok(take)
+    }
+    fn append(&mut self, bar: Self) -> Result<(), String> {
+        if (bar.bpm, bar.beats, bar.direction) != (self.bpm, self.beats, self.direction) {
+            return Err("Inconsistent Reflow meter".into());
+        }
+        for mut note in bar.notes {
+            note.start += self.frames;
+            self.notes.push(note);
+        }
+        self.bars += 1;
+        // Round downbeats on the global sample clock, not once per bar.
+        self.frames = (self.bars as u64 * u64::from(self.beats) * 60 * u64::from(RATE)
+            / u64::from(self.bpm)) as u32;
+
+        Ok(())
+    }
+
+    /// Measure one custom Mirui layout.
     pub fn from_rust(mount: impl FnOnce(&mut Host) -> TransportHandle) -> Result<Self, String> {
         let mut app = host();
         let clock = mount(&mut app);
@@ -70,17 +95,7 @@ impl Take {
                 .reload_module(&mut app, module)
                 .map_err(|e| format!("Cannot mount bar {}: {e:?}", take.bars + 1))?;
             let bar = Self::capture(&mut app, &clock)?;
-            if (bar.bpm, bar.beats, bar.direction) != (take.bpm, take.beats, take.direction) {
-                return Err("Inconsistent Reflow meter".into());
-            }
-            for mut note in bar.notes {
-                note.start += take.frames;
-                take.notes.push(note);
-            }
-            take.bars += 1;
-            // Round downbeats on the global sample clock, not once per bar.
-            take.frames = (take.bars as u64 * u64::from(take.beats) * 60 * u64::from(RATE)
-                / u64::from(take.bpm)) as u32;
+            take.append(bar)?;
         }
         Ok(take)
     }

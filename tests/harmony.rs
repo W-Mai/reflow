@@ -33,7 +33,7 @@ fn fork_preview_cancel_commit_and_undo_are_isolated() {
     let mut d = triad();
     let first = d.score.root.clone();
     d.action(Action::Edit(Edit::CopyBar));
-    let before = (d.json(), d.revision);
+    let before = (d.source().unwrap(), d.revision);
     assert_eq!(d.score.page, 1);
     assert_eq!(d.score.chords, [Chord::default(); 2]);
     let change = Chord::new(7, Major);
@@ -43,9 +43,9 @@ fn fork_preview_cancel_commit_and_undo_are_isolated() {
     assert_eq!(pitches(&d.draft.as_ref().unwrap().mapped), [67, 71, 74]);
     d.follow(8);
     assert_eq!(d.score.page, 1);
-    assert_eq!((d.json(), d.revision), before);
+    assert_eq!((d.source().unwrap(), d.revision), before);
     d.finish_chord(None);
-    assert_eq!((d.json(), d.revision), before);
+    assert_eq!((d.source().unwrap(), d.revision), before);
     d.begin_chord(false);
     d.propose_chord(change);
     d.finish_chord(Some(Remap));
@@ -53,12 +53,18 @@ fn fork_preview_cancel_commit_and_undo_are_isolated() {
     assert_eq!(d.score.root, first);
     assert_eq!(d.score.chord(), change);
     assert_eq!(pitches(d.score.active()), [67, 71, 74]);
-    let file = d.json();
-    assert!(reflow::rust_bar(&d.score, 0).contains("Instrument::Bell, 71,"));
+    let file = d.source().unwrap();
+    assert!(
+        d.score
+            .snapshot(0)
+            .to_rust()
+            .unwrap()
+            .contains("Note(B4, Bell,")
+    );
     d.action(Action::Undo);
-    assert_eq!(d.json(), before.0);
+    assert_eq!(d.source().unwrap(), before.0);
     d.action(Action::Redo);
-    assert_eq!(d.json(), file);
+    assert_eq!(d.source().unwrap(), file);
     d.load(&file);
     d.select_bar(1);
     assert_eq!(d.score.chord(), change);
@@ -110,18 +116,18 @@ fn changing_modes_preserves_muted_passing_tones_and_ignores_drums() {
     d.adjacent_pad(false, 0);
     d.tweak(Edit::Instrument(6));
     let drum = d.selected_sound();
-    let original = d.json();
+    let original = d.source().unwrap();
     d.action(Action::Edit(Edit::Reharmonize(Chord::new(0, Minor), Remap)));
     assert_eq!(pitches(d.score.active()), [63, 63, 67]);
     assert!(d.score.sound(id).unwrap().muted);
     assert!(d.score.node(id).degree.is_some());
-    let file = d.json();
+    let file = d.source().unwrap();
     d.load(&file);
     d.action(Action::Edit(Edit::Reharmonize(Chord::new(7, Major), Remap)));
     assert_eq!(pitches(d.score.active()), [70, 71, 67]);
     assert_eq!(d.score.active().children()[2].sound(), Some(drum));
     d.action(Action::Edit(Edit::Reharmonize(Chord::default(), Remap)));
-    assert_eq!(d.json(), original);
+    assert_eq!(d.source().unwrap(), original);
 }
 #[test]
 fn all_voicings_can_return_from_the_register_limits() {
@@ -152,15 +158,13 @@ fn all_voicings_can_return_from_the_register_limits() {
     );
 }
 #[test]
-fn legacy_scores_keep_their_audio_and_bad_metadata_is_rejected() {
-    let mut file = serde_json::to_value(preset(9)).unwrap();
-    file.as_object_mut().unwrap().remove("chords");
-    let score = Score::from_json(&file.to_string()).unwrap();
-    assert_eq!(score.chords, [Chord::default(); 8]);
-    assert_eq!(score.root, preset(9).root);
-    let mut file = serde_json::to_value(score).unwrap();
-    file["chords"][0]["root"] = 12.into();
-    assert!(Score::from_json(&file.to_string()).is_err());
-    file["chords"] = serde_json::json!([{"root":0,"quality":"Major"}]);
-    assert!(Score::from_json(&file.to_string()).is_err());
+fn bars_require_valid_harmony() {
+    let mut score = preset(9);
+    let source = score.to_rust().unwrap();
+    assert_eq!(Score::from_rust(&source).unwrap(), score);
+    assert!(Score::from_rust(&source.replacen("Bar(", "Bar(X, ", 1)).is_err());
+    score.chords[0].root = 12;
+    assert!(score.to_rust().is_err());
+    score.chords.clear();
+    assert!(score.to_rust().is_err());
 }
