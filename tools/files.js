@@ -41,13 +41,13 @@
    player.src = wav.href = URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));
    preview.showModal();
  }
- // Run MirVM in an isolated instance so loading a module never changes the score.
+ // Run MirVM in an isolated instance and commit only a validated score.
  const renderer = new Blob([document.querySelector('#engine').textContent,
    document.querySelector('#renderer').textContent], {type:'text/javascript'});
  let busy = false;
- async function render(bytes) {
+ async function render(bytes, edit = false) {
    busy = true;
-   synth.rendering();
+   if (!edit) synth.rendering();
    const url = URL.createObjectURL(renderer);
    let worker, timer;
    try {
@@ -56,7 +56,7 @@
        timer = setTimeout(reject, 12000);
        worker.onerror = reject;
        worker.onmessage = ({data}) => data ? resolve(data) : reject();
-       worker.postMessage({binary:module_or_path,bytes},[bytes.buffer]);
+       worker.postMessage({binary:module_or_path,bytes,edit},[bytes.buffer]);
      });
    } finally {
      clearTimeout(timer);
@@ -68,14 +68,18 @@
  const picker = document.createElement('input');
  picker.type = 'file';
  picker.accept = '.json,application/json,.mirx';
- async function openFile(file) {
+ async function openFile(file, previewOnly = false) {
    if (!file || busy || preview.open) return;
    const name = file.name.toLowerCase();
    if (name.endsWith('.rs')) return synth.downloaded(3);
    if (file.size > 524288) return synth.file_error();
    const module = name.endsWith('.mirx');
    try {
-     if (module) listen(file.name, await render(new Uint8Array(await file.arrayBuffer())));
+     if (module) {
+       const result = await render(new Uint8Array(await file.arrayBuffer()), !previewOnly);
+       if (result.score) synth.load_bar(JSON.stringify(result.score),result.legacy);
+       else listen(file.name,result);
+     }
      else if (name.endsWith('.json') || file.type === 'application/json') synth.load(await file.text());
      else synth.file_error();
    } catch {
@@ -85,7 +89,7 @@
  }
  picker.onchange = () => openFile(picker.files[0]);
  window.addEventListener('dragover', e => e.preventDefault());
- window.addEventListener('drop', e => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
+ window.addEventListener('drop', e => { e.preventDefault(); openFile(e.dataTransfer.files[0],e.altKey); });
  async function save(request) {
    const a = document.createElement('a');
    let payload;

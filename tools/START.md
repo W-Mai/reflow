@@ -1,7 +1,7 @@
 # 排练 · Reflow SDK
 
 双击 **player/sample.wav** 听示例。它来自 **C-to-G.json** 的第二小节，G4、B4、D5。
-如果有离线工作室，打开 Reflow.html 并把 **player/bar.mirx** 拖进去，点播放即可循环试听。
+如果有离线工作室，打开 Reflow.html 并把 **player/bar.mirx** 拖进去直接编辑。按住 Alt / Option 拖入只试听。
 
 ## 渲染自己的小节
 
@@ -23,7 +23,7 @@ cargo run --locked -- --rust rust.wav
 ## Render your own bar
 
 Open **player/sample.wav** to hear the second bar of **C-to-G.json**. Drop a trusted Reflow MIRX
-into the offline studio to loop it. To build the player, use Rust with 2024 edition support and
+into the studio to edit the bar. Alt/Option-drop to preview. To build the player, use Rust with 2024 edition support and
 keep both directories together. Cargo may download dependencies on first use.
 
 The first command after **cd player** reads a MIRX at runtime. The second compiles **player/src/bar.rs**.

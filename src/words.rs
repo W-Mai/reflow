@@ -33,6 +33,12 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         "请用 0-8 写音，- 延长，| 分节" => {
             "Use 0-8 for notes, - to hold and | for a new bar"
         }
+        "框选 B" => "Box select B",
+        "复制音块" => "Copy pads",
+        "粘贴音块" => "Paste pads",
+        "已复制音块" => "Pads copied",
+        "请先复制音块" => "Copy pads first",
+        "整组选区放不下，已归位" => "The selection won't fit. Pads returned.",
         "休止" => "Rest",
         "低八度 Z" => "Octave down Z",
         "高八度 X" => "Octave up X",
@@ -76,19 +82,22 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         "导出 MIRX" => "Export MIRX",
         "导出本小节音频" => "Export bar audio",
         "把源码放入 SDK 的 player/src/bar.rs" => "Put the source in SDK player/src/bar.rs",
-        "拖入 MIRX 即可试听" => "Drop the MIRX here to listen",
+        "拖入 MIRX 编辑，Alt 拖入试听" => "Drop to edit, Alt-drop to preview",
+        "旧 MIRX 已还原，和弦暂用 C，空位已静音" => {
+            "Legacy MIRX restored in C with muted spacers"
+        }
         "无法试听，请用排练导出的 MIRX" => "Choose a Reflow MIRX to preview",
         "正在生成音频" => "Rendering audio",
         "我的乐谱" => "My score",
         "1-8 写音   0 休止   - 延长   Z/X 八度   /   N 粘贴数字谱，用 | 分节" => {
             "1-8 Notes    0 Rest    - Hold    Z/X Octave    /    N then paste digits with | between bars"
         }
-        "V 滑选   Shift+V 选同音色   /   拖六点手柄交换   /   上下调音高，左右调音量" => {
-            "V Sweep    Shift+V Same voice    /    Drag the grip to swap, up for pitch, sideways for volume"
+        "B 框选   V 滑选   Shift+V 同音色   /   拖选区移动   /   Ctrl 或 Cmd + C、V 复制粘贴" => {
+            "B Box    V Sweep    Shift+V Same voice    /    Drag selection to move    /    Ctrl or Cmd + C / V"
         }
         "琴键写音，0 休止，箭头延长" => "Keys add notes. 0 rests. Arrow holds.",
         "上下调音高，左右调音量" => "Drag vertically for pitch, sideways for volume.",
-        "多选时滑过音块，再点乐器" => "Select, swipe across pads, tap a voice.",
+        "框选后拖动，或复制粘贴" => "Box-select to move or copy pads.",
         "拖六点手柄交换，长按图标看名称" => {
             "Drag grips to swap. Hold icons for tips."
         }

@@ -68,6 +68,9 @@ pub(crate) enum Key {
     Lengthen,
     Insertion,
     AllPads,
+    Marquee,
+    CopyPads,
+    PastePads,
     Similar,
     ClearMarks,
     Level(i8),
@@ -120,6 +123,7 @@ impl Key {
     }
     fn active(self, d: &EditorHandle) -> bool {
         match self {
+            Marquee => d.box_armed(),
             Insertion => d.insert(),
             Harmony => true,
             Root(i) => target(d).root == i,
@@ -169,6 +173,9 @@ impl Key {
                 }
                 Lengthen => "延长一格",
                 AllPads => "全选本小节",
+                Marquee => "框选 B",
+                CopyPads => "复制音块",
+                PastePads => "粘贴音块",
                 Similar => "选同音色",
                 ClearMarks => "清空选择",
                 Level(n) => {
@@ -345,6 +352,9 @@ impl Key {
             Insertion => d.insertion(),
             Lengthen => edit(Edit::Weight(1)),
             AllPads => d.select_set(false),
+            Marquee => d.box_mode(),
+            CopyPads => d.copy_pads(),
+            PastePads => d.paste_pads(""),
             Similar => d.select_set(true),
             ClearMarks => d.clear_marks(),
             Level(n) => d.tweak(Edit::Gain(n)),
@@ -703,7 +713,7 @@ fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
                 Pane::Guide=>{
                     Column(grow:1,gap:6,padding:(14,0)){
                         Text(text:${tr(&d,"1-8 写音   0 休止   - 延长   Z/X 八度   /   N 粘贴数字谱，用 | 分节")},capacity:136,font_size:16,text_color:${palette(&d).text})
-                        Text(text:${tr(&d,"V 滑选   Shift+V 选同音色   /   拖六点手柄交换   /   上下调音高，左右调音量")},capacity:136,font_size:15,text_color:${palette(&d).secondary})
+                        Text(text:${tr(&d,"B 框选   V 滑选   Shift+V 同音色   /   拖选区移动   /   Ctrl 或 Cmd + C、V 复制粘贴")},capacity:136,font_size:15,text_color:${palette(&d).secondary})
                     }
                 }
             }
@@ -722,6 +732,12 @@ pub fn studio(d: model!(Editor), t: model!(Transport)) {
             board(d.clone(),t.clone())
             if ${d.portrait()&&!d.focus_mode()}{phone_panel(d.clone(),t.clone())}
             if ${!d.portrait()&&!d.focus_mode()}{inspector(d.clone(),t.clone())}
+            if ${d.area().is_some()}{
+                View(left:${d.area().unwrap_or_default().x},top:${d.area().unwrap_or_default().y},
+                    width:${d.area().unwrap_or_default().w},height:${d.area().unwrap_or_default().h},
+                    border_color:${palette(&d).primary},border_width:${if d.portrait(){5}else{2}},border_radius:5,
+                    bg_color:${let c=palette(&d).primary;Color::rgba(c.r,c.g,c.b,42)})[IgnoreHitTest]
+            }
             walk ${crate::board::flights(&d)} with item by item{
                 flying(d.clone(),t.clone(),item)
             }

@@ -1,6 +1,9 @@
 //! MirVM 0.61.2 adapter for a playable bar. The host supplies audio and a clock.
 //! The compiler is optional. A player needs only the `mirvm` feature.
 use crate::music::{self, Direction, Instrument, Measure, Transport, TransportHandle, Voice};
+#[path = "import.rs"]
+mod import;
+pub use import::{ImportedBar, open_score};
 use mirui::prelude::*;
 use mirvm::{Module, ModuleResourcesPlugin, VmError, VmRuntime};
 
@@ -131,7 +134,8 @@ pub fn compile(score: &crate::score::Score, lap: u32) -> Result<Vec<u8>, String>
         .with_api(ReflowApi::description())
         .compile_str(&crate::export::module_source(score, lap))
         .map_err(|err| format!("{err:?}"))?;
-    mirvm::ModulePackage::new(output.mrvm_bytes)
+    let bytes = mirvm::ModulePackage::new(output.mrvm_bytes)
         .encode_mirx()
-        .map_err(|err| format!("{err:?}"))
+        .map_err(|err| format!("{err:?}"))?;
+    import::encode(bytes, score, lap)
 }

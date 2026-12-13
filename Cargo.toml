@@ -15,7 +15,7 @@ publish = false
 default = ["studio"]
 studio = ["dep:ttf-parser", "dep:ab_glyph_rasterizer", "dep:mirx", "dep:wasm-bindgen", "dep:web-sys"]
 render = []
-mirvm = ["dep:mirvm"]
+mirvm = ["dep:mirvm", "dep:mirx"]
 compiler = ["mirvm", "dep:mircc"]
 
 [dependencies]

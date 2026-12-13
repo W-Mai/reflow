@@ -34,10 +34,12 @@ Choose **New**, then tap the keyboard icon or press **N**. Type `1 3 5 8`. On a 
 - **1–8** enter notes, **0** adds a rest, **-** extends the note one unit, and **Z / X** shift the octave. Tap a pad to overwrite it on the next key, then keep inserting in scan order. **I** toggles insert and overwrite.
 - Paste `1155665- | 4433221-` in the keyboard panel. Each barline inserts a new measure and keeps later bars intact. Play with Space or undo the whole paste in one step.
 - **V** opens multi-select. Tap or swipe over pads, then choose an instrument. Shift-click to add to an existing selection. **Shift + V** matches the selected instrument. **Cmd/Ctrl + A** selects the current bar. Adjust pitch, gain and mute together. **Esc** returns to Sound.
+- Press **B** or tap the dashed rectangle in multi-select, then drag a box in either direction. Hold **Shift** to add to a selection. Drag any selected pad to move the group. Displaced pads fill the vacated slots and slot lengths stay put. An incomplete fit snaps the whole group back.
+- **Cmd/Ctrl + C** copies the selection. **Cmd/Ctrl + V** inserts a copy after the target selection. On touch screens, use the two-page and clipboard icons in multi-select. Copies keep absolute pitches, voices, gains, rests, relative weights and selected subgroups, even across bars. Undo each move or paste in one step.
 - Drag the six-dot grip to swap sounds. In Layout or Melody, drag anywhere on the pad. Drop in a gap to return it. The timing of each slot stays put.
 - Playback loops the active bar in Melody and multi-select. Switch back to Sound to hear the whole score.
 
-[Watch the 14-second editing walkthrough with sound](docs/editing.mp4)
+[Watch group editing and MIRX import](docs/groups.mp4) · [Watch the 14-second editing walkthrough with sound](docs/editing.mp4)
 
 ## Take the same phrase from C to G
 
@@ -74,10 +76,10 @@ Press **[** or **]** to audition adjacent pads. Drag vertically, use the pitch c
 | Export the current bar | How to use it |
 | --- | --- |
 | **WAV** | Listen in a media player or drag the stereo clip into a DAW. |
-| **MIRX** | Drop it back into Reflow or use the folder button to loop it. A MirVM host with ReflowApi can hot-reload it. |
+| **MIRX** | Drop it into Reflow or use Open to edit this bar. Alt/Option-drop to preview only. A MirVM host with ReflowApi can hot-reload it. |
 | **Rust** | Replace `player/src/bar.rs` in the SDK, then run `cargo run -- --rust rust.wav` inside `player`. |
 
-All three freeze the current orbit order. Previewing leaves your score intact. WAV uses the studio samples and synths with a short fade and no room effect.
+Opening a MIRX loads a one-bar score and supports Undo. New exports retain the chord, muted notes and orbit rules, starting in the exported order. Older modules use the saved layout with C as the default chord and muted pads for spacers. WAV uses the studio samples and synths with a short fade and no room effect.
 
 [SDK and integration](CRATE.md) · [Rust bar](tests/fixtures/bar.rs) · [Render to WAV](examples/play_bar/main.rs) · [Compile from JSON](examples/compile_bar.rs)
 

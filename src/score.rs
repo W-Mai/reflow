@@ -1,4 +1,7 @@
 //! A score stores structure, weights and sounds, never x coordinates or note times.
+#[cfg(feature = "studio")]
+#[path = "clipboard.rs"]
+mod clipboard;
 use crate::harmony::{Change, Chord, Degree};
 use crate::music::{Direction, Instrument, Sound};
 use serde::{Deserialize, Serialize};
@@ -333,6 +336,21 @@ impl Score {
         }
         *self = score;
         Ok(cursor)
+    }
+    #[cfg(feature = "studio")]
+    pub(crate) fn permute(&mut self, moves: &[(Id, Id)]) {
+        let sounds: Vec<_> = moves
+            .iter()
+            .map(|&(from, to)| {
+                let n = self.node(from);
+                (to, n.content.clone(), n.degree)
+            })
+            .collect();
+        for (to, content, degree) in sounds {
+            let n = self.active_mut().find_mut(to).unwrap();
+            n.content = content;
+            n.degree = degree;
+        }
     }
     pub fn apply(&mut self, id: Id, edit: Edit) -> Result<Id, &'static str> {
         use Edit::*;

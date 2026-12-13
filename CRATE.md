@@ -10,12 +10,12 @@ Reflow turns Mirui layout geometry into music. An editor, a MirVM module and a R
 | --- | --- | --- |
 | `Reflow.score.json` | 拖回工作室继续编辑整首曲子。保留和弦、临时变音与轮换规则。 | Reopen the full score, including harmony and orbit rules. |
 | `bar.wav` | 双击听，或拖入编曲软件。 | Open in a media player or DAW. |
-| `bar.mirx` | 拖入离线工作室或点文件夹打开，按播放循环试听，也能下载 WAV。 | Drop into the studio to loop or convert. Load at runtime in a Reflow-enabled MirVM host. |
+| `bar.mirx` | 直接打开编辑当前小节。Alt / Option 拖入只试听。 | Drop to edit one bar, or Alt/Option-drop to preview. Load at runtime in a Reflow-enabled MirVM host. |
 | `bar.rs` | 放到 SDK 的 `player/src/bar.rs`，或作为模块编进自己的 Mirui 应用。 | Compile as a Rust module in the SDK player or your Mirui app. |
 
-后三种文件只取导出时选中的一个小节，固定当轮顺序和实际音高。试听 MIRX 不覆盖编辑中的作品。只加载可信来源的模块和源码。
+后三种文件只取选中的一个小节。新版 MIRX 的 MODULE 保留当轮演奏，META 的 reflow.score.v1 保存可编辑的小节。打开后可撤销。只加载可信来源的模块和源码。
 
-The three bar exports freeze pitches and order for the selected bar. Previewing a module leaves your project intact. Load only trusted modules and source code.
+The playable MODULE captures the current bar and order. A separate META entry stores editable source for that bar only. Load only trusted modules and source code.
 
 ### SDK 快速试听 / First run
 
@@ -52,6 +52,12 @@ mirui = { version = "=0.61.2", default-features = false, features = ["audio", "s
 | `mirvm` | `vm::install`, `vm::mount` | 动态加载、热替换 / Load and reload at runtime |
 | `render` | `render::Bar` | 读音符时间、取立体声采样和 WAV / Note timings, stereo frames and WAV |
 | `compiler` | `vm::compile` | 把乐谱编译为 MIRX，含 mirvm / Compile a score to MIRX, includes mirvm |
+
+### 打开小节 / Recover an editable bar
+
+启用 `mirvm`，调用 `reflow::vm::open_score(bytes)?`。返回值的 `score` 是可编辑的单小节乐谱。若 `legacy` 为真，旧模块只保留了演奏时的布局。原和弦、轮换规则和静音前的声音无法推回，默认使用 C 与静音占位。
+
+With `mirvm`, call `reflow::vm::open_score(bytes)?` and read `score` and `legacy`. Legacy recovery mounts a trusted module, reads the layout and defaults to C and muted spacers. A legacy module cannot supply its original harmony, orbit flags or muted sounds.
 
 ### 取音频 / Getting the audio
 

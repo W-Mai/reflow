@@ -58,7 +58,7 @@ impl Reflow {
     pub fn downloaded(&self, kind: u8) {
         self.1.notice(match kind {
             3 => "把源码放入 SDK 的 player/src/bar.rs",
-            4 => "拖入 MIRX 即可试听",
+            4 => "拖入 MIRX 编辑，Alt 拖入试听",
             _ => "已请求下载，请查看浏览器下载列表",
         });
     }
@@ -98,10 +98,36 @@ impl Reflow {
     pub fn load(&self, text: &str) {
         self.1.load(text);
     }
+    pub fn load_bar(&self, json: &str, legacy: bool) {
+        if self.1.draft().is_some() {
+            return;
+        }
+        let rev = self.1.revision();
+        self.1.load(json);
+        if self.1.revision() != rev {
+            self.2.stop();
+            if legacy {
+                self.1.notice("旧 MIRX 已还原，和弦暂用 C，空位已静音");
+            }
+        }
+    }
     pub fn file_error(&self) {
         self.1.notice("无法打开文件，请检查格式及大小");
     }
+    pub fn copy_pads(&self) -> String {
+        let d = &self.1;
+        if d.draft().is_some() || (d.pane() == editor::Pane::Select && d.marks().is_empty()) {
+            return String::new();
+        }
+        d.copy_pads();
+        d.clipboard()
+            .map_or_else(String::new, |s| s.as_ref().clone())
+    }
     pub fn paste_phrase(&self, text: &str) -> bool {
+        if text.starts_with("Reflow pads v1\n") && text.len() <= score::MAX_BYTES {
+            self.1.paste_pads(text);
+            return true;
+        }
         if self.1.pane() != editor::Pane::Write || self.1.draft().is_some() || self.1.focus_mode() {
             return false;
         }
@@ -127,6 +153,8 @@ impl Reflow {
             "escape" if self.1.tuning().is_some() || self.1.flight().is_some() => {
                 return self.1.cancel_drag();
             }
+            "escape" if self.1.box_armed() => Marquee,
+            "b" => Marquee,
             "all" => AllPads,
             "same" => Similar,
             "v" if !self.1.focus_mode() => Tab(Pane::Select),
@@ -193,4 +221,13 @@ impl Audition {
     pub fn wav(self) -> Vec<u8> {
         self.wav
     }
+}
+
+/// In the same isolated worker as preview. Only a checked score crosses
+/// the boundary back to the editor.
+#[cfg(feature = "mirvm")]
+#[wasm_bindgen]
+pub fn open_bar(bytes: Vec<u8>) -> Result<String, JsValue> {
+    let bar = crate::vm::open_score(bytes).map_err(|e| JsValue::from_str(&e))?;
+    serde_json::to_string(&bar).map_err(|e| JsValue::from_str(&e.to_string()))
 }

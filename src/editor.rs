@@ -7,7 +7,7 @@ use mirui::ui::{LayoutGeometry, Outputs};
 use std::collections::VecDeque;
 use std::rc::Rc;
 
-type Snapshot = (Rc<Score>, Id, Option<usize>, bool);
+type Snapshot = (Rc<Score>, Id, Option<usize>, bool, Vec<Id>);
 #[path = "lift.rs"]
 pub(crate) mod lift;
 use lift::{Flight, Tile};
@@ -80,11 +80,18 @@ pub struct Editor {
     #[observe]
     pub marks: Vec<Id>,
     #[observe]
+    pub clipboard: Option<Rc<String>>,
+    #[observe]
     pub octave: u8,
     #[observe]
     pub insert: bool,
     #[observe]
-    pub(crate) flight: Option<Flight>,
+    pub(crate) flight: Option<Rc<Flight>>,
+    #[observe]
+    pub box_armed: bool,
+    #[observe]
+    pub(crate) area: Option<Tile>,
+    box_origin: Option<(i32, i32)>,
     brush: Option<(Vec<Id>, Id, bool)>,
     additive: bool,
     brush_tip: Option<(i32, i32)>,
@@ -140,9 +147,13 @@ impl Default for Editor {
         Self {
             selected: score.active().focus(),
             marks: Vec::new(),
+            clipboard: None,
             octave: 4,
             insert: false,
             flight: None,
+            box_armed: false,
+            area: None,
+            box_origin: None,
             brush: None,
             additive: false,
             brush_tip: None,
@@ -236,7 +247,13 @@ impl Editor {
         self.message = HINT;
     }
     fn current(&self) -> Snapshot {
-        (self.score.clone(), self.selected, self.preset, self.insert)
+        (
+            self.score.clone(),
+            self.selected,
+            self.preset,
+            self.insert,
+            self.marks.clone(),
+        )
     }
     fn push(&mut self) {
         if self.past.len() == HISTORY {
@@ -246,10 +263,16 @@ impl Editor {
         self.future.clear();
     }
     fn replace(&mut self, next: Snapshot, restart: bool) {
-        let new_bar = self.score.page != next.0.page;
-        (self.score, self.selected, self.preset, self.insert) = next;
+        (
+            self.score,
+            self.selected,
+            self.preset,
+            self.insert,
+            self.marks,
+        ) = next;
         self.flight = None;
-        if new_bar {
+        if self.pane != Pane::Select {
+            self.box_armed = false;
             self.marks.clear();
         }
         self.marks.retain(|id| self.score.sound(*id).is_some());
@@ -323,9 +346,9 @@ impl Editor {
                     score.page = first;
                     self.pane = Pane::Sound;
                     let cursor = score.active().focus();
-                    self.replace((Rc::new(score), cursor, None, false), true);
+                    self.replace((Rc::new(score), cursor, None, false, vec![]), true);
                 } else {
-                    self.replace((Rc::new(score), last, None, true), true);
+                    self.replace((Rc::new(score), last, None, true, vec![]), true);
                     if !self.selected_sound().muted {
                         self.audition();
                     }
@@ -433,6 +456,7 @@ impl Editor {
     pub fn focus(&mut self, enabled: bool) {
         self.cancel_drag();
         self.reset_pointer();
+        self.box_armed = false;
         self.focus_mode = enabled;
         self.message = HINT;
     }
@@ -493,7 +517,7 @@ impl Editor {
     }
     pub(crate) fn feedback(&mut self, dt: u16) {
         if let Some(f) = &mut self.flight
-            && f.tick(dt)
+            && Rc::make_mut(f).tick(dt)
         {
             self.flight = None;
         }
@@ -547,6 +571,7 @@ impl Editor {
             Rc::make_mut(&mut self.score).page = index;
             self.selected = self.score.active().focus();
             self.marks.clear();
+            self.box_armed = false;
             self.insert = false;
             self.flash = None;
             self.restart = true;
@@ -583,6 +608,7 @@ impl Editor {
         if matches!(action, Edit(crate::score::Edit::Preset(_))) {
             self.pane = Pane::Sound;
             self.marks.clear();
+            self.box_armed = false;
             self.insert = false;
             self.octave = 4;
         }
@@ -629,7 +655,12 @@ impl Editor {
                     crate::score::Edit::Preset(_) | crate::score::Edit::RemoveBar => false,
                     _ => self.insert,
                 };
-                self.replace((Rc::new(next), selected, label, insert), restart);
+                let marks = if next.page == self.score.page {
+                    self.marks.clone()
+                } else {
+                    Vec::new()
+                };
+                self.replace((Rc::new(next), selected, label, insert, marks), restart);
             }
             Undo => {
                 if let Some(previous) = self.past.pop_back() {
@@ -672,7 +703,7 @@ impl Editor {
             Ok(score) => {
                 self.push();
                 let selected = score.active().focus();
-                self.replace((Rc::new(score), selected, None, false), true);
+                self.replace((Rc::new(score), selected, None, false, vec![]), true);
                 self.marks.clear();
                 self.pane = Pane::Sound;
                 self.cancel_drag();
@@ -703,6 +734,7 @@ impl Editor {
     }
     pub fn show(&mut self, pane: Pane) {
         self.cancel_drag();
+        self.box_armed = false;
         self.pane = if self.pane == pane { Pane::Sound } else { pane };
         self.marks.clear();
         if self.pane == Pane::Write {
@@ -815,6 +847,14 @@ impl Editor {
             t.axis = Axis::Swap;
         }
     }
+    pub(crate) fn drag_at(&mut self, id: Id, x: i32, y: i32) {
+        self.drag(id);
+        if self.pane == Pane::Select && self.tuning.is_some() && self.marks.len() > 1 {
+            let mut flight = Flight::default();
+            flight.grab = Some((x, y));
+            self.flight = Some(Rc::new(flight));
+        }
+    }
     pub fn drag(&mut self, id: Id) {
         if self.draft.is_some() {
             return;
@@ -823,7 +863,7 @@ impl Editor {
             return;
         };
         self.cancel_drag();
-        if self.pane == Pane::Select {
+        if self.pane == Pane::Select && (!self.marks.contains(&id) || self.additive) {
             self.brush_tip = None;
             let add = !self.marks.contains(&id);
             self.brush = Some((self.marks.clone(), self.selected, add));
@@ -836,7 +876,7 @@ impl Editor {
         self.tuning = Some(Tuning {
             id,
             sound,
-            axis: if matches!(self.pane, Pane::Layout | Pane::Write) {
+            axis: if matches!(self.pane, Pane::Layout | Pane::Write | Pane::Select) {
                 Axis::Swap
             } else {
                 Axis::Free
@@ -891,14 +931,157 @@ impl Editor {
             self.audition();
         }
     }
-    pub(crate) fn carry(&mut self, origin: Tile, x: i32, y: i32, hit: Id) {
-        let Some(t) = self.tuning else { return };
-        let mut f = self.flight.unwrap_or_else(|| Flight::pick(t.id, origin));
-        f.follow(x, y, self.portrait);
-        self.hover = hit;
-        self.flight = Some(f);
+    pub fn copy_pads(&mut self) {
+        if self.draft.is_some() {
+            return;
+        }
+        let ids = if self.pane == Pane::Select {
+            &self.marks[..]
+        } else {
+            std::slice::from_ref(&self.selected)
+        };
+        if let Some(data) = self.score.clip(ids, self.seen_lap) {
+            self.clipboard = Some(Rc::new(data));
+            self.notice("已复制音块");
+        } else {
+            self.notice("请先选中音块");
+        }
     }
-    pub(crate) fn set_flight(&mut self, flight: Flight) {
+    pub fn paste_pads(&mut self, clip_text: &str) {
+        if self.draft.is_some() || self.focus_mode {
+            return;
+        }
+        let text = if clip_text.is_empty() {
+            self.clipboard.as_deref().map_or("", |v| v.as_str())
+        } else {
+            clip_text
+        };
+        let targets = if self.pane == Pane::Select && !self.marks.is_empty() {
+            &self.marks[..]
+        } else {
+            std::slice::from_ref(&self.selected)
+        };
+        let (next, marks) = match self.score.with_clip(text, targets) {
+            Ok(v) => v,
+            Err(msg) => {
+                self.notice(msg);
+                return;
+            }
+        };
+        if !clip_text.is_empty() {
+            self.clipboard = Some(Rc::new(clip_text.to_owned()));
+        }
+        self.cancel_drag();
+        self.push();
+        self.pane = Pane::Select;
+        self.box_armed = false;
+        self.replace(
+            (Rc::new(next), *marks.last().unwrap(), None, true, marks),
+            true,
+        );
+    }
+    pub fn box_mode(&mut self) {
+        if self.focus_mode || self.draft.is_some() {
+            return;
+        }
+        if self.pane != Pane::Select {
+            self.show(Pane::Select);
+        }
+        self.cancel_drag();
+        self.box_armed = !self.box_armed;
+    }
+    pub fn begin_box(&mut self, x: i32, y: i32) {
+        if self.pane != Pane::Select || !self.box_armed {
+            return;
+        }
+        self.cancel_drag();
+        self.box_origin = Some((x, y));
+        self.brush = Some((self.marks.clone(), self.selected, self.additive));
+        self.area = Some(Tile { x, y, w: 1, h: 1 });
+    }
+    pub(crate) fn box_move(&mut self, tiles: Vec<(Id, Tile)>, x: i32, y: i32) {
+        let (Some((a, b)), Some((old, lead, add))) = (self.box_origin, &self.brush) else {
+            return;
+        };
+        let r = Tile {
+            x: x.min(a),
+            y: y.min(b),
+            w: (x - a).abs().max(1),
+            h: (y - b).abs().max(1),
+        };
+        self.area = Some(r);
+        self.marks = if *add { old.clone() } else { Vec::new() };
+        self.selected = *lead;
+        for (id, tile) in tiles {
+            if r.intersects(tile) {
+                self.mark(id, true);
+            }
+        }
+    }
+    pub fn end_box(&mut self) {
+        self.brush = None;
+        self.box_armed = false;
+        self.box_origin = None;
+        self.area = None;
+    }
+    pub(crate) fn carry(&mut self, tiles: Vec<(Id, Tile)>, x: i32, y: i32, hit: Id) {
+        let Some(t) = self.tuning else { return };
+        let f = self
+            .flight
+            .get_or_insert_with(|| Rc::new(Flight::default()));
+        let ids = if self.pane == Pane::Select {
+            self.marks.as_slice()
+        } else {
+            std::slice::from_ref(&t.id)
+        };
+        Rc::make_mut(f).follow(&tiles, ids, t.id, (x, y), hit, self.portrait);
+        self.hover = hit;
+    }
+    pub(crate) fn drop_tiles(&mut self, tiles: Vec<(Id, Tile)>, x: i32, y: i32) {
+        let hit = tiles
+            .iter()
+            .find(|(_, r)| r.contains(x, y))
+            .map_or(0, |v| v.0);
+        if self.area.is_some() {
+            self.box_move(tiles, x, y);
+            self.end_box();
+            return;
+        }
+        if self.brush.is_some() {
+            self.brush_to(hit);
+            self.release(0);
+            return;
+        }
+        let Some(t) = self.tuning.filter(|t| t.axis == Axis::Swap) else {
+            self.release(hit);
+            return;
+        };
+        let grouped = self.pane == Pane::Select;
+        let ids = if grouped {
+            self.marks.clone()
+        } else {
+            vec![t.id]
+        };
+        let mut flight = self.flight.take().unwrap_or_default();
+        let f = Rc::make_mut(&mut flight);
+        f.follow(&tiles, &ids, t.id, (x, y), hit, self.portrait);
+        self.tuning = None;
+        self.hover = 0;
+        let commit = !f.moves.is_empty();
+        if commit {
+            let mut next = (*self.score).clone();
+            next.permute(&f.moves);
+            let marks = if grouped {
+                f.moves.iter().take(ids.len()).map(|v| v.1).collect()
+            } else {
+                Vec::new()
+            };
+            self.push();
+            self.replace((Rc::new(next), hit, None, self.insert, marks), false);
+        } else if grouped && hit != 0 && hit != t.id {
+            self.notice("整组选区放不下，已归位");
+        }
+        f.land(&tiles, commit);
         self.flight = Some(flight);
     }
     pub fn target(&mut self, id: Id) {
@@ -909,6 +1092,8 @@ impl Editor {
             self.marks = marks;
             self.selected = selected;
         }
+        self.area = None;
+        self.box_origin = None;
         self.flight = None;
         self.tuning = None;
         self.hover = 0;
@@ -1009,16 +1194,16 @@ pub fn moving(
     }
     let (x, y) = (e.x.to_int(), e.y.to_int());
     let tiles = rectangles(pads, &outputs);
-    let hit = tiles
-        .iter()
-        .find(|(_, tile)| tile.contains(x, y))
-        .map_or(0, |&(id, _)| id);
-    if d.pane() == Pane::Select {
+    if d.area().is_some() {
+        d.box_move(tiles, x, y);
+    } else if d.tuning().is_some_and(|t| t.axis == Axis::Swap) {
+        let hit = tiles
+            .iter()
+            .find(|(_, r)| r.contains(x, y))
+            .map_or(0, |p| p.0);
+        d.carry(tiles, x, y, hit);
+    } else {
         d.brush_line(tiles, (x - e.dx.to_int(), y - e.dy.to_int()), (x, y));
-    } else if let Some(t) = d.tuning()
-        && let Some(&(_, origin)) = tiles.iter().find(|(id, _)| *id == t.id)
-    {
-        d.carry(origin, x, y, hit);
     }
 }
 #[event]
@@ -1028,18 +1213,7 @@ pub fn dropped(
     pads: query!(Entity, Pad),
     outputs: res!(Outputs<LayoutGeometry>),
 ) {
-    let hit = rectangles(pads, &outputs)
-        .into_iter()
-        .find(|(_, tile)| tile.contains(e.x.to_int(), e.y.to_int()));
-    let flight = d.flight().filter(|f| !f.landing);
-    if d.pane() == Pane::Select {
-        d.brush_to(hit.map_or(0, |v| v.0));
-    }
-    d.release(hit.map_or(0, |v| v.0));
-    if let Some(mut f) = flight {
-        f.land(hit);
-        d.set_flight(f);
-    }
+    d.drop_tiles(rectangles(pads, &outputs), e.x.to_int(), e.y.to_int());
 }
 
 // Turn the page just after the playhead wraps, so the following scan sees

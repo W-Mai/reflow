@@ -11,6 +11,8 @@
 - **1–8** 写音，**0** 休止，**-** 延长一格，**Z / X** 降升八度。点已有音块后，下一个音会写在这里，之后继续沿扫描方向插入。**I** 切换插入与覆盖。
 - 在琴键面板粘贴 `1155665- | 4433221-`，竖线会在当前位置后插入小节，不覆盖后面的乐谱。空格播放，整次粘贴可一次撤销。
 - **V** 进入多选，点选或滑过音块，再点乐器。按住 **Shift** 点击能保留原来的选择。**Shift + V** 选中本小节同音色的音块，**Cmd/Ctrl + A** 全选本小节。也能批量调音阶、音量或静音。**Esc** 返回声音面板。
+- **B** 或多选栏的虚线框启动一次框选。反向拖也可以，按住 **Shift** 追加选择。直接拖已选的任意一块，整组随手移动。目标处的音块补回空位，槽位时长不变。没有足够位置时整组回弹。
+- **Cmd/Ctrl + C、V** 复制、粘贴选区。手机用多选栏的双页和剪贴板图标。副本插在目标选区之后，保留音高、音量、音色、静音、相对大小和选中的嵌套关系。跨小节粘贴也保留实际音高。移动和粘贴均可一次撤销。
 - **拖动** 音块右上角的六点手柄换位。密集的小音块可在布局或琴键面板直接拖。拖到空隙会回到原位。交换保留原槽位的时长。
 - 写旋律或多选时，播放会循环当前小节。回到声音面板即可连续演奏。
 
@@ -32,9 +34,9 @@
 
 ## 使用导出的文件 / Files
 
-把包里的 **Bar-2-G.mirx** 拖进工作室，或点文件夹打开。点播放循环听 G4、B4、D5，点 **↓ WAV** 下载声音。关闭试听，编辑中的乐谱不会改变。WAV、Rust 和 MIRX 只包含当前小节，按导出时的轮换顺序演奏。
+把包里的 **Bar-2-G.mirx** 拖进工作室，或点文件夹打开。现在可以直接编辑 G4、B4、D5。撤销可恢复原谱。按住 Alt / Option 拖入只试听。新版 MIRX 只保存当前小节，包含和弦、静音音符和轮换规则。旧版恢复布局，和弦暂用 C，空位会静音。
 
-Drop **Bar-2-G.mirx** into Reflow. Press Play to loop the second bar, or **↓ WAV** to save audio. The score stays intact. WAV, Rust and MIRX capture just one bar in its current orbit order.
+Drop **Bar-2-G.mirx** into Reflow. Edit G4, B4 and D5 directly. Undo restores the previous project. Alt/Option-drop to preview only. New MIRX files retain one editable bar including harmony, rests and orbit rules. Old files default to C with muted pads for spacers.
 
 | 文件 / File | 用途 / Use |
 | --- | --- |
@@ -50,6 +52,8 @@ Choose **New**, then tap the keyboard icon or press **N**. Type `1 3 5 8`. On a 
 - **1–8** enter notes, **0** adds a rest, **-** extends the note one unit, and **Z / X** shift the octave. Tap a pad to overwrite it on the next key, then keep inserting in scan order. **I** toggles insert and overwrite.
 - Paste `1155665- | 4433221-` in the keyboard panel. Each barline inserts a new measure and keeps later bars intact. Play with Space or undo the whole paste in one step.
 - **V** opens multi-select. Tap or swipe over pads, then choose an instrument. Shift-click to add to an existing selection. **Shift + V** matches the selected instrument. **Cmd/Ctrl + A** selects the current bar. Adjust pitch, gain and mute together. **Esc** returns to Sound.
+- Press **B** or tap the dashed rectangle in multi-select, then drag a box in either direction. Hold **Shift** to add to a selection. Drag any selected pad to move the group. Displaced pads fill the vacated slots and slot lengths stay put. An incomplete fit snaps the whole group back.
+- **Cmd/Ctrl + C** copies the selection. **Cmd/Ctrl + V** inserts a copy after the target selection. On touch screens, use the two-page and clipboard icons in multi-select. Copies keep absolute pitches, voices, gains, rests, relative weights and selected subgroups, even across bars. Undo each move or paste in one step.
 - Drag the six-dot grip to swap sounds. In Layout or Melody, drag anywhere on the pad. Drop in a gap to return it. The timing of each slot stays put.
 - Playback loops the active bar in Melody and multi-select. Switch back to Sound to hear the whole score.
 

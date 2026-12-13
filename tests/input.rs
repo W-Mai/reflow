@@ -159,3 +159,68 @@ fn brush_cancel_and_empty_selection_never_change_the_document() {
     assert_eq!(d.revision, rev);
     assert_eq!(d.json(), before);
 }
+
+#[test]
+fn clip_between_chords_keeps_pitches_rests_weights_and_fresh_selection() {
+    let mut d = blank();
+    for i in [1, 3, 5] {
+        d.enter_note(i);
+    }
+    d.tweak(Edit::Weight(1));
+    d.action(Action::Edit(Edit::Mute));
+    let ids: Vec<_> = d.score.root.children().iter().map(|n| n.id).collect();
+    d.show(Pane::Select);
+    d.tap(ids[2]);
+    d.tap(ids[0]);
+    d.copy_pads();
+    let first = d.score.root.clone();
+    d.action(Action::Edit(Edit::CopyBar));
+    d.action(Action::Edit(Edit::Reharmonize(
+        Chord::new(7, Quality::Major),
+        Change::Remap,
+    )));
+    let before = d.json();
+    let rev = d.revision;
+    d.paste_pads("");
+    assert_eq!(d.revision, rev + 1);
+    assert_eq!(d.marks.len(), 2);
+    assert!(d.marks.iter().all(|id| !ids.contains(id)));
+    assert_eq!(first, d.score.root);
+    let copied: Vec<_> = d.marks.iter().map(|id| d.score.node(*id)).collect();
+    assert_eq!(copied[0].sound().unwrap().pitch, 60);
+    assert_eq!(copied[1].sound().unwrap().pitch, 67);
+    assert!(copied[1].sound().unwrap().muted);
+    assert_eq!(copied[1].weight, 2);
+    assert!(Score::from_json(&d.json()).is_ok());
+    let marks = d.marks.clone();
+    d.action(Action::Undo);
+    assert_eq!(before, d.json());
+    d.action(Action::Redo);
+    assert_eq!(marks, d.marks);
+}
+#[test]
+fn clipboard_retains_chords_and_rejects_invalid_or_oversized_pastes() {
+    let mut d = blank();
+    d.split_notes(true);
+    d.select_set(false);
+    d.copy_pads();
+    d.paste_pads("");
+    let groups = d.score.root.children();
+    assert_eq!(groups.len(), 2);
+    assert!(groups.iter().all(|g| g.column() && pitches(g) == [60, 67]));
+    let text = d.clipboard.clone().unwrap();
+    let mut other = blank();
+    other.paste_pads(&text);
+    assert_eq!(pitches(&other.score.root), [60, 60, 67]);
+    let mut dense = blank();
+    dense.show(Pane::Write);
+    dense.paste_phrase("123456781234567812");
+    dense.select_set(false);
+    dense.copy_pads();
+    let before = dense.json();
+    let rev = dense.revision;
+    dense.paste_pads("");
+    dense.paste_pads("not a Reflow clip");
+    assert_eq!(before, dense.json());
+    assert_eq!(rev, dense.revision);
+}

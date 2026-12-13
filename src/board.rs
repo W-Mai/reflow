@@ -85,13 +85,16 @@ fn marked(d: &EditorHandle, id: Id) -> bool {
 fn vacant(d: &EditorHandle, id: Id) -> bool {
     d.flight().is_some_and(|f| f.hides(id))
 }
+fn destination(d: &EditorHandle, id: Id) -> bool {
+    d.flight().is_some_and(|f| f.target(id))
+}
 fn fill(d: &EditorHandle, id: Id, lit: bool) -> Color {
     let p = palette(d);
     if vacant(d, id) {
         return mix(p.canvas, p.line, 36);
     }
     let base = p.pad(current(d, id), lit);
-    if d.hover() == id {
+    if destination(d, id) {
         mix(base, p.primary, 65)
     } else if d.pane() == Pane::Select && marked(d, id) {
         mix(base, p.primary, 38)
@@ -152,7 +155,7 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
           on PressCancelled {d.pad_down(id,false);}
           on Released {d.pad_down(id,false);}
           on Tap {d.tap(id);}
-          on DragStart {d.drag(id);}
+          on DragStart {d.drag_at(id,event.x.to_int(),event.y.to_int());}
           on DragMove(moving::callback(d.clone()))
           on DragEnd(dropped::callback(d.clone()))
           on DragCancel {d.cancel_drag();}
@@ -186,7 +189,7 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
             walk ${(!d.focus_mode() && d.pane()==Pane::Sound && d.score().group(id).is_some()).then_some(d.portrait())} with phone by phone{
                 grip(d.clone(),id,phone)
             }
-            if ${d.pane()==Pane::Select && marked(&d,id)}{
+            if ${d.pane()==Pane::Select && marked(&d,id) && !vacant(&d,id)}{
                 View(left:@(width,height){width},translate_x:${if d.portrait(){-33}else{-21}},top:7,
                     width:${if d.portrait(){24}else{13}},height:${if d.portrait(){24}else{13}},border_radius:14,
                     bg_color:${palette(&d).primary})[IgnoreHitTest]
@@ -195,9 +198,9 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
                 View(left:8,top:4,width:${if d.portrait(){44}else{24}},height:${if d.portrait(){6}else{3}},border_radius:3,bg_color:${palette(&d).primary})[IgnoreHitTest]
             }
             View(style:StylePreset::OVERLAY,border_radius:14,
-                border_color:${if vacant(&d,id){palette(&d).line}else if d.hover()==id{palette(&d).violet}else if d.hot_pad()==id && d.flight().is_none(){palette(&d).text} else if marked(&d,id) {palette(&d).primary}
+                border_color:${if destination(&d,id){palette(&d).violet}else if vacant(&d,id){palette(&d).line}else if d.hot_pad()==id && d.flight().is_none(){palette(&d).text} else if marked(&d,id) {palette(&d).primary}
                     else {mix(palette(&d).canvas,palette(&d).voice(current(&d,id).instrument),48)}},
-                border_width:${if d.hover()==id{if d.portrait(){10}else{4}}else if marked(&d,id){if d.portrait(){6}else{2}}else if d.portrait(){2}else{1}},
+                border_width:${if destination(&d,id){if d.portrait(){10}else{4}}else if marked(&d,id){if d.portrait(){6}else{2}}else if d.portrait(){2}else{1}},
                 animate:(border_color=SNAPPY))[IgnoreHitTest]
         }
     }
@@ -273,6 +276,14 @@ pub fn board(d: model!(Editor), t: model!(Transport)) -> Entity {
                     branch (d.clone(), t.clone(), key)
                 }
             }
+            if ${d.box_armed() && d.pane()==Pane::Select}{
+                Stack(style:StylePreset::OVERLAY,border_radius:12,border_width:2,border_color:${palette(&d).primary}) [TouchAction::None]
+                   on DragStart {d.begin_box(event.x.to_int(),event.y.to_int());}
+                   on DragMove(moving::callback(d.clone()))
+                   on DragEnd(dropped::callback(d.clone()))
+                   on DragCancel {d.cancel_drag();}
+                   on Tap {d.end_box();}
+            }
             View (
                 left: ${ if t.direction().vertical() { 0 } else { t.cursor() } },
                 top: ${ if t.direction().vertical() { t.cursor() } else { 0 } },
@@ -288,26 +299,17 @@ pub fn board(d: model!(Editor), t: model!(Transport)) -> Entity {
 }
 
 pub(crate) fn flights(d: &EditorHandle) -> Vec<u64> {
-    let Some(f) = d.flight() else {
-        return Vec::new();
-    };
-    let mut keys = Vec::with_capacity(2);
-    if f.back != 0 {
-        keys.push(u64::from(f.back) * 2 + 1);
-    }
-    keys.push(u64::from(f.front) * 2);
-    keys
+    d.flight().map_or_else(Vec::new, |f| f.keys())
 }
-fn tile(d: &EditorHandle, back: bool) -> crate::editor::lift::Tile {
-    d.flight().map(|f| f.tile(back)).unwrap_or_default()
+fn tile(d: &EditorHandle, id: Id) -> crate::editor::lift::Tile {
+    d.flight().map(|f| f.tile(id)).unwrap_or_default()
 }
-
 #[compose]
 pub(crate) fn flying(d: model!(Editor), t: model!(Transport), key: u64) -> Entity {
     let back = key & 1 == 1;
     let id = (key >> 1) as Id;
     ui! {
-        Stack(left:${tile(&d,back).x},top:${tile(&d,back).y},width:${tile(&d,back).w},height:${tile(&d,back).h},
+        Stack(left:${tile(&d,id).x},top:${tile(&d,id).y},width:${tile(&d,id).w},height:${tile(&d,id).h},
             rotate:${if back{Fixed::ZERO}else{d.flight().map_or(Fixed::ZERO,|f|f.angle())}})[IgnoreHitTest]{
             walk ${1..=5i32} with layer by layer {
                 View(style:StylePreset::OVERLAY,border_radius:18,

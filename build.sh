@@ -82,6 +82,14 @@ __FILES__
  if (restored) synth.load(restored); else synth.welcome();
  let last = synth.revision();
  const modifiers = e => synth.additive(e.shiftKey || e.metaKey || e.ctrlKey);
+ window.addEventListener('copy', e => {
+   if (preview.open || !e.clipboardData) return;
+   const pads = synth.copy_pads();
+   if (pads) {
+     e.clipboardData.setData('text/plain', pads);
+     e.preventDefault();
+   }
+ });
  window.addEventListener('paste', e => {
    if (!preview.open && e.clipboardData && synth.paste_phrase(e.clipboardData.getData('text/plain'))) e.preventDefault();
  });
@@ -104,7 +112,7 @@ __FILES__
        : !command && !e.altKey && key === ']' ? 'next'
        : !command && !e.altKey && e.shiftKey && key === 'arrowup' ? 'semitone-up'
        : !command && !e.altKey && e.shiftKey && key === 'arrowdown' ? 'semitone-down'
-       : !command && !e.altKey && ['n','v','z','x','-','i','0','1','2','3','4','5','6','7','8','h',' ', 'arrowleft','arrowright','arrowup','arrowdown','m','f'].includes(key) ? key : null;
+       : !command && !e.altKey && ['b','n','v','z','x','-','i','0','1','2','3','4','5','6','7','8','h',' ', 'arrowleft','arrowright','arrowup','arrowdown','m','f'].includes(key) ? key : null;
    if (action) { e.preventDefault(); if (!e.repeat || action.startsWith("arrow")) synth.key(action); }
  });
  const draw = () => {

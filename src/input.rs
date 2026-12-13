@@ -82,16 +82,22 @@ pub(super) fn write_panel(d: model!(Editor), t: model!(Transport), phone: bool) 
 
 #[compose]
 fn selection_tools(d: model!(Editor), t: model!(Transport), phone: bool) -> Entity {
-    let w = if phone { 108 } else { 40 };
+    let w = if phone { 108 } else { 35 };
     let h = if phone { 126 } else { 46 };
     ui! {
-        Row(gap:if phone{12}else{4},align:AlignItems::Center){
+        Row(gap:if phone{12}else{3},align:AlignItems::Center){
             Text(text:${d.marks().len().to_string()},width:w,height:h,font_size:if phone{46}else{18},
                  capacity:5,paragraph:ParagraphStyle::label(),text_color:${palette(&d).primary},border_radius:w/3,bg_color:${palette(&d).selected})
+            if !phone{button(d.clone(),t.clone(),Marquee,w,h)}
             button(d.clone(),t.clone(),AllPads,w,h)
             button(d.clone(),t.clone(),Similar,w,h)
             button(d.clone(),t.clone(),ClearMarks,w,h)
             View(frame:(1,h/2),bg_color:${palette(&d).line})
+            if !phone{
+                button(d.clone(),t.clone(),CopyPads,w,h)
+                button(d.clone(),t.clone(),PastePads,w,h)
+                View(frame:(1,h/2),bg_color:${palette(&d).line})
+            }
             button(d.clone(),t.clone(),Step(Pitch,-1),w,h)
             button(d.clone(),t.clone(),Step(Pitch,1),w,h)
             button(d.clone(),t.clone(),Level(-5),w,h)
@@ -115,11 +121,11 @@ pub(super) fn batch_panel(d: model!(Editor), t: model!(Transport), phone: bool) 
         }
     } else {
         ui! {
-            Row(grow:1,height:54,gap:5,align:AlignItems::Center){
+            Row(grow:1,height:54,gap:3,align:AlignItems::Center){
                 selection_tools(d.clone(),t.clone(),false)
                 Spacer()
                 walk ${0..Instrument::ALL.len()} with i by i{
-                    button(d.clone(),t.clone(),Voice(i),42,46)
+                    button(d.clone(),t.clone(),Voice(i),40,46)
                 }
             }
         }

@@ -23,6 +23,14 @@
 self.onmessage = async ({data}) => {
   try {
     await wasm_bindgen({module_or_path:data.binary});
+    if (data.edit) {
+      try {
+        self.postMessage(JSON.parse(wasm_bindgen.open_bar(data.bytes)));
+        return;
+      } catch {
+        // A playable custom module may have no equivalent editable layout.
+      }
+    }
     const bar = new wasm_bindgen.Audition(data.bytes);
     const {bpm, beats, notes} = bar;
     const bytes = bar.wav();

@@ -17,6 +17,9 @@ macro_rules! outlines {
 outlines! {
     CHEVRON:"M5 9L12 16L19 9",CLOSE:"M5 5L19 19M19 5L5 19",
     KEYS:"M3 4H21Q22 4 22 5V19Q22 20 21 20H3Q2 20 2 19V5Q2 4 3 4Z M7 4V12M9 4V12M15 4V12M17 4V12M8 12V20M16 12V20",
+    BOX_SELECT:"M3 7V4Q3 3 4 3H7 M11 3H13 M17 3H20Q21 3 21 4V7 M3 11V13 M21 11V13 M3 17V20Q3 21 4 21H7 M11 21H13 M11 11L21 15L17 17L15 21Z",
+    COPY_PADS:"M7 7V5Q7 3 9 3H19Q21 3 21 5V15Q21 17 19 17H17 M3 9Q3 7 5 7H15Q17 7 17 9V19Q17 21 15 21H5Q3 21 3 19Z",
+    PASTE_PADS:"M8 5H6Q4 5 4 7V19Q4 21 6 21H18Q20 21 20 19V7Q20 5 18 5H16 M8 3H16V7H8Z M12 10V17 M9 14L12 17L15 14",
     MULTI:"M9 3H5Q3 3 3 5V9 M15 3H19Q21 3 21 5V9 M3 15V19Q3 21 5 21H9 M21 15V19Q21 21 19 21H15 M7 12L11 16L17 9",
     ALL_PADS:"M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z",
     MATCHING:"M2 10V14 M5 6V18 M8 9V15 M10 12H14 M16 9V15 M19 6V18 M22 10V14",
@@ -88,7 +91,8 @@ pub fn symbol(
     desk: model!(
         component.d,
         watch(
-            score, selected, light, can_undo, can_redo, pane, focus_mode, hot, draft, insert, marks
+            score, selected, light, can_undo, can_redo, pane, focus_mode, hot, draft, insert,
+            marks, box_armed, clipboard
         )
     ),
     clock: model!(component.t, watch(running)),
@@ -128,6 +132,9 @@ pub fn symbol(
             }
         }
         Similar => &MATCHING,
+        Marquee => &BOX_SELECT,
+        CopyPads => &COPY_PADS,
+        PastePads => &PASTE_PADS,
         AllPads => &ALL_PADS,
         ClearMarks => &CLOSE,
         Level(n) => {
@@ -231,9 +238,16 @@ pub fn symbol(
         && desk.marks.is_empty()
         && matches!(
             key,
-            Mute | Level(_) | ClearMarks | Voice(_) | Step(crate::studio::Dial::Pitch, _)
+            Mute | Level(_)
+                | CopyPads
+                | ClearMarks
+                | Voice(_)
+                | Step(crate::studio::Dial::Pitch, _)
         );
-    let color = if empty || !key.enabled(&desk.score, desk.selected, desk.can_undo, desk.can_redo) {
+    let color = if (key == PastePads && desk.clipboard.is_none())
+        || empty
+        || !key.enabled(&desk.score, desk.selected, desk.can_undo, desk.can_redo)
+    {
         theme.disabled
     } else if key == Play {
         theme.canvas
@@ -244,6 +258,7 @@ pub fn symbol(
     } else if matches!(key, Delete | Drop) || key == Mute && muted {
         theme.coral
     } else if matches!(key,Tab(p) if desk.pane==p)
+        || key == Marquee && desk.box_armed
         || desk.hot == Some(key)
         || matches!(key, Split(_) | Bundle | Harmony | Listen(_))
     {

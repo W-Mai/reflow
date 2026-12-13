@@ -51,14 +51,18 @@ pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
                 button(d.clone(),t.clone(),Tab(Write),124,124)
                 button(d.clone(),t.clone(),Tab(Select),124,124)
                 Spacer()
-                if ${matches!(d.pane(),Pane::Write|Pane::Select)}{
+                match ${d.pane()}{ Pane::Select=>{
+                    button(d.clone(),t.clone(),Marquee,114,124)
+                    button(d.clone(),t.clone(),CopyPads,124,124)
+                    button(d.clone(),t.clone(),PastePads,124,124)
+                } Pane::Write=>{
                     button(d.clone(),t.clone(),Tab(Guide),112,124)
                     button(d.clone(),t.clone(),Copy,124,124)
-                }else{
+                } _=>{
                     button(d.clone(),t.clone(),Mute,114,124)
                     button(d.clone(),t.clone(),Split(false),124,124)
                     button(d.clone(),t.clone(),Split(true),124,124)
-                }
+                }}
             }
             match ${d.pane()}{
                 Pane::Select=>{batch_panel(d.clone(),t.clone(),true)}
@@ -129,7 +133,7 @@ pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
                 Pane::Guide=>{
                     Column(padding:(22,0),gap:18){
                         walk ${0..4usize} with i by i{
-                            Text(text:${tr(&d,["琴键写音，0 休止，箭头延长","上下调音高，左右调音量","多选时滑过音块，再点乐器","拖六点手柄交换，长按图标看名称"][i])},
+                            Text(text:${tr(&d,["琴键写音，0 休止，箭头延长","上下调音高，左右调音量","框选后拖动，或复制粘贴","拖六点手柄交换，长按图标看名称"][i])},
                                 font_size:42,capacity:120,text_color:${palette(&d).text})
                         }
                     }
