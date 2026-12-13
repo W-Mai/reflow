@@ -97,6 +97,15 @@ impl Chord {
             self.quality.suffix()
         )
     }
+    /// Numeric melody keys run from the root through the next octave.
+    pub fn degree_pitch(self, octave: u8, degree: u8) -> Option<u8> {
+        let offset = match degree {
+            1..=7 => self.quality.scale()[degree as usize - 1],
+            8 => 12,
+            _ => return None,
+        };
+        Some((octave.clamp(1, 5) + 1) * 12 + self.root + offset)
+    }
     pub fn interval(self, pitch: u8) -> u8 {
         (i16::from(pitch) - i16::from(self.root)).rem_euclid(12) as u8
     }

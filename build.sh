@@ -81,11 +81,21 @@ __FILES__
  try { restored = localStorage.getItem(cache); } catch {}
  if (restored) synth.load(restored); else synth.welcome();
  let last = synth.revision();
+ const modifiers = e => synth.additive(e.shiftKey || e.metaKey || e.ctrlKey);
+ window.addEventListener('paste', e => {
+   if (!preview.open && e.clipboardData && synth.paste_phrase(e.clipboardData.getData('text/plain'))) e.preventDefault();
+ });
+ window.addEventListener('keyup', modifiers);
+ window.addEventListener('blur', () => synth.additive(false));
+ canvas.addEventListener('pointerdown', modifiers, true);
  window.addEventListener('keydown', e => {
-   if (preview.open) return;
+   if (preview.open || e.isComposing) return;
+   modifiers(e);
    const command = e.metaKey || e.ctrlKey;
    const key = e.key.toLowerCase();
    const action = command && key === 'z' ? (e.shiftKey ? 'redo' : 'undo')
+       : command && key === 'a' ? 'all'
+       : !command && !e.altKey && e.shiftKey && key === 'v' ? 'same'
        : command && key === 's' ? 'save'
        : command && key === 'o' ? 'open'
        : !command && !e.altKey && key === 't' ? 'theme'
@@ -94,7 +104,7 @@ __FILES__
        : !command && !e.altKey && key === ']' ? 'next'
        : !command && !e.altKey && e.shiftKey && key === 'arrowup' ? 'semitone-up'
        : !command && !e.altKey && e.shiftKey && key === 'arrowdown' ? 'semitone-down'
-       : !command && !e.altKey && ['h',' ', 'arrowleft','arrowright','arrowup','arrowdown','m','f'].includes(key) ? key : null;
+       : !command && !e.altKey && ['n','v','z','x','-','i','0','1','2','3','4','5','6','7','8','h',' ', 'arrowleft','arrowright','arrowup','arrowdown','m','f'].includes(key) ? key : null;
    if (action) { e.preventDefault(); if (!e.repeat || action.startsWith("arrow")) synth.key(action); }
  });
  const draw = () => {

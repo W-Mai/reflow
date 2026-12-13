@@ -1,0 +1,161 @@
+#![cfg(feature = "studio")]
+use reflow::{
+    editor::{Action, Editor, Pane},
+    harmony::{Change, Chord, Quality},
+    music::{Direction, Instrument},
+    score::{Edit, Node, Score, preset},
+};
+
+fn blank() -> Editor {
+    let mut d = Editor::default();
+    d.action(Action::Edit(Edit::Preset(6)));
+    d
+}
+fn pitches(n: &Node) -> Vec<u8> {
+    match n.sound() {
+        Some(s) => vec![s.pitch],
+        None => n.children().iter().flat_map(pitches).collect(),
+    }
+}
+#[test]
+fn keys_follow_the_chord_and_use_the_existing_pad_first() {
+    let mut d = blank();
+    d.action(Action::Edit(Edit::Reharmonize(
+        Chord::new(7, Quality::Minor),
+        Change::Remap,
+    )));
+    for i in [1, 3, 5, 0, 8] {
+        d.enter_note(i);
+    }
+    let row = d.score.active().children();
+    assert_eq!(pitches(d.score.active()), [67, 70, 74, 74, 79]);
+    assert!(row[3].sound().unwrap().muted);
+    assert!(!row[4].sound().unwrap().muted);
+    let old = d.json();
+    d.tap(row[1].id);
+    d.shift_octave(-1);
+    d.enter_note(3);
+    assert_eq!(pitches(d.score.active()), [67, 58, 74, 74, 79]);
+    d.action(Action::Undo);
+    assert_eq!(d.json(), old);
+    assert!(!d.insert);
+    d.action(Action::Redo);
+    assert!(d.insert);
+    assert_eq!(Score::from_json(&d.json()).unwrap(), *d.score);
+}
+#[test]
+fn numeric_paste_is_atomic_and_does_not_overwrite_later_bars() {
+    let mut d = blank();
+    d.action(Action::Edit(Edit::CopyBar));
+    d.tweak(Edit::Pitch(7));
+    d.select_bar(0);
+    d.show(Pane::Write);
+    let before = d.json();
+    let rev = d.revision;
+    for invalid in [
+        "1|3Q4",
+        "11||",
+        "1|",
+        "9",
+        "1--------",
+        "111111111111111111111111111111",
+    ] {
+        d.paste_phrase(invalid);
+        assert_eq!(d.json(), before);
+        assert_eq!(d.revision, rev);
+    }
+    d.paste_phrase("1155665- | 4433221-");
+    assert_eq!(d.revision, rev + 1);
+    assert_eq!(d.score.count(), 3);
+    assert_eq!(pitches(&d.score.root), [60, 60, 67, 67, 69, 69, 67]);
+    assert_eq!(d.score.root.children()[6].weight, 2);
+    assert_eq!(pitches(&d.score.bars[0]), [65, 65, 64, 64, 62, 62, 60]);
+    assert_eq!(pitches(&d.score.bars[1]), [67]);
+    d.action(Action::Undo);
+    assert_eq!(d.json(), before);
+}
+#[test]
+fn reverse_scan_inserts_in_playback_order_on_both_axes() {
+    for direction in [Direction::Left, Direction::Up] {
+        let mut s = preset(6);
+        s.direction = direction;
+        s.write_phrase(s.active().first(), false, 4, "1234")
+            .unwrap();
+        assert_eq!(s.active().column(), direction.vertical());
+        assert_eq!(pitches(s.active()), [65, 64, 62, 60]);
+    }
+}
+#[test]
+fn mixed_instruments_are_replaced_absolutely_and_undo_together() {
+    let mut d = blank();
+    for n in [1, 3, 5, 8] {
+        d.enter_note(n);
+    }
+    let ids: Vec<_> = d.score.active().children().iter().map(|n| n.id).collect();
+    d.tap(ids[1]);
+    d.tweak(Edit::Instrument(1));
+    d.tweak(Edit::Gain(-20));
+    d.action(Action::Edit(Edit::Mute));
+    let before = d.json();
+    d.show(Pane::Select);
+    assert!(d.marks.is_empty());
+    d.tap(ids[0]);
+    d.tap(ids[1]);
+    let rev = d.revision;
+    d.tweak(Edit::Instrument(1));
+    assert_eq!(d.revision, rev + 1);
+    for (i, &id) in ids.iter().enumerate() {
+        let s = d.score.sound(id).unwrap();
+        assert_eq!(
+            s.instrument,
+            if i < 2 {
+                Instrument::Glass
+            } else {
+                Instrument::Bell
+            }
+        );
+        assert_eq!(s.muted, i == 1);
+        assert_eq!(s.gain, if i == 1 { 55 } else { 75 });
+    }
+    assert_eq!(pitches(d.score.active()), [60, 64, 67, 72]);
+    d.action(Action::Undo);
+    assert_eq!(d.json(), before);
+    assert_eq!(d.marks, ids[..2]);
+    d.action(Action::Redo);
+    d.action(Action::Edit(Edit::Mute));
+    assert!(d.marks.iter().all(|id| d.score.sound(*id).unwrap().muted));
+    d.action(Action::Edit(Edit::Mute));
+    assert!(d.marks.iter().all(|id| !d.score.sound(*id).unwrap().muted));
+    d.select_set(true);
+    assert_eq!(d.marks, ids[..2]);
+    d.select_set(false);
+    assert_eq!(d.marks, ids);
+}
+#[test]
+fn brush_cancel_and_empty_selection_never_change_the_document() {
+    let mut d = blank();
+    for n in [1, 3, 5] {
+        d.enter_note(n);
+    }
+    let ids: Vec<_> = d.score.active().children().iter().map(|n| n.id).collect();
+    let before = d.json();
+    let rev = d.revision;
+    d.show(Pane::Select);
+    d.tweak(Edit::Gain(-20));
+    d.drag(ids[0]);
+    d.brush_to(ids[1]);
+    d.brush_to(ids[0]);
+    assert_eq!(d.marks, ids[..2]);
+    d.cancel_drag();
+    assert!(d.marks.is_empty());
+    d.show(Pane::Sound);
+    d.additive(true);
+    d.tap(ids[0]);
+    assert_eq!(d.marks, [ids[2], ids[0]]);
+    d.drag(ids[0]);
+    d.brush_to(ids[2]);
+    d.release(0);
+    assert!(d.marks.is_empty());
+    assert_eq!(d.revision, rev);
+    assert_eq!(d.json(), before);
+}

@@ -7,7 +7,10 @@ use mirui::ui::{LayoutGeometry, Outputs};
 use std::collections::VecDeque;
 use std::rc::Rc;
 
-type Snapshot = (Rc<Score>, Id, Option<usize>);
+type Snapshot = (Rc<Score>, Id, Option<usize>, bool);
+#[path = "lift.rs"]
+pub(crate) mod lift;
+use lift::{Flight, Tile};
 const HISTORY: usize = 64;
 pub const HINT: &str =
     "点音块试听     /     上下拖调音高，左右拖调音量     /     点小节旁的 + 复制小节";
@@ -16,6 +19,8 @@ pub enum Pane {
     #[default]
     Sound,
     Layout,
+    Write,
+    Select,
     Guide,
     Library,
     Files,
@@ -73,6 +78,17 @@ pub struct Editor {
     #[observe]
     pub selected: Id,
     #[observe]
+    pub marks: Vec<Id>,
+    #[observe]
+    pub octave: u8,
+    #[observe]
+    pub insert: bool,
+    #[observe]
+    pub(crate) flight: Option<Flight>,
+    brush: Option<(Vec<Id>, Id, bool)>,
+    additive: bool,
+    brush_tip: Option<(i32, i32)>,
+    #[observe]
     pub preset: Option<usize>,
     #[observe]
     pub message: &'static str,
@@ -123,6 +139,13 @@ impl Default for Editor {
         let score = Rc::new(preset(7));
         Self {
             selected: score.active().focus(),
+            marks: Vec::new(),
+            octave: 4,
+            insert: false,
+            flight: None,
+            brush: None,
+            additive: false,
+            brush_tip: None,
             score,
             draft: None,
             english: false,
@@ -161,8 +184,59 @@ impl Default for Editor {
     }
 }
 impl Editor {
+    // The scratch score is committed only if the entire batch succeeds.
+    // Resolve relative instrument buttons once, before touching mixed voices.
+    fn apply_selection(&self, next: &mut Score, op: Edit) -> Result<Id, &'static str> {
+        if self.pane != Pane::Select
+            || !matches!(
+                op,
+                Edit::Instrument(_) | Edit::Step(_) | Edit::Pitch(_) | Edit::Gain(_) | Edit::Mute
+            )
+        {
+            return next.apply(self.selected, op);
+        }
+        let lead = self.selected_sound();
+        if self.marks.is_empty() {
+            return Err("请先选中音块");
+        }
+        let mute = self
+            .marks
+            .iter()
+            .any(|&id| next.sound(id).is_some_and(|s| !s.muted));
+        for &id in &self.marks {
+            let s = next.sound(id).ok_or("请先选中音块")?;
+            let edit = match op {
+                Edit::Instrument(by) => {
+                    let target = (lead.instrument as i16 + by as i16)
+                        .rem_euclid(Instrument::ALL.len() as i16);
+                    Edit::Instrument(target as i8 - s.instrument as i8)
+                }
+                Edit::Mute if s.muted == mute => continue,
+                _ => op,
+            };
+            next.apply(id, edit)?;
+        }
+        Ok(self.selected)
+    }
+    fn mark(&mut self, id: Id, add: bool) {
+        if self.score.sound(id).is_none() || self.marks.contains(&id) == add {
+            return;
+        }
+        if add {
+            self.marks.push(id);
+            self.selected = id;
+        } else {
+            self.marks.retain(|&other| other != id);
+            if self.selected == id
+                && let Some(&last) = self.marks.last()
+            {
+                self.selected = last;
+            }
+        }
+        self.message = HINT;
+    }
     fn current(&self) -> Snapshot {
-        (self.score.clone(), self.selected, self.preset)
+        (self.score.clone(), self.selected, self.preset, self.insert)
     }
     fn push(&mut self) {
         if self.past.len() == HISTORY {
@@ -172,7 +246,19 @@ impl Editor {
         self.future.clear();
     }
     fn replace(&mut self, next: Snapshot, restart: bool) {
-        (self.score, self.selected, self.preset) = next;
+        let new_bar = self.score.page != next.0.page;
+        (self.score, self.selected, self.preset, self.insert) = next;
+        self.flight = None;
+        if new_bar {
+            self.marks.clear();
+        }
+        self.marks.retain(|id| self.score.sound(*id).is_some());
+        if self.pane == Pane::Select
+            && !self.marks.is_empty()
+            && !self.marks.contains(&self.selected)
+        {
+            self.marks = vec![self.selected];
+        }
         self.revision = self.revision.wrapping_add(1);
         self.can_undo = !self.past.is_empty();
         self.can_redo = !self.future.is_empty();
@@ -185,6 +271,119 @@ impl Editor {
 }
 #[model]
 impl Editor {
+    pub fn additive(&mut self, down: bool) {
+        self.additive = down;
+    }
+    pub fn select_set(&mut self, same_voice: bool) {
+        if self.draft.is_some() || self.focus_mode {
+            return;
+        }
+        if self.pane != Pane::Select {
+            self.show(Pane::Select);
+        }
+        let voice = self.selected_sound().instrument;
+        fn collect(n: &crate::score::Node, voice: Option<Instrument>, out: &mut Vec<Id>) {
+            if let Some(s) = n.sound()
+                && voice.is_none_or(|v| v == s.instrument)
+            {
+                out.push(n.id);
+            }
+            for child in n.children() {
+                collect(child, voice, out);
+            }
+        }
+        self.marks.clear();
+        collect(
+            self.score.active(),
+            same_voice.then_some(voice),
+            &mut self.marks,
+        );
+    }
+    pub fn clear_marks(&mut self) {
+        self.marks.clear();
+    }
+    pub fn shift_octave(&mut self, by: i8) {
+        self.octave = self.octave.saturating_add_signed(by).clamp(1, 5);
+    }
+    pub fn insertion(&mut self) {
+        self.insert = !self.insert;
+    }
+    pub fn paste_phrase(&mut self, text: &str) {
+        if self.pane != Pane::Write || self.draft.is_some() || self.focus_mode {
+            return;
+        }
+        let mut score = (*self.score).clone();
+        let first = score.page;
+        match score.write_phrase(self.selected, self.insert, self.octave, text) {
+            Ok(last) => {
+                self.cancel_drag();
+                self.push();
+                // Let Space play the entire passage after a multi-bar paste.
+                if score.page != first {
+                    score.page = first;
+                    self.pane = Pane::Sound;
+                    let cursor = score.active().focus();
+                    self.replace((Rc::new(score), cursor, None, false), true);
+                } else {
+                    self.replace((Rc::new(score), last, None, true), true);
+                    if !self.selected_sound().muted {
+                        self.audition();
+                    }
+                }
+            }
+            Err(message) => self.notice(message),
+        }
+    }
+    pub fn enter_note(&mut self, degree: u8) {
+        if self.draft.is_some() || self.focus_mode || degree > 8 {
+            return;
+        }
+        if self.pane != Pane::Write {
+            self.show(Pane::Write);
+        }
+        let pitch = self.score.chord().degree_pitch(self.octave, degree);
+        let rev = self.revision;
+        self.action(Action::Edit(Edit::Enter {
+            pitch,
+            insert: self.insert,
+        }));
+        if self.revision != rev || self.message == HINT {
+            if pitch.is_some() {
+                self.audition();
+            } else {
+                self.preview = None;
+                self.flash = None;
+            }
+        }
+    }
+    pub(crate) fn brush_line(
+        &mut self,
+        tiles: Vec<(Id, Tile)>,
+        start: (i32, i32),
+        end: (i32, i32),
+    ) {
+        if self.brush.is_none() {
+            return;
+        }
+        let (sx, sy) = self.brush_tip.unwrap_or(start);
+        let (dx, dy) = (end.0 - sx, end.1 - sy);
+        // Cover even narrow pads when pointer events are coalesced.
+        let steps = (dx.abs().max(dy.abs()) / 6).clamp(1, 600);
+        for i in 0..=steps {
+            if let Some(&(id, _)) = tiles
+                .iter()
+                .find(|(_, tile)| tile.contains(sx + dx * i / steps, sy + dy * i / steps))
+            {
+                self.brush_to(id);
+            }
+        }
+        self.brush_tip = Some(end);
+    }
+    pub fn brush_to(&mut self, id: Id) {
+        if let Some((_, _, add)) = self.brush {
+            self.mark(id, add);
+        }
+    }
     pub fn begin_chord(&mut self, was_playing: bool) {
         if self.draft.is_some() {
             return;
@@ -293,6 +492,11 @@ impl Editor {
         }
     }
     pub(crate) fn feedback(&mut self, dt: u16) {
+        if let Some(f) = &mut self.flight
+            && f.tick(dt)
+        {
+            self.flight = None;
+        }
         if self.delay > 0 {
             self.delay = self.delay.saturating_sub(dt);
             if let (0, Some(k)) = (self.delay, self.hot) {
@@ -342,6 +546,8 @@ impl Editor {
             self.cancel_drag();
             Rc::make_mut(&mut self.score).page = index;
             self.selected = self.score.active().focus();
+            self.marks.clear();
+            self.insert = false;
             self.flash = None;
             self.restart = true;
             self.changed = true;
@@ -353,6 +559,7 @@ impl Editor {
     }
     pub fn follow(&mut self, lap: u32) {
         if self.draft.is_none()
+            && !matches!(self.pane, Pane::Select | Pane::Write)
             && lap > self.seen_lap
             && !self.restart
             && self.score.count() > 1
@@ -372,18 +579,20 @@ impl Editor {
         if self.draft.is_some() {
             return;
         }
-        self.tuning = None;
-        self.hover = 0;
+        self.cancel_drag();
         if matches!(action, Edit(crate::score::Edit::Preset(_))) {
             self.pane = Pane::Sound;
+            self.marks.clear();
+            self.insert = false;
+            self.octave = 4;
         }
         match action {
             Edit(op) => {
                 let mut next = (*self.score).clone();
-                let selected = match next.apply(self.selected, op) {
+                let selected = match self.apply_selection(&mut next, op) {
                     Ok(id) => id,
                     Err(e) => {
-                        self.message = e;
+                        self.notice(e);
                         return;
                     }
                 };
@@ -393,6 +602,9 @@ impl Editor {
                         self.changed = true;
                     }
                     self.selected = selected;
+                    if matches!(op, crate::score::Edit::Enter { .. }) {
+                        self.insert = true;
+                    }
                     return;
                 }
                 self.push();
@@ -409,9 +621,15 @@ impl Editor {
                         | crate::score::Edit::Delete
                         | crate::score::Edit::CopyBar
                         | crate::score::Edit::RemoveBar
+                        | crate::score::Edit::Enter { .. }
                         | crate::score::Edit::Split(_)
                 );
-                self.replace((Rc::new(next), selected, label), restart);
+                let insert = match op {
+                    crate::score::Edit::Enter { .. } => true,
+                    crate::score::Edit::Preset(_) | crate::score::Edit::RemoveBar => false,
+                    _ => self.insert,
+                };
+                self.replace((Rc::new(next), selected, label, insert), restart);
             }
             Undo => {
                 if let Some(previous) = self.past.pop_back() {
@@ -454,7 +672,8 @@ impl Editor {
             Ok(score) => {
                 self.push();
                 let selected = score.active().focus();
-                self.replace((Rc::new(score), selected, None), true);
+                self.replace((Rc::new(score), selected, None, false), true);
+                self.marks.clear();
                 self.pane = Pane::Sound;
                 self.cancel_drag();
                 self.message = "已打开乐谱，撤销可恢复上一个作品";
@@ -485,6 +704,10 @@ impl Editor {
     pub fn show(&mut self, pane: Pane) {
         self.cancel_drag();
         self.pane = if self.pane == pane { Pane::Sound } else { pane };
+        self.marks.clear();
+        if self.pane == Pane::Write {
+            self.insert = !self.score.active().children().is_empty();
+        }
         self.message = HINT;
     }
     /// Step through the visible ordering, including rotating groups and rests.
@@ -515,6 +738,17 @@ impl Editor {
             return;
         }
         self.cancel_drag();
+        if self.additive && !self.focus_mode && self.pane != Pane::Select {
+            self.show(Pane::Select);
+            self.marks.push(self.selected);
+        }
+        if self.pane == Pane::Select {
+            self.mark(id, !self.marks.contains(&id));
+            return;
+        }
+        if self.pane == Pane::Write {
+            self.insert = false;
+        }
         if matches!(self.pane, Pane::Library | Pane::Files) {
             self.pane = Pane::Sound;
         }
@@ -552,6 +786,10 @@ impl Editor {
         }
     }
     pub fn tweak(&mut self, op: Edit) {
+        if self.pane == Pane::Select && self.marks.is_empty() {
+            self.notice("请先选中音块");
+            return;
+        }
         self.action(Action::Edit(op));
         if matches!(
             op,
@@ -571,6 +809,12 @@ impl Editor {
         let target = chord.ring_pitch(pitch, key);
         self.tweak(Edit::Pitch(target as i8 - pitch as i8));
     }
+    pub fn grab(&mut self, id: Id) {
+        self.drag(id);
+        if let Some(t) = &mut self.tuning {
+            t.axis = Axis::Swap;
+        }
+    }
     pub fn drag(&mut self, id: Id) {
         if self.draft.is_some() {
             return;
@@ -578,13 +822,21 @@ impl Editor {
         let Some(sound) = self.score.sound(id) else {
             return;
         };
+        self.cancel_drag();
+        if self.pane == Pane::Select {
+            self.brush_tip = None;
+            let add = !self.marks.contains(&id);
+            self.brush = Some((self.marks.clone(), self.selected, add));
+            self.mark(id, add);
+            return;
+        }
         self.selected = id;
         self.hover = 0;
         self.message = HINT;
         self.tuning = Some(Tuning {
             id,
             sound,
-            axis: if self.pane == Pane::Layout {
+            axis: if matches!(self.pane, Pane::Layout | Pane::Write) {
                 Axis::Swap
             } else {
                 Axis::Free
@@ -639,14 +891,32 @@ impl Editor {
             self.audition();
         }
     }
+    pub(crate) fn carry(&mut self, origin: Tile, x: i32, y: i32, hit: Id) {
+        let Some(t) = self.tuning else { return };
+        let mut f = self.flight.unwrap_or_else(|| Flight::pick(t.id, origin));
+        f.follow(x, y, self.portrait);
+        self.hover = hit;
+        self.flight = Some(f);
+    }
+    pub(crate) fn set_flight(&mut self, flight: Flight) {
+        self.flight = Some(flight);
+    }
     pub fn target(&mut self, id: Id) {
         self.hover = id;
     }
     pub fn cancel_drag(&mut self) {
+        if let Some((marks, selected, _)) = self.brush.take() {
+            self.marks = marks;
+            self.selected = selected;
+        }
+        self.flight = None;
         self.tuning = None;
         self.hover = 0;
     }
     pub fn release(&mut self, target: Id) {
+        if self.brush.take().is_some() {
+            return;
+        }
         let Some(t) = self.tuning.take() else { return };
         self.hover = 0;
         let Some(start) = self.score.sound(t.id) else {
@@ -705,19 +975,26 @@ pub fn bind(
     }
 }
 
-fn under<'a>(
-    x: Fixed,
-    y: Fixed,
+fn rectangles<'a>(
     pads: impl IntoIterator<Item = (Entity, &'a Pad)>,
     outputs: &Outputs<LayoutGeometry>,
-) -> Id {
+) -> Vec<(Id, Tile)> {
     pads.into_iter()
-        .find_map(|(entity, pad)| {
+        .filter_map(|(entity, pad)| {
             let g = outputs.get(entity)?;
             let p = g.transform().apply_rect(g.border_rect())?;
-            (x >= p[0].x && x < p[2].x && y >= p[0].y && y < p[2].y).then_some(pad.0)
+            let (x, y) = (p[0].x.to_int(), p[0].y.to_int());
+            Some((
+                pad.0,
+                Tile {
+                    x,
+                    y,
+                    w: p[2].x.to_int() - x,
+                    h: p[2].y.to_int() - y,
+                },
+            ))
         })
-        .unwrap_or(0)
+        .collect()
 }
 #[event]
 pub fn moving(
@@ -726,10 +1003,22 @@ pub fn moving(
     pads: query!(Entity, Pad),
     outputs: res!(Outputs<LayoutGeometry>),
 ) {
-    if d.pane() == Pane::Layout {
-        d.target(under(e.x, e.y, pads, &outputs));
-    } else {
+    if d.pane() != Pane::Select && !d.tuning().is_some_and(|t| t.axis == Axis::Swap) {
         d.tune(e.dx.to_int(), e.dy.to_int());
+        return;
+    }
+    let (x, y) = (e.x.to_int(), e.y.to_int());
+    let tiles = rectangles(pads, &outputs);
+    let hit = tiles
+        .iter()
+        .find(|(_, tile)| tile.contains(x, y))
+        .map_or(0, |&(id, _)| id);
+    if d.pane() == Pane::Select {
+        d.brush_line(tiles, (x - e.dx.to_int(), y - e.dy.to_int()), (x, y));
+    } else if let Some(t) = d.tuning()
+        && let Some(&(_, origin)) = tiles.iter().find(|(id, _)| *id == t.id)
+    {
+        d.carry(origin, x, y, hit);
     }
 }
 #[event]
@@ -739,7 +1028,18 @@ pub fn dropped(
     pads: query!(Entity, Pad),
     outputs: res!(Outputs<LayoutGeometry>),
 ) {
-    d.release(under(e.x, e.y, pads, &outputs));
+    let hit = rectangles(pads, &outputs)
+        .into_iter()
+        .find(|(_, tile)| tile.contains(e.x.to_int(), e.y.to_int()));
+    let flight = d.flight().filter(|f| !f.landing);
+    if d.pane() == Pane::Select {
+        d.brush_to(hit.map_or(0, |v| v.0));
+    }
+    d.release(hit.map_or(0, |v| v.0));
+    if let Some(mut f) = flight {
+        f.land(hit);
+        d.set_flight(f);
+    }
 }
 
 // Turn the page just after the playhead wraps, so the following scan sees

@@ -101,6 +101,16 @@ impl Reflow {
     pub fn file_error(&self) {
         self.1.notice("无法打开文件，请检查格式及大小");
     }
+    pub fn paste_phrase(&self, text: &str) -> bool {
+        if self.1.pane() != editor::Pane::Write || self.1.draft().is_some() || self.1.focus_mode() {
+            return false;
+        }
+        self.1.paste_phrase(text);
+        true
+    }
+    pub fn additive(&self, down: bool) {
+        self.1.additive(down);
+    }
     pub fn key(&self, key: &str) {
         use crate::studio::Key::*;
         if let Some(draft) = self.1.draft() {
@@ -112,7 +122,22 @@ impl Reflow {
             }
             return;
         }
+        use crate::editor::Pane;
         let control = match key {
+            "escape" if self.1.tuning().is_some() || self.1.flight().is_some() => {
+                return self.1.cancel_drag();
+            }
+            "all" => AllPads,
+            "same" => Similar,
+            "v" if !self.1.focus_mode() => Tab(Pane::Select),
+            "n" if !self.1.focus_mode() => Tab(Pane::Write),
+            "z" if self.1.pane() == Pane::Write => Octave(-1),
+            "x" if self.1.pane() == Pane::Write => Octave(1),
+            "-" if self.1.pane() == Pane::Write => Lengthen,
+            "i" if self.1.pane() == Pane::Write => Insertion,
+            digit if digit.len() == 1 && matches!(digit.as_bytes()[0], b'0'..=b'8') => {
+                Degree(digit.as_bytes()[0] - b'0')
+            }
             "h" => Harmony,
             "semitone-up" => return self.1.tweak(score::Edit::Pitch(1)),
             "semitone-down" => return self.1.tweak(score::Edit::Pitch(-1)),

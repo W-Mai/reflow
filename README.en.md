@@ -27,6 +27,18 @@ Select **EN** in the header. The language choice is saved locally when browser s
 
 Each demo has eight bars. Click a number to jump to a bar, or use the controls on the right to copy or remove it. In portrait mode use the arrows beside the bar number to turn pages and **Layout** to copy or remove a bar. A score holds up to 16 bars. Tempo, beat count, gap and scan direction apply to the whole score.
 
+## Enter a melody
+
+Choose **New**, then tap the keyboard icon or press **N**. Type `1 3 5 8`. On a G minor bar those degrees play G, Bb, D and G.
+
+- **1–8** enter notes, **0** adds a rest, **-** extends the note one unit, and **Z / X** shift the octave. Tap a pad to overwrite it on the next key, then keep inserting in scan order. **I** toggles insert and overwrite.
+- Paste `1155665- | 4433221-` in the keyboard panel. Each barline inserts a new measure and keeps later bars intact. Play with Space or undo the whole paste in one step.
+- **V** opens multi-select. Tap or swipe over pads, then choose an instrument. Shift-click to add to an existing selection. **Shift + V** matches the selected instrument. **Cmd/Ctrl + A** selects the current bar. Adjust pitch, gain and mute together. **Esc** returns to Sound.
+- Drag the six-dot grip to swap sounds. In Layout or Melody, drag anywhere on the pad. Drop in a gap to return it. The timing of each slot stays put.
+- Playback loops the active bar in Melody and multi-select. Switch back to Sound to hear the whole score.
+
+[Watch the 14-second editing walkthrough with sound](docs/editing.mp4)
+
 ## Take the same phrase from C to G
 
 [Watch the 17-second walkthrough](docs/chords.mp4) · [Two-bar score](docs/C-to-G.json)

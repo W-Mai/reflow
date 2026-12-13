@@ -75,6 +75,65 @@ fn pitch_key(d: model!(Editor), key: u8) -> Entity {
     }
 }
 
+fn marked(d: &EditorHandle, id: Id) -> bool {
+    if d.pane() == Pane::Select {
+        d.marks().contains(&id)
+    } else {
+        d.selected() == id
+    }
+}
+fn vacant(d: &EditorHandle, id: Id) -> bool {
+    d.flight().is_some_and(|f| f.hides(id))
+}
+fn fill(d: &EditorHandle, id: Id, lit: bool) -> Color {
+    let p = palette(d);
+    if vacant(d, id) {
+        return mix(p.canvas, p.line, 36);
+    }
+    let base = p.pad(current(d, id), lit);
+    if d.hover() == id {
+        mix(base, p.primary, 65)
+    } else if d.pane() == Pane::Select && marked(d, id) {
+        mix(base, p.primary, 38)
+    } else {
+        base
+    }
+}
+// An independent drag surface keeps pitch and volume gestures on the pad itself.
+#[compose]
+fn grip(d: model!(Editor), id: Id, phone: bool) -> Entity {
+    let size = if phone { 94 } else { 38 };
+    let unit = if phone { 9 } else { 4 };
+    let over = Signal::new(false);
+    let hover = over.clone();
+    let shade = over.clone();
+    ui! {
+        Stack(frame:size,top:3,left:@(width,height){width},translate_x:-(size+3),
+            visible:@(width,height){width>=112 && height>=68}) [TouchAction::None]
+            on HoverChanged {hover.set(event.hovered);}
+            on Tap {d.tap(id);}
+            on DragStart {d.grab(id);}
+            on DragMove(moving::callback(d.clone()))
+            on DragEnd(dropped::callback(d.clone()))
+            on DragCancel {d.cancel_drag();}
+        {
+            Row(style:StylePreset::OVERLAY,align:AlignItems::Center,justify:JustifyContent::Center,gap:unit,
+                visible:${!vacant(&d,id)},border_radius:size/3,
+                scale:${if over.get(){1.09}else{1.0}},
+                bg_color:${if shade.get(){palette(&d).selected}else{Color::rgba(0,0,0,0)}},
+                animate:(scale=SNAPPY,bg_color=SNAPPY))[IgnoreHitTest] {
+                walk ${0..2} with col by col {
+                    Column(gap:unit)[IgnoreHitTest]{
+                        walk ${0..3} with row by row {
+                            View(frame:unit,border_radius:unit,bg_color:${palette(&d).secondary})[IgnoreHitTest]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 #[compose]
 fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
     let weight = d.score().node(id).weight as i32;
@@ -84,7 +143,7 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
     ui! {
         Stack (
             grow: weight, min_width:46,min_height:${scaled(&d,34)},
-            bg_color: ${ palette(&d).pad(current(&d,id),glow.get()) },
+            bg_color: ${ fill(&d,id,glow.get()) },
             container:true, clip_children:true, border_radius:14,
             animate:(bg_color = SNAPPY)
         ) [voice,Pad(id), TouchAction::None]
@@ -98,20 +157,20 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
           on DragEnd(dropped::callback(d.clone()))
           on DragCancel {d.cancel_drag();}
         {
-            View(style:StylePreset::OVERLAY,
+            View(style:StylePreset::OVERLAY,visible:${!vacant(&d,id)},
                 scale:${if d.pressed_pad()==id{0.93}else if d.hot_pad()==id{1.045}else{1.0}},
                 animate:(scale=SNAPPY)) [
                 Print::new(d.clone(),t.clone(),id,pulse), IgnoreHitTest
             ]
-            if ${!d.focus_mode() && !current(&d,id).muted} {
+            if ${!d.focus_mode() && !vacant(&d,id) && !current(&d,id).muted} {
                 Text(left:10,top:6,text:${label(&d,current(&d,id))},capacity:10,
                     font_size:${if d.portrait(){31}else{16}},
-                    visible:@(width,height){width>=106 && height>=68},
+                    visible:@(width,height){width>=56 && height>=58},
                     text_color:${palette(&d).text})[IgnoreHitTest]
             }
             // Mount twelve interactive keys only on the selected pad. Cached
             // branches would retain every dial, even on dense drum tracks.
-            walk ${(!d.focus_mode() && !d.portrait() && d.selected()==id &&
+            walk ${(!d.focus_mode() && !d.portrait() && d.selected()==id && !vacant(&d,id) &&
                 matches!(d.pane(),Pane::Sound|Pane::Guide)).then_some(id)} with focused by focused {
                 Stack(visible:@(width,height){playable(width,height)},
                     left:@(width,height){(width-width.min(height))/2+Fixed::from_int(8)},
@@ -124,10 +183,21 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
                     }
                 }
             }
+            walk ${(!d.focus_mode() && d.pane()==Pane::Sound && d.score().group(id).is_some()).then_some(d.portrait())} with phone by phone{
+                grip(d.clone(),id,phone)
+            }
+            if ${d.pane()==Pane::Select && marked(&d,id)}{
+                View(left:@(width,height){width},translate_x:${if d.portrait(){-33}else{-21}},top:7,
+                    width:${if d.portrait(){24}else{13}},height:${if d.portrait(){24}else{13}},border_radius:14,
+                    bg_color:${palette(&d).primary})[IgnoreHitTest]
+            }
+            if ${d.pane()==Pane::Write && d.selected()==id && !vacant(&d,id)}{
+                View(left:8,top:4,width:${if d.portrait(){44}else{24}},height:${if d.portrait(){6}else{3}},border_radius:3,bg_color:${palette(&d).primary})[IgnoreHitTest]
+            }
             View(style:StylePreset::OVERLAY,border_radius:14,
-                border_color:${if d.hover()==id || d.hot_pad()==id {palette(&d).text} else if d.selected()==id {palette(&d).primary}
+                border_color:${if vacant(&d,id){palette(&d).line}else if d.hover()==id{palette(&d).violet}else if d.hot_pad()==id && d.flight().is_none(){palette(&d).text} else if marked(&d,id) {palette(&d).primary}
                     else {mix(palette(&d).canvas,palette(&d).voice(current(&d,id).instrument),48)}},
-                border_width:${if d.hover()==id || d.selected()==id{if d.portrait(){6}else{2}}else if d.portrait(){2}else{1}},
+                border_width:${if d.hover()==id{if d.portrait(){10}else{4}}else if marked(&d,id){if d.portrait(){6}else{2}}else if d.portrait(){2}else{1}},
                 animate:(border_color=SNAPPY))[IgnoreHitTest]
         }
     }
@@ -213,6 +283,46 @@ pub fn board(d: model!(Editor), t: model!(Transport)) -> Entity {
             ) [
                 IgnoreHitTest,
             ]
+        }
+    }
+}
+
+pub(crate) fn flights(d: &EditorHandle) -> Vec<u64> {
+    let Some(f) = d.flight() else {
+        return Vec::new();
+    };
+    let mut keys = Vec::with_capacity(2);
+    if f.back != 0 {
+        keys.push(u64::from(f.back) * 2 + 1);
+    }
+    keys.push(u64::from(f.front) * 2);
+    keys
+}
+fn tile(d: &EditorHandle, back: bool) -> crate::editor::lift::Tile {
+    d.flight().map(|f| f.tile(back)).unwrap_or_default()
+}
+
+#[compose]
+pub(crate) fn flying(d: model!(Editor), t: model!(Transport), key: u64) -> Entity {
+    let back = key & 1 == 1;
+    let id = (key >> 1) as Id;
+    ui! {
+        Stack(left:${tile(&d,back).x},top:${tile(&d,back).y},width:${tile(&d,back).w},height:${tile(&d,back).h},
+            rotate:${if back{Fixed::ZERO}else{d.flight().map_or(Fixed::ZERO,|f|f.angle())}})[IgnoreHitTest]{
+            walk ${1..=5i32} with layer by layer {
+                View(style:StylePreset::OVERLAY,border_radius:18,
+                    translate_y:${layer*if d.portrait(){7}else{3}},
+                    scale:${1.+0.018*layer as f32},
+                    bg_color:Color::rgba(3,6,25,20))[IgnoreHitTest]
+            }
+            Stack(style:StylePreset::OVERLAY,border_radius:15,clip_children:true,container:true,
+                bg_color:${let p=palette(&d);mix(p.surface,p.voice(current(&d,id).instrument),if back{22}else{44})},
+                border_color:${if back{palette(&d).line}else{palette(&d).primary}},
+                border_width:${if d.portrait(){5}else{2}})[IgnoreHitTest]{
+                View(style:StylePreset::OVERLAY)[Print::new(d.clone(),t.clone(),id,Signal::new(None)),IgnoreHitTest]
+                Text(left:10,top:7,text:${label(&d,current(&d,id))},capacity:10,visible:@(width,height){width>=82 && height>=60},
+                    font_size:${if d.portrait(){31}else{16}},text_color:${palette(&d).text})[IgnoreHitTest]
+            }
         }
     }
 }

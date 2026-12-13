@@ -1,10 +1,13 @@
 #[path = "phone.rs"]
 mod phone;
 use self::Key::*;
-use crate::board::board;
+use crate::board::{board, flying};
+#[path = "input.rs"]
+mod input;
 use crate::editor::{Action, Editor, EditorHandle, HINT, Pane};
 use crate::glyph::Glyph;
 use crate::harmony::{Change, Chord, Quality, ROOTS};
+use input::{batch_panel, degree_name, write_panel};
 #[path = "chord_picker.rs"]
 mod chord_picker;
 use crate::music::{Direction, Instrument, Transport, TransportHandle};
@@ -16,7 +19,7 @@ use crate::score::{
 use crate::theme::palette;
 use crate::words::{name, pair, tr};
 use Dial::{Gap, Pitch, Tempo, Weight};
-use Pane::{Files, Guide, Layout, Library, Sound};
+use Pane::{Files, Guide, Layout, Library, Select, Sound, Write};
 use chord_picker::{picker, target};
 use mirui::prelude::*;
 use mirui::ui::{
@@ -60,6 +63,14 @@ impl Dial {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Key {
+    Degree(u8),
+    Octave(i8),
+    Lengthen,
+    Insertion,
+    AllPads,
+    Similar,
+    ClearMarks,
+    Level(i8),
     Harmony,
     Root(u8),
     Kind(Quality),
@@ -109,6 +120,7 @@ impl Key {
     }
     fn active(self, d: &EditorHandle) -> bool {
         match self {
+            Insertion => d.insert(),
             Harmony => true,
             Root(i) => target(d).root == i,
             Kind(q) => target(d).quality == q,
@@ -116,8 +128,21 @@ impl Key {
             Tab(p) => d.pane() == p,
             Demo(i) => d.score().track == Some(i),
             Bar(i) => d.score().page == i,
+            Voice(i) if d.pane() == Select => {
+                let s = d.score();
+                let ids = d.marks();
+                !ids.is_empty()
+                    && ids
+                        .iter()
+                        .all(|&id| s.sound(id).is_some_and(|v| v.instrument as usize == i))
+            }
             Voice(i) => note(d).instrument as usize == i,
             Orbit => d.score().group(d.selected()).is_some_and(|n| n.orbit()),
+            Mute if d.pane() == Select => {
+                let s = d.score();
+                let ids = d.marks();
+                !ids.is_empty() && ids.iter().all(|&id| s.sound(id).is_some_and(|v| v.muted))
+            }
             Mute => note(d).muted,
             _ => false,
         }
@@ -126,6 +151,33 @@ impl Key {
         tr(
             d,
             match self {
+                Insertion => {
+                    if d.insert() {
+                        "插入 / 覆盖"
+                    } else {
+                        "覆盖 / 插入"
+                    }
+                }
+                Degree(0) => "休止",
+                Degree(i) => return degree_name(d, i),
+                Octave(n) => {
+                    if n < 0 {
+                        "低八度 Z"
+                    } else {
+                        "高八度 X"
+                    }
+                }
+                Lengthen => "延长一格",
+                AllPads => "全选本小节",
+                Similar => "选同音色",
+                ClearMarks => "清空选择",
+                Level(n) => {
+                    if n < 0 {
+                        "减小音量"
+                    } else {
+                        "增大音量"
+                    }
+                }
                 Harmony => "小节和弦",
                 Root(i) => return ROOTS[i as usize].into(),
                 Kind(q) => match q {
@@ -187,7 +239,7 @@ impl Key {
                 Turn => "行列互换",
                 Orbit => "每轮换位",
                 Mute => {
-                    if note(d).muted {
+                    if self.active(d) {
                         "取消静音"
                     } else {
                         "静音"
@@ -214,6 +266,8 @@ impl Key {
                 Tab(p) => match p {
                     Library => "示例",
                     Sound => "声音",
+                    Write => "写旋律 1-8",
+                    Select => "多选 / 滑选",
                     Layout => "布局",
                     Guide => "读图",
                     Files => "导出",
@@ -286,6 +340,14 @@ impl Key {
         d.pulse(self);
         let edit = |op| d.action(Action::Edit(op));
         match self {
+            Degree(i) => d.enter_note(i),
+            Octave(n) => d.shift_octave(n),
+            Insertion => d.insertion(),
+            Lengthen => edit(Edit::Weight(1)),
+            AllPads => d.select_set(false),
+            Similar => d.select_set(true),
+            ClearMarks => d.clear_marks(),
+            Level(n) => d.tweak(Edit::Gain(n)),
             Harmony => {
                 d.begin_chord(t.running());
                 t.stop();
@@ -521,6 +583,7 @@ fn header(d: model!(Editor), t: model!(Transport)) -> Entity {
                 View(frame:(1,24),bg_color:${palette(&d).line})
                 button(d.clone(),t.clone(),Undo,44,44)
                 button(d.clone(),t.clone(),Redo,44,44)
+                button(d.clone(),t.clone(),Tab(Guide),38,44)
             }else{
                 Text(text:${title(&d)},capacity:40,font_size:17,text_color:${palette(&d).secondary})
             }
@@ -582,11 +645,11 @@ fn sound_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
         Row(grow:1,height:54,gap:4,align:AlignItems::Center){
             dial(d.clone(),t.clone(),Pitch,146,44)
             button(d.clone(),t.clone(),Mute,44,44)
-            volume(d.clone(),120,16)
+            volume(d.clone(),95,16)
             Text(width:49,text:${format!("{}%",note(&d).gain)},capacity:8,font_size:15,text_color:${palette(&d).secondary})
             Spacer()
             walk ${0..Instrument::ALL.len()} with i by i{
-                button(d.clone(),t.clone(),Voice(i),42,46)
+                button(d.clone(),t.clone(),Voice(i),40,46)
             }
             Spacer()
             button(d.clone(),t.clone(),Split(false),50,46)
@@ -601,14 +664,17 @@ fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
         Row(height:74,padding:(10,0),gap:6,align:AlignItems::Center,border_radius:19,bg_color:${palette(&d).surface}){
             button(d.clone(),t.clone(),Tab(Sound),46,46)
             button(d.clone(),t.clone(),Tab(Layout),46,46)
-            button(d.clone(),t.clone(),Tab(Guide),46,46)
+            button(d.clone(),t.clone(),Tab(Write),46,46)
+            button(d.clone(),t.clone(),Tab(Select),46,46)
             View(frame:(1,30),bg_color:${palette(&d).line})
             match ${d.pane()}{
+                Pane::Select=>{batch_panel(d.clone(),t.clone(),false)}
+                Pane::Write=>{write_panel(d.clone(),t.clone(),false)}
                 Pane::Sound=>{sound_panel(d.clone(),t.clone())}
                 Pane::Library=>{
                     Row(grow:1,align:AlignItems::Center,justify:JustifyContent::Center,gap:10){
                         walk ${0..TITLES.len()} with i by i{
-                            button(d.clone(),t.clone(),Demo(i),221,52)
+                            button(d.clone(),t.clone(),Demo(i),208,52)
                         }
                     }
                 }
@@ -636,8 +702,8 @@ fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
                 }
                 Pane::Guide=>{
                     Column(grow:1,gap:6,padding:(14,0)){
-                        Text(text:${tr(&d,"点按试听   /   上下调音高   /   左右调音量   /   布局中拖动交换")},capacity:136,font_size:16,text_color:${palette(&d).text})
-                        Text(text:${tr(&d,"亮点指音名，花瓣数指八度，开合指音量   /   F 专注   /   空格播放")},capacity:136,font_size:15,text_color:${palette(&d).secondary})
+                        Text(text:${tr(&d,"1-8 写音   0 休止   - 延长   Z/X 八度   /   N 粘贴数字谱，用 | 分节")},capacity:136,font_size:16,text_color:${palette(&d).text})
+                        Text(text:${tr(&d,"V 滑选   Shift+V 选同音色   /   拖六点手柄交换   /   上下调音高，左右调音量")},capacity:136,font_size:15,text_color:${palette(&d).secondary})
                     }
                 }
             }
@@ -656,6 +722,9 @@ pub fn studio(d: model!(Editor), t: model!(Transport)) {
             board(d.clone(),t.clone())
             if ${d.portrait()&&!d.focus_mode()}{phone_panel(d.clone(),t.clone())}
             if ${!d.portrait()&&!d.focus_mode()}{inspector(d.clone(),t.clone())}
+            walk ${crate::board::flights(&d)} with item by item{
+                flying(d.clone(),t.clone(),item)
+            }
             walk ${d.draft().is_some().then_some(d.portrait())} with phone by phone{
                 picker(d.clone(),t.clone(),phone)
             }

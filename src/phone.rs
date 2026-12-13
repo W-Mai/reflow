@@ -44,17 +44,25 @@ pub(super) fn phone_strip(d: model!(Editor), t: model!(Transport)) -> Entity {
 pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
         Column(height:540,padding:(16,20),gap:30,bg_color:${palette(&d).surface},border_radius:40,align:AlignItems::Stretch){
-            Row(height:124,align:AlignItems::Center,gap:14){
+            Row(height:124,align:AlignItems::Center,gap:12){
                 button(d.clone(),t.clone(),Tab(Sound),124,124)
                 button(d.clone(),t.clone(),Tab(Layout),124,124)
                 button(d.clone(),t.clone(),Tab(Files),124,124)
-                button(d.clone(),t.clone(),Tab(Guide),124,124)
+                button(d.clone(),t.clone(),Tab(Write),124,124)
+                button(d.clone(),t.clone(),Tab(Select),124,124)
                 Spacer()
-                button(d.clone(),t.clone(),Mute,124,124)
-                button(d.clone(),t.clone(),Split(false),136,124)
-                button(d.clone(),t.clone(),Split(true),136,124)
+                if ${matches!(d.pane(),Pane::Write|Pane::Select)}{
+                    button(d.clone(),t.clone(),Tab(Guide),112,124)
+                    button(d.clone(),t.clone(),Copy,124,124)
+                }else{
+                    button(d.clone(),t.clone(),Mute,114,124)
+                    button(d.clone(),t.clone(),Split(false),124,124)
+                    button(d.clone(),t.clone(),Split(true),124,124)
+                }
             }
             match ${d.pane()}{
+                Pane::Select=>{batch_panel(d.clone(),t.clone(),true)}
+                Pane::Write=>{write_panel(d.clone(),t.clone(),true)}
                 Pane::Library=>{
                     Column(gap:18,align:AlignItems::Stretch){
                         Row(gap:16){
@@ -107,9 +115,10 @@ pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
                 Pane::Files=>{
                     Column(gap:34,align:AlignItems::Stretch){
                         Row(height:144,gap:20,align:AlignItems::Center,justify:JustifyContent::Center){
-                            button(d.clone(),t.clone(),Open,348,144)
-                            button(d.clone(),t.clone(),Json,348,144)
-                            button(d.clone(),t.clone(),Wave,348,144)
+                            button(d.clone(),t.clone(),Open,257,144)
+                            button(d.clone(),t.clone(),Json,257,144)
+                            button(d.clone(),t.clone(),Wave,257,144)
+                            button(d.clone(),t.clone(),Tab(Guide),257,144)
                         }
                         Row(gap:20){
                             button(d.clone(),t.clone(),Rust,534,144)
@@ -120,7 +129,7 @@ pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
                 Pane::Guide=>{
                     Column(padding:(22,0),gap:18){
                         walk ${0..4usize} with i by i{
-                            Text(text:${tr(&d,["点按试听，长按图标看名称","上下调音高，左右调音量","亮点指音名，花瓣数指八度","布局中拖动音块交换声音"][i])},
+                            Text(text:${tr(&d,["琴键写音，0 休止，箭头延长","上下调音高，左右调音量","多选时滑过音块，再点乐器","拖六点手柄交换，长按图标看名称"][i])},
                                 font_size:42,capacity:120,text_color:${palette(&d).text})
                         }
                     }

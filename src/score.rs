@@ -52,6 +52,11 @@ pub enum Content {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Edit {
     Split(bool),
+    /// Enter a note (or a rest), replacing the cursor or inserting in scan order.
+    Enter {
+        pitch: Option<u8>,
+        insert: bool,
+    },
     Turn,
     Orbit,
     Delete,
@@ -278,6 +283,57 @@ impl Score {
     pub fn node(&self, id: Id) -> &Node {
         self.active().find(id).unwrap_or(self.active())
     }
+    /// Insert a numeric phrase as a single transaction. Each explicit barline
+    /// creates a fresh measure with the same chord, leaving later bars intact.
+    pub fn write_phrase(
+        &mut self,
+        id: Id,
+        insert: bool,
+        octave: u8,
+        text: &str,
+    ) -> Result<Id, &'static str> {
+        const INVALID: &str = "请用 0-8 写音，- 延长，| 分节";
+        if text.len() > 2048 {
+            return Err("文件过大");
+        }
+        let mut score = self.clone();
+        let mut cursor = id;
+        let mut append = insert;
+        let mut has_note = false;
+        for ch in text.chars().filter(|c| !c.is_whitespace()) {
+            match ch {
+                '0'..='8' => {
+                    let pitch = score.chord().degree_pitch(octave, ch as u8 - b'0');
+                    cursor = score.apply(
+                        cursor,
+                        Edit::Enter {
+                            pitch,
+                            insert: append,
+                        },
+                    )?;
+                    append = true;
+                    has_note = true;
+                }
+                '-' if has_note && score.node(cursor).weight < 8 => {
+                    score.apply(cursor, Edit::Weight(1))?;
+                }
+                '|' if has_note => {
+                    let mut first = score.node(cursor).clone();
+                    first.weight = 1;
+                    score.apply(cursor, Edit::CopyBar)?;
+                    *score.active_mut() = first;
+                    has_note = false;
+                    append = false;
+                }
+                _ => return Err(INVALID),
+            }
+        }
+        if !has_note {
+            return Err(INVALID);
+        }
+        *self = score;
+        Ok(cursor)
+    }
     pub fn apply(&mut self, id: Id, edit: Edit) -> Result<Id, &'static str> {
         use Edit::*;
         // Also accept legacy scores deserialized directly by a host.
@@ -357,6 +413,38 @@ impl Score {
                         }
                     }
                 }
+            }
+            Enter { pitch, insert } => {
+                if let Some(note) = pitch {
+                    if !(24..=96).contains(&note) {
+                        return Err("声音参数有误");
+                    }
+                    sound.pitch = note;
+                    if !sound.instrument.pitched() {
+                        sound.instrument = crate::music::Instrument::Bell;
+                    }
+                    if sound.gain == 0 {
+                        sound.gain = 75;
+                    }
+                }
+                sound.muted = pitch.is_none();
+                if insert {
+                    let new = self.apply(id, Split(self.direction.vertical()))?;
+                    // Split places a pad after the cursor in tree order. For a
+                    // reverse scan, move it before its neighbour instead.
+                    if self.direction.reverse() {
+                        let group = self.active().parent(new).unwrap();
+                        let parent = self.active_mut().find_mut(group).unwrap();
+                        if let Content::Group { children, .. } = &mut parent.content {
+                            let at = children.iter().position(|c| c.id == new).unwrap();
+                            children.swap(at - 1, at);
+                        }
+                    }
+                    selected = new;
+                }
+                let node = self.active_mut().find_mut(selected).unwrap();
+                node.degree = None;
+                node.content = Content::Pad(sound);
             }
             Split(column) => {
                 let next = self.active().highest() + 1;

@@ -16,6 +16,15 @@ macro_rules! outlines {
 
 outlines! {
     CHEVRON:"M5 9L12 16L19 9",CLOSE:"M5 5L19 19M19 5L5 19",
+    KEYS:"M3 4H21Q22 4 22 5V19Q22 20 21 20H3Q2 20 2 19V5Q2 4 3 4Z M7 4V12M9 4V12M15 4V12M17 4V12M8 12V20M16 12V20",
+    MULTI:"M9 3H5Q3 3 3 5V9 M15 3H19Q21 3 21 5V9 M3 15V19Q3 21 5 21H9 M21 15V19Q21 21 19 21H15 M7 12L11 16L17 9",
+    ALL_PADS:"M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z",
+    MATCHING:"M2 10V14 M5 6V18 M8 9V15 M10 12H14 M16 9V15 M19 6V18 M22 10V14",
+    ADD_NOTE:"M3 5H9V19H3Z M14 5H21M14 19H21M17 8V16M13 12H21",
+    REPLACE_NOTE:"M3 4H10V20H3Z M14 6L18 2L22 6 M18 2V17Q18 20 15 20H13",
+    LONGER:"M3 7V17 M21 7V17 M7 12H21 M16 8L21 12L16 16",
+    QUIETER:"M2 9H6L11 5V19L6 15H2Z M15 12H22",
+    LOUDER:"M2 9H6L11 5V19L6 15H2Z M15 12H22 M18.5 8.5V15.5",
     NEW:"M5 20V5Q5 3 7 3H14L19 8V11 M14 3V8H19 M5 20Q5 21 7 21H11 M17 14V22 M13 18H21",
     LIBRARY:"M3 5V19 M7 5V19 M11 5V19 M15 5L21 18",
     FOLDER:"M3 17V6Q3 4 5 4H10L13 7H19Q21 7 21 9 M3 18L6 11H22L19 19Q19 20 17 20H5Q3 20 3 18Z",
@@ -79,7 +88,7 @@ pub fn symbol(
     desk: model!(
         component.d,
         watch(
-            score, selected, light, can_undo, can_redo, pane, focus_mode, hot, draft
+            score, selected, light, can_undo, can_redo, pane, focus_mode, hot, draft, insert, marks
         )
     ),
     clock: model!(component.t, watch(running)),
@@ -87,10 +96,47 @@ pub fn symbol(
 ) {
     use Key::*;
     let theme = colors(desk.light);
-    let sound = desk.score.sound(desk.selected);
+    let selecting = desk.pane == crate::editor::Pane::Select;
+    let muted = if selecting {
+        !desk.marks.is_empty()
+            && desk
+                .marks
+                .iter()
+                .all(|&id| desk.score.sound(id).is_some_and(|s| s.muted))
+    } else {
+        desk.score.sound(desk.selected).is_some_and(|s| s.muted)
+    };
     let key = glyph.key;
     let path = match key {
         New => &NEW,
+        Tab(crate::editor::Pane::Write) => &KEYS,
+        Tab(crate::editor::Pane::Select) => &MULTI,
+        Degree(_) => return,
+        Insertion => {
+            if desk.insert {
+                &ADD_NOTE
+            } else {
+                &REPLACE_NOTE
+            }
+        }
+        Lengthen => &LONGER,
+        Octave(n) => {
+            if n > 0 {
+                &PLUS
+            } else {
+                &MINUS
+            }
+        }
+        Similar => &MATCHING,
+        AllPads => &ALL_PADS,
+        ClearMarks => &CLOSE,
+        Level(n) => {
+            if n > 0 {
+                &LOUDER
+            } else {
+                &QUIETER
+            }
+        }
         Tab(crate::editor::Pane::Library) => &LIBRARY,
         Open => &FOLDER,
         Save => &SAVE,
@@ -144,7 +190,7 @@ pub fn symbol(
         Tab(crate::editor::Pane::Layout) => &LAYOUT,
         Tab(crate::editor::Pane::Guide) => &HELP,
         Mute => {
-            if sound.is_some_and(|s| s.muted) {
+            if muted {
                 &MUTED
             } else {
                 &LOUD
@@ -181,7 +227,13 @@ pub fn symbol(
         }
         Language | Beats | Bar(_) | Root(_) | Kind(_) | Commit(_) => return,
     };
-    let color = if !key.enabled(&desk.score, desk.selected, desk.can_undo, desk.can_redo) {
+    let empty = selecting
+        && desk.marks.is_empty()
+        && matches!(
+            key,
+            Mute | Level(_) | ClearMarks | Voice(_) | Step(crate::studio::Dial::Pitch, _)
+        );
+    let color = if empty || !key.enabled(&desk.score, desk.selected, desk.can_undo, desk.can_redo) {
         theme.disabled
     } else if key == Play {
         theme.canvas
@@ -189,7 +241,7 @@ pub fn symbol(
         [theme.primary, theme.violet, theme.coral, theme.pink][i]
     } else if let Voice(i) = key {
         theme.voice(crate::music::Instrument::ALL[i])
-    } else if matches!(key, Delete | Drop) || key == Mute && sound.is_some_and(|s| s.muted) {
+    } else if matches!(key, Delete | Drop) || key == Mute && muted {
         theme.coral
     } else if matches!(key,Tab(p) if desk.pane==p)
         || desk.hot == Some(key)

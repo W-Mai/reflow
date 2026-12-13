@@ -28,6 +28,22 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         return zh;
     }
     match zh {
+        "插入 / 覆盖" => "Insert / Overwrite",
+        "覆盖 / 插入" => "Overwrite / Insert",
+        "请用 0-8 写音，- 延长，| 分节" => {
+            "Use 0-8 for notes, - to hold and | for a new bar"
+        }
+        "休止" => "Rest",
+        "低八度 Z" => "Octave down Z",
+        "高八度 X" => "Octave up X",
+        "延长一格" => "Hold +1",
+        "全选本小节" => "Select bar",
+        "选同音色" => "Same voice",
+        "清空选择" => "Deselect all",
+        "减小音量" => "Volume down",
+        "增大音量" => "Volume up",
+        "写旋律 1-8" => "Melody 1-8",
+        "多选 / 滑选" => "Multi-select",
         "小节和弦" => "Bar chord",
         "大三和弦" => "Major",
         "小三和弦" => "Minor",
@@ -64,16 +80,18 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         "无法试听，请用排练导出的 MIRX" => "Choose a Reflow MIRX to preview",
         "正在生成音频" => "Rendering audio",
         "我的乐谱" => "My score",
-        "点按试听   /   上下调音高   /   左右调音量   /   布局中拖动交换" => {
-            "Tap to preview   /   Drag up or down for pitch, sideways for volume   /   Drag in Layout to swap"
+        "1-8 写音   0 休止   - 延长   Z/X 八度   /   N 粘贴数字谱，用 | 分节" => {
+            "1-8 Notes    0 Rest    - Hold    Z/X Octave    /    N then paste digits with | between bars"
         }
-        "亮点指音名，花瓣数指八度，开合指音量   /   F 专注   /   空格播放" => {
-            "Dot = note    /    Petals = octave    /    Spread = volume    /    F for focus    /    Space to play"
+        "V 滑选   Shift+V 选同音色   /   拖六点手柄交换   /   上下调音高，左右调音量" => {
+            "V Sweep    Shift+V Same voice    /    Drag the grip to swap, up for pitch, sideways for volume"
         }
-        "点按试听，长按图标看名称" => "Tap a pad. Hold icons for tips.",
+        "琴键写音，0 休止，箭头延长" => "Keys add notes. 0 rests. Arrow holds.",
         "上下调音高，左右调音量" => "Drag vertically for pitch, sideways for volume.",
-        "亮点指音名，花瓣数指八度" => "Dot = note. Petals = octave.",
-        "布局中拖动音块交换声音" => "Drag in Layout to swap sounds.",
+        "多选时滑过音块，再点乐器" => "Select, swipe across pads, tap a voice.",
+        "拖六点手柄交换，长按图标看名称" => {
+            "Drag grips to swap. Hold icons for tips."
+        }
         "打开 JSON / MIRX" => "Open JSON / MIRX",
         "删除音块" => "Delete pad",
         "亮色" => "Light",

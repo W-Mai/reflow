@@ -4,6 +4,16 @@
 
 悬停或长按图标可查看名称。点播放键旁的四角图标或按 **F** 进入专注模式。再点一次或按 **Esc** 返回。
 
+## 连续写旋律
+
+点 **新建**，然后点底栏琴键或按 **N**。试着连敲 `1 3 5 8`。换到 G 小和弦，再敲就会听到 G、Bb、D、G。数字表示当前和弦音阶里的级数，触控键下方写着实际音名。
+
+- **1–8** 写音，**0** 休止，**-** 延长一格，**Z / X** 降升八度。点已有音块后，下一个音会写在这里，之后继续沿扫描方向插入。**I** 切换插入与覆盖。
+- 在琴键面板粘贴 `1155665- | 4433221-`，竖线会在当前位置后插入小节，不覆盖后面的乐谱。空格播放，整次粘贴可一次撤销。
+- **V** 进入多选，点选或滑过音块，再点乐器。按住 **Shift** 点击能保留原来的选择。**Shift + V** 选中本小节同音色的音块，**Cmd/Ctrl + A** 全选本小节。也能批量调音阶、音量或静音。**Esc** 返回声音面板。
+- **拖动** 音块右上角的六点手柄换位。密集的小音块可在布局或琴键面板直接拖。拖到空隙会回到原位。交换保留原槽位的时长。
+- 写旋律或多选时，播放会循环当前小节。回到声音面板即可连续演奏。
+
 ## 第一次演奏
 
 1. 点 **零点偏移** 听贝斯和鼓。点 **停止**，选一块有声音的音块。手机上也可以用 **上一个音** 和 **下一个音**。
@@ -32,6 +42,16 @@ Drop **Bar-2-G.mirx** into Reflow. Press Play to loop the second bar, or **↓ W
 | bar.wav | 立体声干声，直接播放 / Play or import into a DAW |
 | bar.rs | 替换独立 SDK 的 `player/src/bar.rs` / In the separate SDK, replace `player/src/bar.rs` and run `cargo run -- --rust rust.wav` inside `player` |
 | bar.mirx | 在注册了 Reflow 扩展的 MirVM 宿主中加载当前小节 / Load one bar in a MirVM host with ReflowApi |
+
+## Enter a melody
+
+Choose **New**, then tap the keyboard icon or press **N**. Type `1 3 5 8`. On a G minor bar those degrees play G, Bb, D and G.
+
+- **1–8** enter notes, **0** adds a rest, **-** extends the note one unit, and **Z / X** shift the octave. Tap a pad to overwrite it on the next key, then keep inserting in scan order. **I** toggles insert and overwrite.
+- Paste `1155665- | 4433221-` in the keyboard panel. Each barline inserts a new measure and keeps later bars intact. Play with Space or undo the whole paste in one step.
+- **V** opens multi-select. Tap or swipe over pads, then choose an instrument. Shift-click to add to an existing selection. **Shift + V** matches the selected instrument. **Cmd/Ctrl + A** selects the current bar. Adjust pitch, gain and mute together. **Esc** returns to Sound.
+- Drag the six-dot grip to swap sounds. In Layout or Melody, drag anywhere on the pad. Drop in a gap to return it. The timing of each slot stays put.
+- Playback loops the active bar in Melody and multi-select. Switch back to Sound to hear the whole score.
 
 ## First session
 
