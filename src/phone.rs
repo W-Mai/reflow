@@ -71,12 +71,12 @@ pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
                 Pane::Library=>{
                     Column(gap:18,align:AlignItems::Stretch){
                         Row(gap:16){
-                            walk ${if d.encore(){ENCORE..ENCORE+3}else{0..2}} with i by i{
+                            walk ${let page=SHELVES[d.library_page()].clone();page.start..page.end-2} with i by i{
                                 button(d.clone(),t.clone(),Demo(i),if i<ENCORE{536}else{352},160)
                             }
                         }
                         Row(gap:16){
-                            walk ${if d.encore(){ENCORE+3..TITLES.len()}else{2..ENCORE}} with i by i{
+                            walk ${let end=SHELVES[d.library_page()].end;end-2..end} with i by i{
                                 button(d.clone(),t.clone(),Demo(i),352,160)
                             }
                             button(d.clone(),t.clone(),MoreSongs,352,160)
@@ -94,11 +94,7 @@ pub(super) fn phone_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
                             volume(d.clone(),304,44)
                             Text(width:132,text:${format!("{}%",note(&d).gain)},font_size:42,capacity:10,text_color:${palette(&d).secondary})
                         }
-                        Row(height:130,align:AlignItems::Center,gap:10){
-                            walk ${0..Instrument::ALL.len()} with i by i{
-                                button(d.clone(),t.clone(),Voice(i),101,130)
-                            }
-                        }
+                        voices(d.clone(),t.clone(),true)
                     }
                 }
                 Pane::Layout=>{

@@ -65,6 +65,10 @@ const DAY: Palette = Palette {
         rgb(0x6536a3),
         rgb(0x135980),
         rgb(0x6741bd),
+        rgb(0x3f4fc4),
+        rgb(0x02628f),
+        rgb(0xaa2076),
+        rgb(0x42599c),
     ],
 };
 pub(crate) fn colors(light: bool) -> &'static Palette {

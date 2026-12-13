@@ -167,6 +167,10 @@ static LIGHTS: [[GradientStop; 3]; Instrument::ALL.len()] = [
     gradient(185, 138, 251),
     gradient(125, 181, 246),
     gradient(210, 137, 255),
+    gradient(113, 105, 255),
+    gradient(45, 186, 255),
+    gradient(255, 90, 206),
+    gradient(157, 192, 255),
 ];
 static SQUARE: Path = path!("M -120 -120 H 120 V 120 H -120 Z");
 fn haze(i: usize) -> Paint {

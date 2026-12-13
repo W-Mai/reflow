@@ -77,7 +77,9 @@ pub struct Editor {
     #[observe]
     pub reading: bool,
     #[observe]
-    pub encore: bool,
+    pub library_page: usize,
+    #[observe]
+    pub kit: Option<bool>,
     #[observe]
     pub light: bool,
     #[observe]
@@ -172,7 +174,8 @@ impl Default for Editor {
             english: false,
             notation: Notation::default(),
             reading: false,
-            encore: true,
+            library_page: 0,
+            kit: None,
             light: false,
             portrait: false,
             viewport_height: crate::H as i32,
@@ -283,6 +286,7 @@ impl Editor {
             self.insert,
             self.marks,
         ) = next;
+        self.kit = None;
         self.flight = None;
         if self.pane != Pane::Select {
             self.box_armed = false;
@@ -592,6 +596,7 @@ impl Editor {
     }
     pub fn select_bar(&mut self, index: usize) {
         if self.draft.is_none() && index < self.score.count() {
+            self.kit = None;
             self.cancel_drag();
             Rc::make_mut(&mut self.score).page = index;
             self.selected = self.score.active().focus();
@@ -631,6 +636,7 @@ impl Editor {
         }
         self.cancel_drag();
         if matches!(action, Edit(crate::score::Edit::Preset(_))) {
+            self.kit = None;
             self.pane = Pane::Sound;
             self.marks.clear();
             self.box_armed = false;
@@ -723,7 +729,10 @@ impl Editor {
         serde_json::to_string(&*self.score).expect("score has a finite tree")
     }
     pub fn flip_library(&mut self) {
-        self.encore = !self.encore;
+        self.library_page = (self.library_page + 1) % songs::SHELVES.len();
+    }
+    pub fn voice_bank(&mut self, kit: bool) {
+        self.kit = Some(kit);
     }
     pub fn rename(&mut self, name: &str) {
         if self.draft.is_some() {
@@ -812,6 +821,7 @@ impl Editor {
         if self.draft.is_some() || self.score.sound(id).is_none() {
             return;
         }
+        self.kit = None;
         self.cancel_drag();
         if self.additive && !self.focus_mode && self.pane != Pane::Select {
             self.show(Pane::Select);

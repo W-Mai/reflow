@@ -21,6 +21,10 @@ pub fn name(d: &EditorHandle, inst: Instrument) -> &'static str {
             "军鼓",
             "Hi-Hat",
             "筝",
+            "通鼓",
+            "边击",
+            "拍手",
+            "强音钹",
         ][inst as usize]
     }
 }
@@ -43,6 +47,8 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         "全曲" => "Song",
         "随和弦" => "Chord",
         "重命名 F2" => "Rename F2",
+        "鼓组" => "Drum kit",
+        "旋律乐器" => "Instruments",
         "切换曲目" => "More songs",
         "请输入 1 至 64 个字符的曲名" => "Enter 1 to 64 characters",
         "框选 B" => "Box select B",

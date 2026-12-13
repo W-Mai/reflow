@@ -115,7 +115,7 @@ Keep both handles. Call `clock.start()` from a user gesture. Use `MountedBar::re
 
 调用 `score.rename("月下渡口")?` 修改当前乐谱。旧文件缺省的 `title` 为空字符串，工作室会根据语言显示示例名或默认名。`reflow::score::songs::song(4)` 取出《渡灯》的独立副本。
 
-Call `score.rename("Moonlit Crossing")?` on a score. An empty `title` uses the localized default. The zither is `Instrument::Zither`. To render all nine editable MIRX files and matching WAVs, run `cargo run --example render_songs --no-default-features --features compiler,render -- target/songs` in the library directory.
+Call `score.rename("Moonlit Crossing")?` on a score. An empty `title` uses the localized default. The zither is `Instrument::Zither`. The drum studies begin at `songs::DRUMS`. The four new sounds are `Instrument::Tom`, `Instrument::Rim`, `Instrument::Clap` and `Instrument::Crash`. To render all fourteen editable MIRX files and matching WAVs, run `cargo run --example render_songs --no-default-features --features compiler,render -- target/songs` in the library directory.
 
 ## 从完整乐谱生成文件 / Build from JSON
 

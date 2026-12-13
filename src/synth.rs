@@ -203,15 +203,48 @@ fn zither(hz: f64, out: &mut [f32]) {
 
 fn drum(inst: Instrument, hz: f64, out: &mut [f32]) {
     let mut rng = Noise(0xb3caf00d);
+    // Leave the original three kit voices bit-for-bit reproducible.
+    if matches!(inst, Tom | Rim | Clap | Crash) {
+        rng.0 ^= (hz * 89.) as u32;
+    }
     let (mut lo, mut hi, mut mid) = (0., 0., 0.);
     let f = match inst {
         Kick => 53. * (hz / 58.).powf(0.4).clamp(0.7, 2.5),
+        Tom => 127. * (hz / 127.).powf(0.76).clamp(0.47, 3.5),
+        Rim => 495. * (hz / 369.).powf(0.48).clamp(0.62, 2.1),
         Snare => 188. * (hz / 147.).powf(0.5).clamp(0.57, 2.2),
         _ => hz,
     };
     let mut phase = 0.;
-    let mut sweep = if inst == Kick { 119. } else { 95. };
-    let fall = (-1. / (RATE as f64 * if inst == Kick { 0.021 } else { 0.008 })).exp();
+    let (mut sweep, bend) = match inst {
+        Kick => (119., 0.021),
+        Tom => (f * 0.31, 0.028),
+        _ => (95., 0.008),
+    };
+    let fall = (-1. / (RATE as f64 * bend)).exp();
+    if inst == Tom {
+        // The lower head rings sympathetically after the initial pitch drop.
+        mode(out, f * 1.59, 0.38, 0.088, 0.2);
+        mode(out, f * 2.17, 0.24, 0.051, 0.4);
+        mode(out, f * 3.13, 0.13, 0.024, 0.);
+    }
+    if inst == Rim {
+        mode(out, f, 0.58, 0.025, 0.);
+        mode(out, f * 2.62, 0.45, 0.021, 0.2);
+        mode(out, f * 4.19, 0.34, 0.012, 0.);
+    }
+    if inst == Crash {
+        // Close but unequal modes beat against the more diffuse bronze tail.
+        let size = (hz / 1320.).powf(0.22).clamp(0.6, 1.6);
+        for ratio in [
+            1., 1.04, 1.51, 1.83, 2.27, 2.66, 3.07, 3.19, 4.48, 5.23, 6.78, 7.52,
+        ] {
+            mode(out, size * 1240. * ratio, 0.052, 0.35 / ratio.sqrt(), ratio);
+        }
+    }
+    let mut hands = 0.;
+    let mut room = 0.;
+    let air = (0.49 * (hz / 330.).powf(0.25)).clamp(0.32, 0.88) as f32;
     if inst == Snare {
         mode(out, f * 1.52, 0.36, 0.055, 0.);
         mode(out, f * 2.13, 0.15, 0.06, 0.3);
@@ -245,6 +278,22 @@ fn drum(inst: Instrument, hz: f64, out: &mut [f32]) {
                     + (hi - lo) * 0.96 * (-t * 19.).exp()
                     + (noise - mid) * 0.25 * (-t * 85.).exp())
                     * 0.86
+            }
+            Tom => *v + 1.18 * base * (-t * 8.8).exp() + (hi - lo) * 0.56 * (-t * 106.).exp(),
+            Rim => *v + (hi - lo) * 0.94 * (-t * 194.).exp(),
+            Clap => {
+                // Four palms arrive slightly apart, with a shared, softer tail.
+                if matches!(i, 0 | 243 | 588 | 836) {
+                    hands = if i == 588 { 1.6 } else { 1.25 };
+                }
+                hands *= 0.994;
+                room += air * (noise - room);
+                (room - lo) * (hands + 1.05 * (-t * 17.).exp()) + (hi - mid) * hands * 0.57
+            }
+            Crash => {
+                let bloom = 1. - 0.56 * (-t * 72.).exp();
+                *v + (noise - mid) * (0.65 * (-t * 7.).exp() + 0.42 * (-t * 2.8).exp()) * bloom
+                    + (mid - lo) * 0.24 * (-t * 3.9).exp()
             }
             Hat => *v + ((noise - mid) * 0.89 + (noise - hi) * 0.75) * (-t * 28.).exp(),
             _ => unreachable!(),
@@ -356,6 +405,15 @@ pub fn mix(s: Sound) -> (f32, f64, f32, f32) {
         Kick => (0.342, 0., 0.009, 0.),
         Snare => (0.247, 0., 0.18, 0.06),
         Hat => (0.147, 0., 0.069, 0.24),
+        Tom => (
+            0.304,
+            0.,
+            0.108,
+            ((48. - f32::from(s.pitch)) * 0.042).clamp(-0.47, 0.47),
+        ),
+        Rim => (0.231, 0., 0.126, -0.22),
+        Clap => (0.325, 0., 0.24, -0.07),
+        Crash => (0.181, 0., 0.26, if s.pitch < 82 { -0.37 } else { 0.38 }),
         Zither => (0.215, 0.18, 0.28, 0.16),
     }
 }
@@ -365,6 +423,10 @@ pub fn sample(s: Sound) -> Vec<f32> {
         Kick => 0.67,
         Snare => 0.43,
         Hat => 0.24,
+        Tom => 0.84,
+        Rim => 0.23,
+        Clap => 0.47,
+        Crash => 1.72,
         Pluck | Bass => 2.6,
         Reed => 5.,
         _ => 4.,
@@ -373,7 +435,7 @@ pub fn sample(s: Sound) -> Vec<f32> {
     let hz = f64::from(s.frequency());
     match s.instrument {
         Zither => zither(hz, &mut out),
-        Kick | Snare | Hat => drum(s.instrument, hz, &mut out),
+        Kick | Snare | Hat | Tom | Rim | Clap | Crash => drum(s.instrument, hz, &mut out),
         _ => instrument(s, hz, &mut out),
     }
     for (i, v) in out.iter_mut().rev().take(RATE / 8).enumerate() {

@@ -9,7 +9,12 @@ pub const FIRST: usize = 7;
 pub const ENCORE: usize = 4;
 #[path = "encore.rs"]
 mod encore;
-pub const TITLES: [(&str, &str); 9] = [
+pub const DRUMS: usize = 9;
+/// Newest scores first in the picker. The stored track numbers never move.
+pub const SHELVES: [std::ops::Range<usize>; 3] = [DRUMS..TITLES.len(), ENCORE..DRUMS, 0..ENCORE];
+#[path = "drums.rs"]
+mod drums;
+pub const TITLES: [(&str, &str); 14] = [
     ("雪落回廊", "Snowfall"),
     ("失重来信", "Weightless"),
     ("越过红线", "Redline"),
@@ -19,10 +24,15 @@ pub const TITLES: [(&str, &str); 9] = [
     ("蓝调末班", "Last Train"),
     ("第五盏灯", "Fifth Light"),
     ("夜航信号", "Nightflight"),
+    ("鬼手", "Palm Trick"),
+    ("碎帧", "Frame Skip"),
+    ("后巷巡游", "Back Alley"),
+    ("七号引擎", "V Seven"),
+    ("狮醒", "Lionheart"),
 ];
 // Home keys, in the same stable order as TITLES. Nightflight opens on
 // Amaj7 but resolves to C# minor, so the first root alone is insufficient.
-pub const TONICS: [u8; TITLES.len()] = [9, 2, 4, 4, 2, 5, 10, 2, 1];
+pub const TONICS: [u8; TITLES.len()] = [9, 2, 4, 4, 2, 5, 10, 2, 1, 2, 2, 2, 2, 2];
 pub const STYLES: [(&str, &str); TITLES.len()] = [
     ("古典", "Classical"),
     ("流行", "Pop"),
@@ -33,9 +43,17 @@ pub const STYLES: [(&str, &str); TITLES.len()] = [
     ("摇摆蓝调", "Swing blues"),
     ("五拍室内乐", "Chamber · 5/4"),
     ("合成器浪潮", "Synthwave"),
+    ("切分放克鼓", "Funk drums"),
+    ("丛林碎拍", "Jungle"),
+    ("拉丁打击乐", "Latin drums"),
+    ("七拍双踩", "Double kick 7/4"),
+    ("醒狮鼓", "Lion drums"),
 ];
 
 pub fn song(index: usize) -> Score {
+    if (DRUMS..TITLES.len()).contains(&index) {
+        return drums::song(index);
+    }
     if index >= ENCORE {
         return encore::song(index);
     }

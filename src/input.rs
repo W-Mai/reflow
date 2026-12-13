@@ -112,11 +112,7 @@ pub(super) fn batch_panel(d: model!(Editor), t: model!(Transport), phone: bool) 
         ui! {
             Column(gap:42,align:AlignItems::Stretch){
                 selection_tools(d.clone(),t.clone(),true)
-                Row(height:148,gap:10,align:AlignItems::Center){
-                    walk ${0..Instrument::ALL.len()} with i by i{
-                        button(d.clone(),t.clone(),Voice(i),99,138)
-                    }
-                }
+                voices(d.clone(),t.clone(),true)
             }
         }
     } else {
@@ -124,9 +120,7 @@ pub(super) fn batch_panel(d: model!(Editor), t: model!(Transport), phone: bool) 
             Row(grow:1,height:54,gap:3,align:AlignItems::Center){
                 selection_tools(d.clone(),t.clone(),false)
                 Spacer()
-                walk ${0..Instrument::ALL.len()} with i by i{
-                    button(d.clone(),t.clone(),Voice(i),36,46)
-                }
+                voices(d.clone(),t.clone(),false)
             }
         }
     }

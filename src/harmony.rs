@@ -79,7 +79,10 @@ pub struct Degree {
 
 impl Instrument {
     pub fn pitched(self) -> bool {
-        !matches!(self, Self::Kick | Self::Snare | Self::Hat)
+        !matches!(
+            self,
+            Self::Kick | Self::Snare | Self::Hat | Self::Tom | Self::Rim | Self::Clap | Self::Crash
+        )
     }
 }
 

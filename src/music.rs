@@ -44,9 +44,14 @@ pub enum Instrument {
     Snare,
     Hat,
     Zither,
+    // Keep earlier MIRX instrument numbers stable.
+    Tom,
+    Rim,
+    Clap,
+    Crash,
 }
 impl Instrument {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 14] = [
         Self::Bell,
         Self::Pluck,
         Self::Glass,
@@ -57,10 +62,15 @@ impl Instrument {
         Self::Snare,
         Self::Hat,
         Self::Zither,
+        Self::Tom,
+        Self::Rim,
+        Self::Clap,
+        Self::Crash,
     ];
     pub fn name(self) -> &'static str {
         [
             "Felt", "Nylon", "Tines", "Bass", "Strings", "Drive", "Kick", "Snare", "Hat", "Zither",
+            "Tom", "Rim", "Clap", "Crash",
         ][self as usize]
     }
 }
@@ -149,6 +159,26 @@ impl Sound {
             }
             Hat => {
                 tone(0, Noise, 22, 13, 0);
+            }
+            Tom => {
+                tone(0, Sine, 245, 88, 0);
+                tone(8, Triangle, 64, 26, 0);
+                tone(20, Noise, 14, 22, 0);
+            }
+            Rim => {
+                tone(0, Triangle, 42, 48, 0);
+                tone(17, Sine, 54, 38, 0);
+                tone(25, Noise, 9, 18, 0);
+            }
+            Clap => {
+                for delay in [0, 10, 22] {
+                    tone(0, Noise, if delay == 22 { 86 } else { 12 }, 28, delay);
+                }
+            }
+            Crash => {
+                tone(0, Noise, 380, 17, 0);
+                tone(11, Noise, 96, 12, 5);
+                tone(21, Sine, 89, 6, 0);
             }
         }
     }

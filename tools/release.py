@@ -61,6 +61,7 @@ def main():
     tracks = (
         "snowfall", "weightless", "redline", "after-hours",
         "lanterns", "sea-mail", "last-train", "fifth-light", "nightflight",
+        "palm-trick", "frame-skip", "back-alley", "v-seven", "lionheart",
     )
     bundle(music, {
         **{f"{i:02} - {name}.mp3": f"docs/audio/{name}.mp3"

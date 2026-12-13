@@ -17,7 +17,7 @@ use crate::notation::{Anchor, Mode};
 use crate::print::{mix, note, pitch};
 use crate::score::{
     Edit, Id, Score,
-    songs::{ENCORE, FIRST, STYLES, TITLES},
+    songs::{ENCORE, FIRST, SHELVES, STYLES, TITLES},
 };
 use crate::theme::palette;
 use crate::words::{name, pair, tr};
@@ -109,6 +109,7 @@ pub(crate) enum Key {
     Delete,
     Turn,
     Orbit,
+    Bank(bool),
     Voice(usize),
     Demo(usize),
     MoreSongs,
@@ -149,6 +150,7 @@ impl Key {
             Tab(p) => d.pane() == p,
             Demo(i) => d.score().track == Some(i) && d.score().title.is_empty(),
             Bar(i) => d.score().page == i,
+            Bank(kit) => drum_bank(d) == kit,
             Voice(i) if d.pane() == Select => {
                 let s = d.score();
                 let ids = d.marks();
@@ -299,6 +301,8 @@ impl Key {
                     Guide => "读图",
                     Files => "导出",
                 },
+                Bank(true) => "鼓组",
+                Bank(false) => "旋律乐器",
                 Voice(i) => name(d, Instrument::ALL[i]),
                 Demo(i) => pair(d, STYLES[i]),
                 MoreSongs => "切换曲目",
@@ -330,7 +334,7 @@ impl Key {
     fn caption(self, d: &EditorHandle) -> String {
         match self {
             Demo(i) => pair(d, TITLES[i]).into(),
-            MoreSongs => if d.encore() { "1 / 2" } else { "2 / 2" }.into(),
+            MoreSongs => format!("{} / {}", d.library_page() + 1, SHELVES.len()),
             Harmony => d.score().chord().symbol(),
             Reading => d.notation().indicator(&d.score()),
             ReadAs(mode) => tr(
@@ -493,6 +497,7 @@ impl Key {
             Delete => edit(Edit::Delete),
             Turn => edit(Edit::Turn),
             Orbit => edit(Edit::Orbit),
+            Bank(kit) => d.voice_bank(kit),
             Voice(i) => d.tweak(Edit::Instrument(i as i8 - note(d).instrument as i8)),
             Demo(i) => {
                 edit(Edit::Preset(i + FIRST));
@@ -743,6 +748,35 @@ fn volume(d: model!(Editor), w: i32, h: i32) -> Entity {
           on DragEnded {d.release(0);} on DragCancelled {d.cancel_drag();}
     }
 }
+fn drum_bank(d: &EditorHandle) -> bool {
+    d.kit().unwrap_or_else(|| !note(d).instrument.pitched())
+}
+fn bank_voices(kit: bool) -> impl Iterator<Item = usize> {
+    Instrument::ALL
+        .into_iter()
+        .filter(move |v| v.pitched() != kit)
+        .map(|v| v as usize)
+}
+
+#[compose]
+fn voices(d: model!(Editor), t: model!(Transport), phone: bool) -> Entity {
+    let (w, h, gap, line) = if phone {
+        (112, 130, 8, 4)
+    } else {
+        (40, 46, 3, 1)
+    };
+    ui! {
+        Row(height:h,gap:gap,align:AlignItems::Center){
+            button(d.clone(),t.clone(),Bank(false),w,h)
+            button(d.clone(),t.clone(),Bank(true),w,h)
+            View(frame:(line,h*2/3),bg_color:${palette(&d).line})
+            walk ${bank_voices(drum_bank(&d))} with i by i{
+                button(d.clone(),t.clone(),Voice(i),w,h)
+            }
+        }
+    }
+}
+
 #[compose]
 fn sound_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
@@ -752,9 +786,7 @@ fn sound_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
             volume(d.clone(),95,16)
             Text(width:49,text:${format!("{}%",note(&d).gain)},capacity:8,font_size:15,text_color:${palette(&d).secondary})
             Spacer()
-            walk ${0..Instrument::ALL.len()} with i by i{
-                button(d.clone(),t.clone(),Voice(i),36,46)
-            }
+            voices(d.clone(),t.clone(),false)
             Spacer()
             button(d.clone(),t.clone(),Split(false),50,46)
             button(d.clone(),t.clone(),Split(true),50,46)
@@ -777,7 +809,7 @@ fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
                 Pane::Sound=>{sound_panel(d.clone(),t.clone())}
                 Pane::Library=>{
                     Row(grow:1,align:AlignItems::Center,justify:JustifyContent::Center,gap:10){
-                        walk ${if d.encore(){ENCORE..TITLES.len()}else{0..ENCORE}} with i by i{
+                        walk ${SHELVES[d.library_page()].clone()} with i by i{
                             button(d.clone(),t.clone(),Demo(i),if i<ENCORE{185}else{146},52)
                         }
                         button(d.clone(),t.clone(),MoreSongs,90,52)

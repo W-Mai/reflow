@@ -8,18 +8,23 @@ The public demo and download below still use 0.4.0. To try this version, build l
 
 Lay out an interface and listen to it play. A pad starts when the playhead reaches its edge. Its length along the scan sets the note duration. Rotate the scan and a melody can become a chord.
 
-![Lanterns with the new zither and demo shelf](docs/encore-en.png)
+![Four percussion rows in Palm Trick and the five drum studies](docs/drums-en.png)
 
-**Start playing**　Open `Reflow.html` from the offline preview or [build it locally](#files-and-building). Select **EN** and choose **Lanterns** to hear the zither trading phrases with the strings. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
+**Start playing**　Open `Reflow.html` from the offline preview or [build it locally](#files-and-building). Select **EN** and choose **Frame Skip**. Listen for the half-time groove in bar 5 and the break kicking back in at bar 9. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
 
-**Mirui Community Edition** · **10 instruments** · **9 editable scores** · **English / 简体中文**
+**Mirui Community Edition** · **14 instruments** · **14 editable scores** · **English / 简体中文**
 
 ## Play and remix
 
-Select **EN** in the header. The language choice is saved locally when browser storage is available. Click the bookshelf icon for **Demos** and pick a track to hear it. Tap **1 / 2** for the original four. The first five previews are full-song MIRX renders. The last four were recorded in the browser.
+Select **EN** in the header. The language choice is saved locally when browser storage is available. Click the bookshelf icon for **Demos** and pick a track to hear it. Page one holds five drum studies. Tap **1 / 3** for the five scores featuring *Lanterns*, then turn the page again for the original four. The first ten previews are full-song MIRX renders. The last four were recorded in the browser.
 
 | Track | Style | Tempo | Listen for |
 | --- | --- | --- | --- |
+| [Palm Trick](docs/audio/palm-trick.mp3) | Funk drums | 106 BPM | Ghost notes weave around the backbeat and answer the kick |
+| [Frame Skip](docs/audio/frame-skip.mp3) | Jungle | 172 BPM | Half time in the middle, then a return to full speed and a triplet break |
+| [Back Alley](docs/audio/back-alley.mp3) | Latin percussion | 116 BPM | A 3–2 clave against a tom line that slips into triplets in bars 5 and 6 |
+| [V Seven](docs/audio/v-seven.mp3) | Double kick | 154 BPM | Seven beats grouped 2+2+3 and 3+2+2, with a triplet kick figure from bar 5 |
+| [Lionheart](docs/audio/lionheart.mp3) | Lion dance drums | 120 BPM | The two-beat roll accelerates through 10, 12 and 14 strokes, then stops on a single hit |
 | [Lanterns](docs/audio/lanterns.mp3) | Chinese folk | 82 BPM | A pentatonic zither melody, an answer in the strings and a sweep into the octave reprise |
 | [Sea Mail](docs/audio/sea-mail.mp3) | Bossa nova | 112 BPM | Nylon guitar syncopation over alternating bass notes |
 | [Last Train](docs/audio/last-train.mp3) | Swing blues | 126 BPM | A walking bass and twelve bars of piano and guitar in B-flat |
@@ -29,6 +34,8 @@ Select **EN** in the header. The language choice is saved locally when browser s
 | [Weightless](https://benign.host/reflow/audio/weightless.mp3) | Pop | 94 BPM | Electric piano over nylon-string arpeggios and soft strings |
 | [Redline](https://benign.host/reflow/audio/redline.mp3) | Rock | 136 BPM | Overdriven fifths, an upper guitar line and fills in bars 4 and 8 |
 | [After Hours](https://benign.host/reflow/audio/after-hours.mp3) | Funk | 108 BPM | A syncopated bass line, ghost notes and offbeat electric piano chords |
+
+Tap the notes or drum kit icon to switch banks, including in multi-select. Drum labels are K for kick, S for snare, H for hi-hat, T1–T4 for toms from high to low, R for rim, C for clap and X for crash.
 
 Each demo spans 8 to 16 bars. Click a number to jump to a bar, or use the controls on the right to copy or remove it. In portrait mode use the arrows beside the bar number to turn pages and **Layout** to copy or remove a bar. A score holds up to 16 bars. Tempo, beat count, gap and scan direction apply to the whole score.
 

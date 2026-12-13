@@ -291,7 +291,10 @@ fn songs_round_trip_and_remain_editable_per_bar() {
         let saved = serde_json::to_string(&score).unwrap();
         assert_eq!(Score::from_json(&saved).unwrap(), score);
         let count = score.count();
-        assert_eq!(count, [8, 8, 8, 8, 12, 8, 12, 8, 16][index - songs::FIRST]);
+        assert_eq!(
+            count,
+            [8, 8, 8, 8, 12, 8, 12, 8, 16, 8, 12, 8, 8, 16][index - songs::FIRST]
+        );
         assert_eq!(score.track, Some(index - songs::FIRST));
         let original = score.root.clone();
         for i in 1..score.count() {

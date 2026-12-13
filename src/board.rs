@@ -44,6 +44,16 @@ fn label(d: &EditorHandle, s: Sound) -> String {
         Instrument::Kick => "K".into(),
         Instrument::Hat => "H".into(),
         Instrument::Snare => "S".into(),
+        Instrument::Tom => match s.pitch {
+            0..=41 => "T4",
+            42..=47 => "T3",
+            48..=53 => "T2",
+            _ => "T1",
+        }
+        .into(),
+        Instrument::Rim => "R".into(),
+        Instrument::Clap => "C".into(),
+        Instrument::Crash => "X".into(),
         _ => crate::studio::note_picker::label(d, s.pitch),
     }
 }

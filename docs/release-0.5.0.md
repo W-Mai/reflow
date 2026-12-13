@@ -4,11 +4,17 @@
 
 悬停或长按图标可查看名称。点播放键旁的四角图标或按 **F** 进入专注模式。再点一次或按 **Esc** 返回。
 
+## 鼓组 / Drums
+
+书架第一页的五首鼓曲可逐击编辑。点 **鬼手** 试试放克幽灵音，点 **碎帧** 听半速切换。**后巷巡游** 把三连音叠在十六分音符上，**七号引擎** 在七拍里踩双鼓，**狮醒** 在第 11 小节用两拍敲出十四连击。点底栏音符或架子鼓图标切换音色组，多选也可以换鼓。
+
+The first shelf holds **Palm Trick**, **Frame Skip**, **Back Alley**, **V Seven** and **Lionheart**. Try the fourteen-stroke roll in bar 11 of **Lionheart**. Tap the drum kit beside the notes icon to access the seven percussion voices in Sound or multi-select.
+
 ## 新曲 / New songs
 
-点 **渡灯**，从第 8 小节听筝的刮奏如何接入下一句。书架第一页还有 **潮汐邮局**、**蓝调末班**、**第五盏灯** 和 **夜航信号**。点 **1 / 2** 找回原来的四首。点铅笔或按 **F2** 重命名，支持撤销。JSON 和 MIRX 都保留曲名。
+点 **渡灯**，从第 8 小节听筝的刮奏如何接入下一句。书架第二页还有 **潮汐邮局**、**蓝调末班**、**第五盏灯** 和 **夜航信号**。点 **2 / 3** 找回原来的四首。点铅笔或按 **F2** 重命名，支持撤销。JSON 和 MIRX 都保留曲名。
 
-In **Lanterns**, listen for the zither sweep at the end of bar 8. The first page also includes **Sea Mail**, **Last Train**, **Fifth Light** and **Nightflight**. Tap **1 / 2** for the original four. Use the pencil or **F2** to rename your copy. Undo works, and JSON and MIRX keep the title.
+In **Lanterns**, listen for the zither sweep at the end of bar 8. The second page also includes **Sea Mail**, **Last Train**, **Fifth Light** and **Nightflight**. Tap **2 / 3** for the original four. Use the pencil or **F2** to rename your copy. Undo works, and JSON and MIRX keep the title.
 
 ## 首调与固定调
 

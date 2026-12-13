@@ -17,6 +17,10 @@ pub(crate) const INK: [Color; crate::music::Instrument::ALL.len()] = [
     rgb(0xc2aeff),
     rgb(0xa0d0fc),
     rgb(0xe0b4ff),
+    rgb(0x8f9fff),
+    rgb(0x52d2ff),
+    rgb(0xff91e1),
+    rgb(0xc7ddff),
 ];
 
 fn emit(n: &Node, score: &Score, lap: u32, depth: usize, vm: bool, out: &mut String) {
