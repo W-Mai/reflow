@@ -1,12 +1,16 @@
 # Reflow · 排练
 
+**Local preview 0.5.0** · [Quick start](docs/release-0.5.0.md) · [Rust and MirVM](CRATE.md) · [Portrait layout](docs/studio-phone.png)
+
+The public demo and download below still use 0.4.0. To try this version, build locally and open `target/reflow.html`.
+
 **[▶ Play online](https://benign.host/reflow/)** · [Get the offline edition](https://github.com/W-Mai/reflow/releases/download/v0.4.0/Reflow-0.4.0-Offline.zip) · [Watch 33 seconds](https://benign.host/reflow/preview.mp4) · [Play all four tracks](https://benign.host/reflow/audio/reflow.mp3) · [Release notes](https://github.com/W-Mai/reflow/releases/tag/v0.4.0) · [简体中文](README.md)
 
 Lay out an interface and listen to it play. A pad starts when the playhead reaches its edge. Its length along the scan sets the note duration. Rotate the scan and a melody can become a chord.
 
-[![After Hours in Reflow. Click to watch all four arrangements in motion.](docs/reflow-en.png)](https://benign.host/reflow/preview.mp4)
+![After Hours in dark mode](docs/studio-dark.png)
 
-**Start playing**　[Open Reflow](https://benign.host/reflow/), select **EN**, then choose **Demos → After Hours** to hear the bass line. To play offline, unzip the offline edition and open `Reflow.html`, or [build from source](#files-and-building). Try a desktop browser or a touchscreen in landscape. Playback works offline.
+**Start playing**　[Open Reflow](https://benign.host/reflow/), select **EN**, then choose **Demos → After Hours** to hear the bass line. To play offline, unzip the offline edition and open `Reflow.html`, or [build from source](#files-and-building). Use **Light** or **Dark** to override the system appearance. Use **Prev** and **Next** to step through notes in portrait mode, or press **[** and **]** on a keyboard. Playback works offline.
 
 **Mirui Community Edition** · **9 instruments** · **4 editable scores** · **English / 简体中文**
 
@@ -26,9 +30,9 @@ Click a numbered bar to jump to it. Each demo has eight bars. Edit the notes in 
 ## Write your first bar
 
 1. Choose **New** to start with C4 on felt piano.
-2. Click **Split L / R**. The new pad on the right is selected.
+2. Click **Melody**. The new pad on the right is selected.
 3. Tap **E** at four o’clock on its ring to play E4.
-4. Click **Split T / B**. A B4 appears below E4.
+4. Click **Chord**. A B4 appears below E4.
 
 Press Space to play C4 followed by E4 and B4 together. Click **Scan right** to switch to a downward scan. Now C4 and E4 start together, and B4 joins later.
 
@@ -42,20 +46,24 @@ Use the arrow keys for semitones and 5% volume steps. Space starts or stops play
 
 **Save** or Cmd/Ctrl + S downloads the full score as JSON. **Open** restores it. Older single-bar files still work. The browser also remembers recent edits when local storage is available.
 
-**Export Rust** writes the visible bar with muted pads as spacers. [Example](tests/fixtures/bar.rs). The generated bar uses the portable oscillator fallback in `reflow::music`. The studio's sampled instruments and room effects live in its [Mirui audio sink](src/output.rs).
+**Export → MirVM .mirx** compiles the current bar and orbit order for a MirVM host with ReflowApi. Use [the local crate](CRATE.md) and [the host example](examples/play_bar.rs) to play or hot-reload a bar. Use JSON to keep editing.
+
+**Export → Rust .rs** writes the visible bar with muted pads as spacers. [Example](tests/fixtures/bar.rs). The generated bar uses the portable oscillator fallback in `reflow::music`. The studio's sampled instruments and room effects live in its [Mirui audio sink](src/output.rs).
 
 Use a Rust toolchain supporting the 2024 edition, Python 3 and a POSIX shell.
 
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.130 --locked
-cargo test --locked
+cargo test --locked --all-features
 ./build.sh
 ```
 
 Open `target/reflow.html`. The file embeds fonts, samples, code and third-party notices.
 
 Run `python3 tools/release.py` to build a static site in `dist/pages/` and the offline edition, soundtrack, preview and SHA-256 checksums in `dist/releases/`. This command only prepares local files.
+
+In a clean checkout, run `python3 tools/sdk.py bar.mirx` to package the crate and a standalone example host under `dist/0.5.0/sdk/`. Pass additional exported bars with unique names to include them.
 
 ## Credits
 

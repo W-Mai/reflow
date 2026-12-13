@@ -11,39 +11,13 @@ use mirui::render::scene::{GradientStop, GradientUnits, RadialGradient, SpreadMo
 use mirui::types::Transform;
 use std::{borrow::Cow, cell::RefCell, f32::consts::TAU};
 
-pub const INK: Color = Color::rgb(8, 11, 19);
-pub const PANEL: Color = Color::rgb(28, 35, 51);
-pub const MUTED: Color = Color::rgb(155, 168, 196);
-pub const WHITE: Color = Color::rgb(240, 247, 255);
-pub const ICE: Color = Color::rgb(105, 218, 255);
-pub const LILAC: Color = Color::rgb(174, 148, 255);
-pub const CORAL: Color = Color::rgb(255, 132, 161);
-pub const BLUE: Color = Color::rgb(114, 156, 255);
-pub const ROSE: Color = Color::rgb(246, 134, 227);
-
 pub fn accent(i: Instrument) -> Color {
-    [
-        ICE,
-        LILAC,
-        Color::rgb(114, 170, 255),
-        Color::rgb(107, 137, 253),
-        ROSE,
-        CORAL,
-        Color::rgb(240, 148, 179),
-        Color::rgb(194, 174, 255),
-        Color::rgb(160, 208, 252),
-    ][i as usize]
+    crate::theme::NIGHT.voice(i)
 }
 pub fn mix(a: Color, b: Color, v: u8) -> Color {
     let c =
         |x, y| ((u16::from(x) * (255 - u16::from(v)) + u16::from(y) * u16::from(v)) / 255) as u8;
     Color::rgb(c(a.r, b.r), c(a.g, b.g), c(a.b, b.b))
-}
-pub fn tint(sound: Sound, active: bool) -> Color {
-    if sound.muted {
-        return Color::rgb(17, 21, 32);
-    }
-    mix(INK, accent(sound.instrument), if active { 46 } else { 20 })
 }
 pub const KEYS: [&str; 12] = [
     "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
@@ -219,10 +193,14 @@ fn energy(t: AudioTone, age: u16) -> f32 {
 #[view(component=Print,priority=64)]
 pub fn ornament(
     figure: component!(),
-    desk: model!(component.d, watch(score, tuning, flash, selected, pane)),
+    desk: model!(
+        component.d,
+        watch(score, tuning, flash, selected, pane, light, portrait)
+    ),
     clock: model!(component.t, watch(cursor, running)),
     paint: paint!(),
 ) {
+    let theme = crate::theme::colors(desk.light);
     let Some(mut s) = desk.score.sound(figure.id) else {
         return;
     };
@@ -253,7 +231,8 @@ pub fn ornament(
     let e = envelopes[0];
     let r = paint.rect();
     let (w, h) = (r.w.to_f32(), r.h.to_f32());
-    let keys = desk.selected == figure.id
+    let keys = !desk.portrait
+        && desk.selected == figure.id
         && matches!(desk.pane, Pane::Sound | Pane::Guide)
         && playable(r.w, r.h);
     let wide = h < 108.;
@@ -276,7 +255,7 @@ pub fn ornament(
                 },
                 transform: paint.transform(),
                 quad: None,
-                color: mix(accent(s.instrument), WHITE, (e * 240.) as u8),
+                color: mix(theme.voice(s.instrument), theme.text, (e * 240.) as u8),
                 radius: q,
                 opa: 209,
             });
@@ -288,13 +267,21 @@ pub fn ornament(
     let center = paint.transform().compose(&Transform::translate(cx, cy));
     let scale = Fixed::from_f32(radius / 100.);
     let pose = center.compose(&Transform::scale(scale, scale));
-    let c = if silent { MUTED } else { accent(s.instrument) };
+    let c = if silent {
+        theme.secondary
+    } else {
+        theme.voice(s.instrument)
+    };
     if !silent {
         paint.draw(&DrawCommand::FillPath {
             path: &SQUARE,
             transform: pose,
             paint: &haze(s.instrument as usize),
-            opa: (35. + s.gain as f32 * 0.29 + e * 90.) as u8,
+            opa: if desk.light {
+                (14. + e * 60.) as u8
+            } else {
+                (35. + s.gain as f32 * 0.29 + e * 90.) as u8
+            },
             fill_rule: FillRule::EvenOdd,
         });
     }
@@ -310,7 +297,7 @@ pub fn ornament(
     };
     for (layer, path) in cache.lines.iter().take(cache.count).enumerate().rev() {
         let rings = if layer == 0 { span } else { (span / 2).max(1) };
-        let color = Paint::Color(mix(c, WHITE, (envelopes[layer] * 155.) as u8).into());
+        let color = Paint::Color(mix(c, theme.text, (envelopes[layer] * 155.) as u8).into());
         for j in 0..rings {
             let f = j as f32 / rings as f32;
             let zoom = Fixed::from_f32((1. - f * 0.45) * (1. + envelopes[layer] * 0.075));
@@ -381,7 +368,7 @@ pub fn ornament(
                 },
                 transform: paint.transform(),
                 quad: None,
-                color: if lead && !silent { WHITE } else { c },
+                color: if lead && !silent { theme.text } else { c },
                 radius: q,
                 opa,
             });

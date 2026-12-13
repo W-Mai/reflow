@@ -1,12 +1,18 @@
 # 排练 · Reflow
 
+**本地预览 0.5.0**　[上手指南](docs/release-0.5.0.md) · [Rust 与 MirVM 接入](CRATE.md) · [手机版](docs/studio-phone.png)
+
+下方线上试玩和下载对应已发布的 0.4.0。新版在本地构建后打开 `target/reflow.html`。
+
 **[▶ 在线演奏](https://benign.host/reflow/)** · [下载离线版](https://github.com/W-Mai/reflow/releases/download/v0.4.0/Reflow-0.4.0-Offline.zip) · [看 33 秒实录](https://benign.host/reflow/preview.mp4) · [连听四首](https://benign.host/reflow/audio/reflow.mp3) · [发行说明](https://github.com/W-Mai/reflow/releases/tag/v0.4.0) · [English](README.en.md)
 
 把界面当乐谱。音块的边缘决定何时起音，沿扫描方向的长度决定它占几拍。把一行变成一列，就能把旋律变成和弦。
 
-[![雪落回廊与四首示例，点图看演奏实录](docs/reflow.png)](https://benign.host/reflow/preview.mp4)
+![亮色模式中的雪落回廊与四首示例](docs/studio-light.png)
 
-**开始演奏**　[在浏览器打开排练](https://benign.host/reflow/)，点 **示例 → 零点偏移** 就能听到第一段贝斯。想离线演奏，解压离线包后双击 `Reflow.html`。也可以[从源码构建](#本地构建)。无需联网，推荐用桌面浏览器或横屏触控。
+**开始演奏**　[从源码构建](#本地构建)，或解压 0.5.0 本地预览包后打开 `Reflow.html`。第一次打开，直接点 **零点偏移** 听第一段贝斯。也可以点 **新建**，从一个音开始。
+
+首次打开跟随系统外观，点 **亮色** 或 **暗色** 切换。按 **T** 也能切换。桌面上按 **[** 或 **]** 逐个试听音块。手机竖屏时，用 **上一个音** 和 **下一个音**，在 **导出** 中打开已有乐谱。外观与语言都不写入乐谱。
 
 **社区版 Mirui**　·　**九种音色**　·　**四首可编辑乐谱**　·　**简体中文 / English**
 
@@ -34,13 +40,13 @@
 先用一个音块写旋律，再把后半句拆成和弦。
 
 1. 点 **新建**，得到一个钢琴音 C4。
-2. 点 **左右拆分**。右边的新音块会自动选中。
+2. 点 **拆成旋律**。右边的新音块会自动选中。
 3. 点右边音块外圈四点钟方向的 **E**，听它变成 E4。
-4. 点 **上下拆分**，E4 下方会多出高七个半音的 B4。
+4. 点 **叠成和弦**，E4 下方会多出高七个半音的 B4。
 
 按空格。向右扫描时，先响 C4，接着 E4 和 B4 一起响。点 **向右扫描** 切到向下扫描，C4 和 E4 就会同时起音，然后 B4 加入。试着切回去，听同一个布局的四种读法。
 
-![点左边的 C4，再点读图，可查看音名、花瓣、音量和音色](docs/first-bar.png)
+![暗色模式下播放零点偏移](docs/studio-dark.png)
 
 ## 读图和演奏
 
@@ -56,9 +62,13 @@
 
 **保存** 或 Cmd/Ctrl + S 下载 JSON 乐谱，包括每轮换位规则。用 **打开** 恢复。浏览器允许本地存储时会自动恢复最近的编辑。换电脑或移动网页文件前，建议先保存乐谱。
 
-**导出 Rust** 将当前小节的排列导出为 `bar.rs`，静音块变成 `Spacer`。这个静态版本依赖社区版 Mirui 和本仓库的 `reflow::music`，默认使用轻量振荡器音色，网页内置的采样库和效果器需单独接入。看 [实际导出样例](tests/fixtures/bar.rs)。
+**导出 → MirVM .mirx** 将当前小节及轮换顺序编译为动态模块。使用安装了 ReflowApi 的 MirVM 0.61.2 宿主播放，支持热替换。编辑器不会直接把任意模块导入为可编辑乐谱。[宿主示例](examples/play_bar.rs) · [JSON 转 MIRX](examples/compile_bar.rs)
+
+**导出 → Rust .rs** 将当前小节的排列导出为 `bar.rs`，静音块变成 `Spacer`。这个静态版本依赖社区版 Mirui 和本仓库的 `reflow::music`，默认使用轻量振荡器音色，网页内置的采样库和效果器需单独接入。看 [实际导出样例](tests/fixtures/bar.rs)。
 
 ## 在自己的 Mirui 应用中演奏
+
+本地包名为 `mirui-reflow`，Rust 库名是 `reflow`。尚未发布到 crates.io，请按[本地接入指南](CRATE.md)配置路径。
 
 宿主安装默认控件、系统、时钟和 `AudioPlugin` 后，调用一次 `let clock = reflow::music::install(&mut app);`。将下面的组合挂到根节点，并在用户交互时调用 `clock.start()`。
 
@@ -90,13 +100,15 @@ fn interval() {
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.130 --locked
-cargo test --locked
+cargo test --locked --all-features
 ./build.sh
 ```
 
 双击 `target/reflow.html` 即可演奏。字体、采样、代码和第三方署名都在这个文件里。
 
 运行 `python3 tools/release.py` 会重新构建并生成 `dist/pages/` 静态站点和 `dist/releases/` 离线包、原声包、实录及 SHA-256 校验文件。整个打包过程在本地完成。
+
+在干净工作区运行 `python3 tools/sdk.py bar.mirx`，可将本地 crate、路径依赖示例和导出小节打包到 `dist/0.5.0/sdk/`。可一次传入多个不同文件名的模块。
 
 仓库已包含处理过的采样。需要重建时，准备好 NumPy、curl 和 FFmpeg，运行 `python3 tools/pack.py`。
 

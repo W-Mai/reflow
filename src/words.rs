@@ -28,6 +28,40 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
         return zh;
     }
     match zh {
+        "<  上一个音" => "<  Prev",
+        "下一个音  >" => "Next  >",
+        "拍" => "beats",
+        "打开乐谱" => "Open score",
+        "删除音块" => "Delete pad",
+        "点音块试听，上下拖调音高" => "Tap to listen. Drag up or down to retune.",
+        "亮色" => "Light",
+        "暗色" => "Dark",
+        "小节" => "Bar",
+        "导出" => "Export",
+        "拆成旋律" => "Melody",
+        "叠成和弦" => "Chord",
+        "乐谱  .json" => "Score  .json",
+        "整首作品，可在排练里重新打开" => "Entire score. Reopen it in Reflow.",
+        "当前小节，嵌入 Mirui 应用" => "Embed this bar in a Mirui app.",
+        "当前小节，供 Reflow 宿主动态加载" => "Load this bar in a Reflow VM host.",
+        "点曲名试听，点音块开始编辑" => "Pick a track to play. Tap any pad to edit.",
+        "保存整首或导出当前小节" => "Save the whole score or export this bar",
+        "从零开始，点新建     /     试听示例后，撤销可恢复原作" => {
+            "Choose New to start from scratch. Undo restores the score you were working on."
+        }
+        "乐谱保存全部小节     /     代码和模块保留当前排列" => {
+            "JSON keeps every bar. Rust and MirVM capture the current layout."
+        }
+        "点音名换音     /     拆成旋律让两音先后响，叠成和弦让两音一起响" => {
+            "Tap a note name. Melody plays two notes in sequence. Chord plays them together."
+        }
+        "空格  播放或停止" => "Space  Play / stop",
+        "已请求下载，请查看浏览器下载列表" => {
+            "Check your browser downloads for the file."
+        }
+        "导出失败，请尝试更简单的小节" => {
+            "Could not export this bar. Try a simpler layout."
+        }
         "+  新建" => "+  New",
         "示例" => "Demos",
         "撤销" => "Undo",
@@ -111,7 +145,7 @@ pub fn tr(d: &EditorHandle, zh: &'static str) -> &'static str {
             "Vertical scan     /     Split top-bottom for a melody, left-right for a chord"
         }
         HINT => {
-            "Tap to hear a note     /     Drag up or down for pitch, sideways for volume     /     Space to play"
+            "Tap to listen. Drag vertically for pitch or sideways for volume. Use + beside the bars to copy one."
         }
         _ => zh,
     }

@@ -1,12 +1,24 @@
 [package]
-name = "reflow"
+name = "mirui-reflow"
 edition = "2024"
-version = "0.4.0"
+version = "0.5.0"
 description = "A bilingual Mirui instrument that plays the geometry of a user interface"
-readme = "README.md"
+repository = "https://github.com/W-Mai/reflow"
+homepage = "https://benign.host/reflow/"
+readme = "CRATE.md"
+keywords = ["mirui", "mirvm", "music", "sequencer", "audio"]
+categories = ["multimedia::audio", "gui"]
+include = ["src/**", "assets/**", "tests/**", "examples/**", "Cargo.toml", "Cargo.lock", "CRATE.md"]
 publish = false
 
+[features]
+default = []
+mirvm = ["dep:mirvm"]
+compiler = ["mirvm", "dep:mircc"]
+
 [dependencies]
+mirvm = { version = "=0.61.2", optional = true, features = ["std"] }
+mircc = { version = "=0.61.2", optional = true, default-features = false }
 ttf-parser = "0.25.1"
 ab_glyph_rasterizer = "0.1.10"
 serde = { version = "1", features = ["derive"] }
@@ -20,6 +32,7 @@ wasm-bindgen = "=0.2.130"
 web-sys = { version = "=0.3", features = ["HtmlCanvasElement", "AudioBuffer", "AudioBufferSourceNode", "AudioScheduledSourceNode", "ConvolverNode", "StereoPannerNode"] }
 
 [lib]
+name = "reflow"
 crate-type = ["cdylib", "rlib"]
 
 [profile.release]
@@ -29,3 +42,11 @@ lto = "thin"
 # Headless audio tests rasterize every frame of the score in software.
 [profile.test.package.mirui]
 opt-level = 2
+
+[[example]]
+name = "play_bar"
+required-features = ["mirvm"]
+
+[[example]]
+name = "compile_bar"
+required-features = ["compiler"]

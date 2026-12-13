@@ -1,4 +1,4 @@
-// Reflow 0.4 / Mirui 0.61.2. A frozen bar, including the current orbit phase.
+// Reflow 0.5 / Mirui 0.61.2. A frozen bar, including the current orbit phase.
 // Install default widgets, default systems and an AudioPlugin before calling mount.
 use mirui::prelude::*;
 use reflow::music::{self, Direction, Measure, TransportHandle};

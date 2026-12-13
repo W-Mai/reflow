@@ -379,3 +379,121 @@ fn each_bar_rebuilds_its_own_chords_before_the_playhead_passes() {
         events.borrow_mut().clear();
     }
 }
+
+#[cfg(feature = "compiler")]
+#[test]
+fn mirrored_bar_plays_via_vm() {
+    let rec = Recording::default();
+    let mut app = App::headless(1120, 338);
+    app.add_plugin(AudioPlugin::new(rec.clone(), &BANK));
+    app.with_default_widgets().with_default_systems();
+    let clock = reflow::vm::install(&mut app);
+    let root = app.spawn_root().id();
+    let bytes = reflow::vm::compile(&preset(0), 0).unwrap();
+    assert!(reflow::vm::mount(&mut app, root, bytes[..20].to_vec()).is_err());
+    let mounted = reflow::vm::mount(&mut app, root, bytes).unwrap();
+    clock.start();
+    app.advance_ms(96);
+    assert_eq!(
+        rec.notes().iter().map(|v| v.0).collect::<Vec<_>>(),
+        [34, 50]
+    );
+    let next = reflow::vm::compile(&preset(6), 0).unwrap();
+    assert!(mounted.reload(&mut app, next[..12].to_vec()).is_err());
+    assert!(app.world.query::<Voice>().iter().count() > 1);
+    mounted.reload(&mut app, next).unwrap();
+    app.advance_ms(128);
+    assert_eq!(app.world.query::<Voice>().iter().count(), 1);
+    assert!(rec.notes().iter().any(|(key, _)| *key == 60));
+    assert!(mounted.unmount(&mut app));
+    assert_eq!(app.world.query::<Voice>().iter().count(), 0);
+}
+
+#[test]
+fn split_follows_scan_and_theme_does_not_change_history() {
+    let mut app = App::headless(W, H);
+    app.add_plugin(AudioPlugin::new(Recording::default(), &BANK));
+    let (d, _) = reflow::install(&mut app);
+    let before = d.json();
+    d.light_mode(true);
+    d.language(true);
+    app.advance_ms(32);
+    assert!(d.light());
+    assert_eq!(d.revision(), 0);
+    assert!(!d.can_undo());
+    assert_eq!(before, d.json());
+    for axis in 0..4 {
+        d.action(Action::Edit(Edit::Preset(6)));
+        for _ in 0..axis {
+            d.action(Action::Edit(Edit::Rotate));
+        }
+        for together in [false, true] {
+            let start = d.json();
+            d.split_notes(together);
+            let score = d.score();
+            let reflow::score::Content::Group { column, .. } = score.active().content else {
+                panic!()
+            };
+            assert_eq!(column, score.direction.vertical() != together);
+            assert_eq!(d.selected_sound().pitch, if together { 67 } else { 60 });
+            d.action(Action::Undo);
+            assert_eq!(start, d.json());
+            assert!(d.light());
+        }
+    }
+}
+
+#[cfg(feature = "compiler")]
+#[test]
+fn every_demo_bar_is_a_mountable_mirx_score() {
+    use reflow::music::Voice;
+    fn audible(n: &reflow::score::Node) -> usize {
+        if let Some(s) = n.sound() {
+            return usize::from(!s.muted);
+        }
+        n.children().iter().map(audible).sum()
+    }
+    for demo in 7..=10 {
+        let mut score = preset(demo);
+        assert_eq!(score.count(), 8);
+        for page in 0..score.count() {
+            score.page = page;
+            let bytes = reflow::vm::compile(&score, 0).unwrap();
+            let rec = Recording::default();
+            let mut app = App::headless(1120, 338);
+            app.with_default_widgets().with_default_systems();
+            app.add_plugin(AudioPlugin::new(rec.clone(), &BANK));
+            let clock = reflow::vm::install(&mut app);
+            let root = app.spawn_root().id();
+            let mounted = reflow::vm::mount(&mut app, root, bytes).unwrap();
+            clock.start();
+            app.advance_ms(128);
+            assert_eq!(
+                app.world.query::<Voice>().iter().count(),
+                audible(score.active())
+            );
+            assert!(!rec.0.borrow().is_empty(), "silent demo {demo} bar {page}");
+            assert!(mirvm::VmRuntime::unmount(&mut app.world, mounted.mount));
+            assert!(mirvm::VmRuntime::unload(&mut app.world, mounted.module));
+        }
+    }
+}
+
+#[test]
+fn adjacent_pad_wraps_without_changing_the_score() {
+    let mut app = App::headless(W, H);
+    app.add_plugin(AudioPlugin::new(Recording::default(), &BANK));
+    let (d, _) = reflow::install(&mut app);
+    d.action(Action::Edit(Edit::Preset(6)));
+    d.split_notes(false);
+    d.split_notes(true);
+    let before = d.json();
+    let rev = d.revision();
+    let last = d.selected();
+    d.adjacent_pad(true, 0);
+    assert_eq!(d.selected(), d.score().active().focus());
+    d.adjacent_pad(false, 0);
+    assert_eq!(d.selected(), last);
+    assert_eq!(before, d.json());
+    assert_eq!(rev, d.revision());
+}

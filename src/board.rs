@@ -1,3 +1,4 @@
+use crate::theme::palette;
 use crate::words::{name, tr};
 use crate::{editor::EditorHandle, music::TransportHandle};
 use crate::{
@@ -34,7 +35,7 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
     ui! {
         Stack (
             grow: weight, min_width:46,min_height:34,
-            bg_color: ${ tint(current(&d,id),glow.get()) },
+            bg_color: ${ palette(&d).pad(current(&d,id),glow.get()) },
             container:true, clip_children:true, border_radius:14,
             animate:(bg_color = SNAPPY)
         ) [voice,Pad(id), TouchAction::None]
@@ -47,22 +48,28 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
             View(style:StylePreset::OVERLAY) [
                 Print::new(d.clone(),t.clone(),id,pulse), IgnoreHitTest
             ]
+            if ${d.portrait()} {
+                Text(left:10,top:5,text:${label(current(&d,id))},font_size:31,capacity:12,
+                    visible:@(width,height){width>=148 && height>=54},
+                    text_color:${palette(&d).text})[IgnoreHitTest]
+            } else {
             Row(left:0, top:0, width:Dimension::FULL, height:@height {height.min(Fixed::from_int(46))},
                 padding: (12,0), gap:8,align:AlignItems::Center) [IgnoreHitTest] {
                 Text(text:${label(current(&d,id))},capacity:8,
                     font_size:@width {if width<135 {14}else{18}},
-                    text_color:${if current(&d,id).muted{MUTED}else{WHITE}})
+                    text_color:${if current(&d,id).muted{palette(&d).secondary}else{palette(&d).text}})
                 Text(text:${name(&d,current(&d,id).instrument)},capacity:16,font_size:14,
                     visible:@(width,height) {width>=196 && height>=108},
-                    text_color:${accent(current(&d,id).instrument)})
+                    text_color:${palette(&d).voice(current(&d,id).instrument)})
                 Spacer()
                 if ${current(&d,id).muted} {
-                    Text(text:${tr(&d,"已静音")},capacity:12,visible:@(width,height){width>=184 && height<108},font_size:13,text_color:MUTED)
+                    Text(text:${tr(&d,"已静音")},capacity:12,visible:@(width,height){width>=184 && height<108},font_size:13,text_color:${palette(&d).secondary})
                 }
                 Text(text:${let s=current(&d,id); if s.muted {tr(&d,"已静音").into()} else {format!("{}%",s.gain)}},
-                    capacity:12,visible:@(width,height) {width>=122 && height>=108},font_size:14,text_color:MUTED)
+                    capacity:12,visible:@(width,height) {width>=122 && height>=108},font_size:14,text_color:${palette(&d).secondary})
             }
-            if ${d.selected()==id && matches!(d.pane(),Pane::Sound|Pane::Guide)} {
+            }
+            if ${!d.portrait() && d.selected()==id && matches!(d.pane(),Pane::Sound|Pane::Guide)} {
                 Stack(visible:@(width,height){playable(width,height)},
                     left:@(width,height){(width-width.min(height))/2+Fixed::from_int(8)},
                     top:@(width,height){(height-width.min(height))/2+Fixed::from_int(8)},
@@ -74,17 +81,17 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
                             paragraph:ParagraphStyle::label(),
                             left:Dimension::Percent(key_position(key).x),
                             top:Dimension::Percent(key_position(key).y),
-                            bg_color:${if key==marker(note(&d).pitch){ICE}else{PANEL}},
-                            text_color:${if key==marker(note(&d).pitch){INK}else if KEYS[key as usize].len()==1{WHITE}else{MUTED}},
+                            bg_color:${if key==marker(note(&d).pitch){palette(&d).primary}else{palette(&d).control}},
+                            text_color:${if key==marker(note(&d).pitch){palette(&d).canvas}else if KEYS[key as usize].len()==1{palette(&d).text}else{palette(&d).secondary}},
                             animate:(bg_color=SNAPPY,text_color=SNAPPY)
                         ) on Tap { d.play_key(key); }
                     }
                 }
             }
             View(style:StylePreset::OVERLAY,border_radius:14,
-                border_color:${if d.hover()==id {WHITE} else if d.selected()==id {ICE}
-                    else {mix(INK,accent(current(&d,id).instrument),48)}},
-                border_width:${if d.hover()==id || d.selected()==id{2}else{1}},
+                border_color:${if d.hover()==id {palette(&d).text} else if d.selected()==id {palette(&d).primary}
+                    else {mix(palette(&d).canvas,palette(&d).voice(current(&d,id).instrument),48)}},
+                border_width:${if d.hover()==id || d.selected()==id{if d.portrait(){6}else{2}}else if d.portrait(){2}else{1}},
                 animate:(border_color=SNAPPY))[IgnoreHitTest]
         }
     }
@@ -165,7 +172,7 @@ pub fn board(d: model!(Editor), t: model!(Transport)) -> Entity {
                 top: ${ if t.direction().vertical() { t.cursor() } else { 0 } },
                 width: ${ if t.direction().vertical() { Dimension::FULL } else { Dimension::px(2) } },
                 height: ${ if t.direction().vertical() { Dimension::px(2) } else { Dimension::FULL } },
-                bg_color: WHITE,
+                bg_color: ${palette(&d).text},
                 visible: ${ t.running() }
             ) [
                 IgnoreHitTest,

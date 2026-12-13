@@ -27,8 +27,9 @@ def main():
     notes = Path(f"docs/release-{version}.md")
     subprocess.run(["./build.sh"], check=True)
     player = Path("target/reflow.html")
-    pages = Path("dist/pages")
-    releases = Path("dist/releases")
+    output = Path(os.environ.get("REFLOW_DIST", "dist"))
+    pages = output / "pages"
+    releases = output / "releases"
     for folder in (pages, releases):
         folder.mkdir(exist_ok=True, parents=True)
     shutil.copyfile(player, pages / "index.html")

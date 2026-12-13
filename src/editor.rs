@@ -7,7 +7,8 @@ use std::rc::Rc;
 
 type Snapshot = (Rc<Score>, Id, Option<usize>);
 const HISTORY: usize = 64;
-pub const HINT: &str = "点音块试听     /     大音块可点外圈换音     /     上下拖调音高，左右拖调音量     /     空格播放";
+pub const HINT: &str =
+    "点音块试听     /     上下拖调音高，左右拖调音量     /     点小节旁的 + 复制小节";
 #[derive(Default, Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Pane {
     #[default]
@@ -15,6 +16,7 @@ pub enum Pane {
     Layout,
     Guide,
     Library,
+    Files,
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Axis {
@@ -39,6 +41,7 @@ pub enum Action {
     Open,
     Save,
     Export,
+    Bundle,
 }
 
 #[model]
@@ -47,6 +50,10 @@ pub struct Editor {
     pub score: Rc<Score>,
     #[observe]
     pub english: bool,
+    #[observe]
+    pub light: bool,
+    #[observe]
+    pub portrait: bool,
     #[observe]
     pub selected: Id,
     #[observe]
@@ -84,6 +91,8 @@ impl Default for Editor {
             selected: score.active().focus(),
             score,
             english: false,
+            light: false,
+            portrait: false,
             preset: Some(7),
             message: HINT,
             can_undo: false,
@@ -129,6 +138,13 @@ impl Editor {
 }
 #[model]
 impl Editor {
+    pub fn set_portrait(&mut self, portrait: bool) {
+        self.cancel_drag();
+        self.portrait = portrait;
+    }
+    pub fn light_mode(&mut self, light: bool) {
+        self.light = light;
+    }
     pub fn language(&mut self, english: bool) {
         self.english = english;
     }
@@ -214,6 +230,7 @@ impl Editor {
             Open => self.command = 1,
             Save => self.command = 2,
             Export => self.command = 3,
+            Bundle => self.command = 4,
         }
     }
     pub fn selected_sound(&self) -> Sound {
@@ -267,12 +284,35 @@ impl Editor {
         self.pane = if self.pane == pane { Pane::Sound } else { pane };
         self.message = HINT;
     }
+    /// Step through the visible ordering, including rotating groups and rests.
+    pub fn adjacent_pad(&mut self, forward: bool, lap: u32) {
+        fn visit(n: &crate::score::Node, lap: u32, ids: &mut Vec<Id>) {
+            let children = n.children();
+            if children.is_empty() {
+                ids.push(n.id);
+                return;
+            }
+            let start = if n.orbit() {
+                lap as usize % children.len()
+            } else {
+                0
+            };
+            for child in children[start..].iter().chain(&children[..start]) {
+                visit(child, lap, ids);
+            }
+        }
+        let mut ids = Vec::new();
+        visit(self.score.active(), lap, &mut ids);
+        let at = ids.iter().position(|id| *id == self.selected).unwrap_or(0);
+        let by = if forward { 1 } else { ids.len() - 1 };
+        self.tap(ids[(at + by) % ids.len()]);
+    }
     pub fn tap(&mut self, id: Id) {
         if self.score.sound(id).is_none() {
             return;
         }
         self.cancel_drag();
-        if self.pane == Pane::Library {
+        if matches!(self.pane, Pane::Library | Pane::Files) {
             self.pane = Pane::Sound;
         }
         self.selected = id;
@@ -296,6 +336,16 @@ impl Editor {
         if let Some((id, age)) = self.flash {
             let age = age.saturating_add(dt);
             self.flash = (age < PREVIEW_MS).then_some((id, age));
+        }
+    }
+    /// Split relative to the playhead, so the same gesture works on both axes.
+    pub fn split_notes(&mut self, together: bool) {
+        let column = self.score.direction.vertical() != together;
+        let rev = self.revision;
+        self.action(Action::Edit(Edit::Split(column)));
+        if self.revision != rev {
+            self.pane = Pane::Sound;
+            self.audition();
         }
     }
     pub fn tweak(&mut self, op: Edit) {

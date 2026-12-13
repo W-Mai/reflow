@@ -7,6 +7,9 @@ pub mod music;
 mod print;
 pub mod score;
 mod studio;
+mod theme;
+#[cfg(feature = "mirvm")]
+pub mod vm;
 mod words;
 pub use export::rust_bar;
 #[cfg(target_arch = "wasm32")]

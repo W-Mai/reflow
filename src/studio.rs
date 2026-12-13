@@ -1,15 +1,18 @@
+#[path = "phone.rs"]
+mod phone;
 use crate::board::board;
 use crate::editor::{Action, Editor, EditorHandle, HINT, Pane};
 use crate::music::{Direction, Instrument, Transport};
 use crate::print::*;
 use crate::score::{BOARD, Edit};
+use crate::theme::palette;
 use crate::{
     score::songs::{FIRST, STYLES, TITLES},
     words::{name, pair, tr},
 };
-use Action::{Edit as op, Export, Open, Redo, Save, Undo};
+use Action::{Bundle, Edit as op, Export, Open, Redo, Save, Undo};
 use Dial::{Gap, Pitch, Tempo, Weight};
-use Pane::{Guide, Layout, Library, Sound};
+use Pane::{Files, Guide, Layout, Library, Sound};
 use mirui::prelude::*;
 use mirui::ui::icons::{ICON_PLAY, ICON_STOP};
 use mirui::ui::widgets::icon::Icon;
@@ -17,16 +20,15 @@ use mirui::ui::{
     IgnoreHitTest,
     widgets::{ParagraphStyle, Slider, Text},
 };
+use phone::{phone_header, phone_panel};
 
-const DARK: Color = Color::rgb(16, 21, 34);
-const EDGE: Color = Color::rgb(41, 52, 75);
 const TOOL: StylePreset = style! {
-    height: 42, border_radius: 11, font_size: 16,
+    height: 42, border_radius: 10, font_size: 16,
     animate: (bg_color = SNAPPY, text_color = SNAPPY)
 };
 fn active(d: &EditorHandle, a: Action) -> bool {
     match a {
-        Action::Edit(Edit::Preset(i)) => i == 6 || d.preset() == Some(i),
+        Action::Edit(Edit::Preset(i)) => d.preset() == Some(i),
         Action::Edit(Edit::Mute) => note(d).muted,
         Action::Edit(Edit::Orbit) => d.score().group(d.selected()).is_some_and(|n| n.orbit()),
         _ => false,
@@ -55,20 +57,20 @@ fn tool(d: model!(Editor), label: &'static str, a: Action, w: i32) -> Entity {
             capacity: 24,
             bg_color: ${
                 if active(&d, a) {
-                    if a == op(Edit::Preset(6)) { WHITE } else { LILAC }
+                    palette(&d).violet
                 } else {
-                    PANEL
+                    palette(&d).control
                 }
             },
             text_color: ${
                 if !available(&d, a) {
-                    Color::rgb(103, 117, 147)
+                    palette(&d).disabled
                 } else if active(&d, a) {
-                    INK
+                    palette(&d).canvas
                 } else if matches!(a,op(Edit::Delete|Edit::RemoveBar)) {
-                    CORAL
+                    palette(&d).coral
                 } else {
-                    WHITE
+                    palette(&d).text
                 }
             }
         ) on Tap {
@@ -88,14 +90,14 @@ fn tab(d: model!(Editor), p: Pane, label: &'static str) -> Entity {
             text: ${tr(&d,label)},capacity:18,
             bg_color: ${
                 if d.pane() == p {
-                    Color::rgb(30, 55, 78)
+                    palette(&d).selected
                 } else if p == Library {
-                    PANEL
+                    palette(&d).control
                 } else {
-                    DARK
+                    palette(&d).surface
                 }
             },
-            text_color: ${ if d.pane() == p { ICE } else if p == Library { WHITE } else { MUTED } }
+            text_color: ${ if d.pane() == p { palette(&d).primary } else if p == Library { palette(&d).text } else { palette(&d).secondary } }
         ) on Tap { d.show(p); }
     }
 }
@@ -134,8 +136,8 @@ fn adjust(d: model!(Editor), dial: Dial, by: i8) -> Entity {
             frame: (41, 42),
             border_radius: 10,
             font_size: 21,
-            bg_color: PANEL,
-            text_color: WHITE,
+            bg_color: ${palette(&d).control},
+            text_color: ${palette(&d).text},
             paragraph: ParagraphStyle::label()
         ) on Tap { d.tweak(dial.change(by)); }
     }
@@ -143,7 +145,7 @@ fn adjust(d: model!(Editor), dial: Dial, by: i8) -> Entity {
 #[compose]
 fn dial(d: model!(Editor), kind: Dial, w: i32) -> Entity {
     ui! {
-        Row (frame: (w, 42), align: AlignItems::Center, bg_color: DARK, border_radius: 11) {
+        Row (frame: (w, 42), align: AlignItems::Center, bg_color: ${palette(&d).surface}, border_radius: 11) {
             adjust (d.clone(), kind, -1)
             Text (
                 text: ${ kind.read(&d) },
@@ -151,7 +153,7 @@ fn dial(d: model!(Editor), kind: Dial, w: i32) -> Entity {
                 font_size: 17,
                 grow: 1,
                 height: 42,
-                text_color: WHITE,
+                text_color: ${palette(&d).text},
                 paragraph: ParagraphStyle::label()
             )
             adjust (d.clone(), kind, 1)
@@ -164,21 +166,24 @@ fn header(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
         Row (height: 56, gap: 8, align: AlignItems::Center) {
             Row (gap: 4, align: AlignItems::Center) {
-                View (frame: (6, 17), border_radius: 3, bg_color: ICE)
-                View (frame: (6, 35), border_radius: 3, bg_color: ICE)
-                View (frame: (6, 25), border_radius: 3, bg_color: BLUE)
-                View (frame: (6, 42), border_radius: 3, bg_color: LILAC)
-                View (frame: (6, 19), border_radius: 3, bg_color: ROSE)
+                View (frame: (6, 17), border_radius: 3, bg_color: ${palette(&d).primary})
+                View (frame: (6, 35), border_radius: 3, bg_color: ${palette(&d).primary})
+                View (frame: (6, 25), border_radius: 3, bg_color: ${palette(&d).blue})
+                View (frame: (6, 42), border_radius: 3, bg_color: ${palette(&d).violet})
+                View (frame: (6, 19), border_radius: 3, bg_color: ${palette(&d).pink})
             }
             View (width: 4)
-            Text ("Reflow", font_size: 36, text_color: WHITE)
-            View (width: 18)
-            tool (d.clone(), "+  新建", op(Edit::Preset(6)), 105)
+            Text ("Reflow", font_size: 36, text_color: ${palette(&d).text})
+            View (width: 12)
+            tool (d.clone(), "+  新建", op(Edit::Preset(6)), 96)
             tab (d.clone(), Library, "示例")
             Spacer ()
+            Text(style: TOOL, width:74, text:${tr(&d,if d.light(){"暗色"}else{"亮色"})}, capacity:12,
+                paragraph:ParagraphStyle::label(),text_color:${palette(&d).text},bg_color:${palette(&d).surface},
+                border_width:1,border_color:${palette(&d).line}) on Tap {d.light_mode(!d.light());}
             Text(style: TOOL, width:64, text:${if d.english(){"中文"}else{"EN"}}, capacity:10,
-                paragraph:ParagraphStyle::label(),text_color:ICE,bg_color:DARK,
-                border_width:1,border_color:EDGE) on Tap {d.language(!d.english());}
+                paragraph:ParagraphStyle::label(),text_color:${palette(&d).primary},bg_color:${palette(&d).surface},
+                border_width:1,border_color:${palette(&d).line}) on Tap {d.language(!d.english());}
             View(width:6)
             tool (d.clone(), "撤销", Undo, 76)
             tool (d.clone(), "重做", Redo, 76)
@@ -191,23 +196,25 @@ fn header(d: model!(Editor), t: model!(Transport)) -> Entity {
                 align: AlignItems::Center,
                 justify: JustifyContent::Center,
                 gap: 10,
-                border_radius: 25,
-                bg_color: ${ if t.running() { WHITE } else { ICE } },
+                border_radius: 15,
+                bg_color: ${ if t.running() { palette(&d).text } else { palette(&d).primary } },
                 animate: (bg_color = SNAPPY)
             ) {
                 Stack (frame: 18) [
                     IgnoreHitTest,
                 ] {
+                    walk ${core::iter::once(d.light())} with light by light {
                     if ${ t.running() } {
-                        Icon (path: ICON_STOP, color: INK, size: 18)
+                        Icon (path: ICON_STOP, color: crate::theme::colors(light).canvas, size: 18)
                     } else {
-                        Icon (path: ICON_PLAY, color: INK, size: 18)
+                        Icon (path: ICON_PLAY, color: crate::theme::colors(light).canvas, size: 18)
+                    }
                     }
                 }
                 Text (
                     text: ${tr(&d,if t.running() { "停止" } else { "播放" })},capacity:12,
                     font_size: 19,
-                    text_color: INK
+                    text_color: ${palette(&d).canvas}
                 ) [
                     IgnoreHitTest,
                 ]
@@ -234,6 +241,17 @@ fn beat(direction: Direction, cursor: i32, count: u8) -> u8 {
     };
     (pos * i32::from(count) / span) as u8
 }
+fn direction_label(d: &EditorHandle) -> &'static str {
+    tr(
+        d,
+        match d.score().direction {
+            Direction::Right => "向右扫描",
+            Direction::Left => "向左扫描",
+            Direction::Up => "向上扫描",
+            Direction::Down => "向下扫描",
+        },
+    )
+}
 #[compose]
 fn strip(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
@@ -242,23 +260,23 @@ fn strip(d: model!(Editor), t: model!(Transport)) -> Entity {
             Text (
                 style: TOOL,
                 width: 86,
-                bg_color: PANEL,
-                text_color: WHITE,
+                bg_color: ${palette(&d).control},
+                text_color: ${palette(&d).text},
                 text: ${ {let n=d.score().beats; if d.english(){format!("{n} beat{}",if n==1{""}else{"s"})}else{format!("{n} 拍")}} },
                 capacity: 10,
                 paragraph: ParagraphStyle::label()
             ) on Tap { d.action(op(Edit::Beats)); }
             View (width: 12)
             Text(text:${if let Some(i)=d.score().track{pair(&d,TITLES[i]).to_string()}
-                else{format!("BAR  {:02}",if d.score().count()>1 {d.score().page+1}else{t.lap() as usize+1})}},
-                capacity:32,font_size:16,text_color:WHITE)
+                else{format!("{}  {:02}",tr(&d,"小节"),d.score().page+1)}},
+                capacity:32,font_size:16,text_color:${palette(&d).text})
             if ${d.score().count()>1}{
                 Row(grow:1,height:40,gap:5,align:AlignItems::Center){
                     walk ${0..d.score().count()} with i by i {
                         Text(text:format!("{:02}",i+1),font_size:14,height:36,grow:1,
                             paragraph:ParagraphStyle::label(),border_radius:9,
-                            text_color:${if d.score().page==i{ICE}else{MUTED}},
-                            bg_color:${if d.score().page==i{Color::rgb(29,55,74)}else{DARK}},
+                            text_color:${if d.score().page==i{palette(&d).canvas}else{palette(&d).secondary}},
+                            bg_color:${if d.score().page==i{palette(&d).primary}else{palette(&d).surface}},
                             animate:(bg_color=SNAPPY)
                         ) on Tap {d.select_bar(i);}
                     }
@@ -272,9 +290,9 @@ fn strip(d: model!(Editor), t: model!(Transport)) -> Entity {
                         border_radius: 3,
                         bg_color: ${
                             if t.running() && beat(t.direction(), t.cursor(), d.score().beats) == i {
-                                ICE
+                                palette(&d).primary
                             } else {
-                                EDGE
+                                palette(&d).line
                             }
                         },
                         animate: (bg_color = SNAPPY)
@@ -282,19 +300,17 @@ fn strip(d: model!(Editor), t: model!(Transport)) -> Entity {
                 }
             }
             }
-            View (width: 12)
+            Text (style:TOOL, width:44, text:"+", font_size:24, paragraph:ParagraphStyle::label(),
+                text_color:${if d.score().count()<crate::score::MAX_BARS{palette(&d).primary}else{palette(&d).disabled}},
+                bg_color:${palette(&d).surface}
+            ) on Tap { d.action(op(Edit::CopyBar)); }
             Text (
                 style: TOOL,
                 width: 132,
-                bg_color: PANEL,
-                text_color: WHITE,
+                bg_color: ${palette(&d).control},
+                text_color: ${palette(&d).text},
                 text: ${
-                    tr(&d,match d.score().direction {
-                        Direction::Right => "向右扫描",
-                        Direction::Down => "向下扫描",
-                        Direction::Left => "向左扫描",
-                        Direction::Up => "向上扫描",
-                    })
+                    direction_label(&d)
                 },
                 capacity: 16,
                 paragraph: ParagraphStyle::label()
@@ -309,26 +325,26 @@ fn sound_controls(d: model!(Editor)) -> Entity {
         Row (height: 70, gap: 30, align: AlignItems::Center) {
             Column (width: 168, gap: 8) {
                 Row (height: 20, width: 168, align: AlignItems::Center) {
-                    Text (text: ${tr(&d,"音高")},capacity:64, font_size: 15, text_color: MUTED)
+                    Text (text: ${tr(&d,"音高")},capacity:64, font_size: 15, text_color: ${palette(&d).secondary})
                     Spacer ()
                     Text (
                         text: ${ format!("{:.1} Hz", note(& d).frequency()) },
                         capacity: 18,
                         font_size: 15,
-                        text_color: ICE
+                        text_color: ${palette(&d).primary}
                     )
                 }
                 dial (d.clone(), Pitch, 168)
             }
             Column (width: 184, gap: 8) {
                 Row (height: 20, width: 184, align: AlignItems::Center) {
-                    Text (text: ${tr(&d,"音量")},capacity:64, font_size: 15, text_color: MUTED)
+                    Text (text: ${tr(&d,"音量")},capacity:64, font_size: 15, text_color: ${palette(&d).secondary})
                     Spacer ()
                     Text (
                         text: ${ format!("{}%", note(& d).gain) },
                         capacity: 8,
                         font_size: 15,
-                        text_color: ICE
+                        text_color: ${palette(&d).primary}
                     )
                 }
                 Row (height: 42, align: AlignItems::Center) {
@@ -337,14 +353,14 @@ fn sound_controls(d: model!(Editor)) -> Entity {
                         min: Fixed::ZERO,
                         max: Fixed::from_int(100),
                         value: ${ Fixed::from_int(note(&d).gain as i32) },
-                        track_color: EDGE,
-                        fill_color: ICE,
-                        thumb_color: WHITE
+                        track_color: ${palette(&d).line},
+                        fill_color: ${palette(&d).primary},
+                        thumb_color: ${palette(&d).text}
                     ) on DragStarted { d.drag(d.selected()); } on ValueChanged { d.gain(event.new.to_int() as u8); } on DragEnded { d.release(0); } on DragCancelled { d.cancel_drag(); }
                 }
             }
             Column (grow: 1, gap: 8, align: AlignItems::Stretch) {
-                Text (text: ${tr(&d,"音色")},capacity:64, font_size: 15, text_color: MUTED, height: 20)
+                Text (text: ${tr(&d,"音色")},capacity:64, font_size: 15, text_color: ${palette(&d).secondary}, height: 20)
                 Row (height: 42, gap: 6) {
                     walk ${ 0..Instrument::ALL.len() } with i by i {
                         Text (
@@ -354,16 +370,16 @@ fn sound_controls(d: model!(Editor)) -> Entity {
                             paragraph: ParagraphStyle::label(),
                             text_color: ${
                                 if note(&d).instrument == Instrument::ALL[i] {
-                                    INK
+                                    palette(&d).canvas
                                 } else {
-                                    accent(Instrument::ALL[i])
+                                    palette(&d).voice(Instrument::ALL[i])
                                 }
                             },
                             bg_color: ${
                                 if note(&d).instrument == Instrument::ALL[i] {
-                                    accent(Instrument::ALL[i])
+                                    palette(&d).voice(Instrument::ALL[i])
                                 } else {
-                                    PANEL
+                                    palette(&d).control
                                 }
                             }
                         ) on Tap { d.tweak(Edit::Instrument(i as i8 - d.selected_sound().instrument as i8)); }
@@ -377,9 +393,9 @@ fn sound_controls(d: model!(Editor)) -> Entity {
 fn layout_controls(d: model!(Editor)) -> Entity {
     ui! {
         Row (height: 70, gap: 10, align: AlignItems::Center) {
-            Text (text: ${tr(&d,"大小")},capacity:64, font_size: 16, text_color: MUTED)
+            Text (text: ${tr(&d,"大小")},capacity:64, font_size: 16, text_color: ${palette(&d).secondary})
             dial (d.clone(), Weight, 158)
-            Text (text: ${tr(&d,"间距")},capacity:64, font_size: 16, text_color: MUTED)
+            Text (text: ${tr(&d,"间距")},capacity:64, font_size: 16, text_color: ${palette(&d).secondary})
             dial (d.clone(), Gap, 170)
             Spacer ()
             tool(d.clone(),"复制小节",op(Edit::CopyBar),101)
@@ -398,11 +414,11 @@ fn guide(d: model!(Editor)) -> Entity {
                 Text (
                     text: ${ format!("{}   /   {}", tr(&d,"音名"),pitch(note(&d).pitch)) },
                     capacity: 24,
-                    text_color: ICE,
+                    text_color: ${palette(&d).primary},
                     font_size: 17
                 )
                 Text (text: ${tr(&d,"正上方是 C，顺时针一格升半音")},capacity:64,
-                    text_color: MUTED,
+                    text_color: ${palette(&d).secondary},
                     font_size: 15
                 )
             }
@@ -410,28 +426,28 @@ fn guide(d: model!(Editor)) -> Entity {
                 Text (
                     text: ${ format!("{}   /   {}", tr(&d,"花瓣"),lobes(note(&d).pitch)) },
                     capacity: 28,
-                    text_color: LILAC,
+                    text_color: ${palette(&d).violet},
                     font_size: 17
                 )
-                Text (text: ${tr(&d,"升一个八度，多一瓣")},capacity:64, text_color: MUTED, font_size: 15)
+                Text (text: ${tr(&d,"升一个八度，多一瓣")},capacity:64, text_color: ${palette(&d).secondary}, font_size: 15)
             }
             Column (gap: 8) {
                 Text (
                     text: ${ format!("{}   /   {}%", tr(&d,"音量"),note(&d).gain) },
                     capacity: 24,
-                    text_color: ICE,
+                    text_color: ${palette(&d).primary},
                     font_size: 17
                 )
-                Text (text: ${tr(&d,"音量越大，花瓣张得越开")},capacity:64, text_color: MUTED, font_size: 15)
+                Text (text: ${tr(&d,"音量越大，花瓣张得越开")},capacity:64, text_color: ${palette(&d).secondary}, font_size: 15)
             }
             Column (gap: 8) {
                 Text (
                     text: ${ format!("{}   /   {}",tr(&d,"轮廓"),name(&d,note(&d).instrument)) },
                     capacity: 24,
-                    text_color: ROSE,
+                    text_color: ${palette(&d).pink},
                     font_size: 17
                 )
-                Text (text: ${tr(&d,"音色决定线形，光随余音消退")},capacity:64, text_color: MUTED, font_size: 15)
+                Text (text: ${tr(&d,"音色决定线形，光随余音消退")},capacity:64, text_color: ${palette(&d).secondary}, font_size: 15)
             }
         }
     }
@@ -442,14 +458,16 @@ fn library(d: model!(Editor), t: model!(Transport)) -> Entity {
         Row(height:70,align:AlignItems::Center,gap:12){
             walk ${0..TITLES.len()} with i by i{
                 Row(grow:1,height:67,padding:(18,0),gap:15,border_radius:13,align:AlignItems::Center,
-                    bg_color:PANEL,border_width:1,
-                    border_color:${if d.score().track==Some(i){ICE}else{EDGE}}
+                    bg_color:${palette(&d).control},border_width:1,
+                    border_color:${if d.score().track==Some(i){palette(&d).primary}else{palette(&d).line}}
                 ){
-                    Icon(path:ICON_PLAY,color:[ICE,LILAC,CORAL,ROSE][i],size:19)[IgnoreHitTest]
+                    walk ${core::iter::once(d.light())} with light by light {
+                        Icon(path:ICON_PLAY,color:crate::theme::colors(light).voice([Instrument::Bell,Instrument::Pluck,Instrument::Drive,Instrument::Reed][i]),size:19)[IgnoreHitTest]
+                    }
                     Column(gap:3)[IgnoreHitTest]{
-                        Text(text:${pair(&d,TITLES[i])},capacity:32,font_size:18,text_color:WHITE)
+                        Text(text:${pair(&d,TITLES[i])},capacity:32,font_size:18,text_color:${palette(&d).text})
                         Text(text:${format!("{}    /    {} BPM",pair(&d,STYLES[i]),[102,94,136,108][i])},
-                            capacity:44,font_size:14,text_color:MUTED)
+                            capacity:44,font_size:14,text_color:${palette(&d).secondary})
                     }
                 } on Tap { d.action(op(Edit::Preset(FIRST+i))); t.start(); }
             }
@@ -457,13 +475,64 @@ fn library(d: model!(Editor), t: model!(Transport)) -> Entity {
     }
 }
 #[compose]
+fn split(d: model!(Editor), together: bool) -> Entity {
+    ui! {
+        Row (height:42, width:137, border_radius:10, gap:9, align:AlignItems::Center,
+             justify:JustifyContent::Center,
+             bg_color:${if together {mix(palette(&d).surface,palette(&d).violet,31)} else {palette(&d).selected}}) {
+            if ${ d.score().direction.vertical() != together } {
+                Column(gap:3)[IgnoreHitTest] {
+                    View(frame:(17,7),border_radius:2,bg_color:${if together{palette(&d).violet}else{palette(&d).primary}})
+                    View(frame:(17,7),border_radius:2,bg_color:${if together{palette(&d).violet}else{palette(&d).primary}})
+                }
+            } else {
+                Row(gap:3)[IgnoreHitTest] {
+                    View(frame:(7,17),border_radius:2,bg_color:${if together{palette(&d).violet}else{palette(&d).primary}})
+                    View(frame:(7,17),border_radius:2,bg_color:${if together{palette(&d).violet}else{palette(&d).primary}})
+                }
+            }
+            Text(text:${tr(&d,if together{"叠成和弦"}else{"拆成旋律"})},capacity:24,font_size:16,
+                text_color:${if together{palette(&d).violet}else{palette(&d).primary}})[IgnoreHitTest]
+        } on Tap { d.split_notes(together); }
+    }
+}
+
+#[compose]
+fn file_card(
+    d: model!(Editor),
+    title: &'static str,
+    detail: &'static str,
+    action: Action,
+) -> Entity {
+    ui! {
+        Column(grow:1,height:68,border_radius:12,padding:(17,10),gap:4,
+            bg_color:${palette(&d).control}) {
+            Text(text:${tr(&d,title)},font_size:17,capacity:40,text_color:${palette(&d).primary})[IgnoreHitTest]
+            Text(text:${tr(&d,detail)},font_size:14,capacity:84,text_color:${palette(&d).secondary})[IgnoreHitTest]
+        } on Tap { d.action(action); }
+    }
+}
+#[compose]
+fn files(d: model!(Editor)) -> Entity {
+    ui! {
+        Row(height:70,gap:12,align:AlignItems::Center) {
+            file_card(d.clone(),"乐谱  .json","整首作品，可在排练里重新打开",Save)
+            file_card(d.clone(),"Rust  .rs","当前小节，嵌入 Mirui 应用",Export)
+            if ${ cfg!(feature="compiler") } {
+                file_card(d.clone(),"MirVM  .mirx","当前小节，供 Reflow 宿主动态加载",Bundle)
+            }
+        }
+    }
+}
+
+#[compose]
 fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
         Column (
             height: 152,
             gap: 12,
             padding: (18, 14),
-            bg_color: DARK,
+            bg_color: ${palette(&d).surface},
             border_radius: 18,
             align: AlignItems::Stretch
         ) {
@@ -471,10 +540,18 @@ fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
                 tab (d.clone(), Sound, "声音")
                 tab (d.clone(), Layout, "布局")
                 tab (d.clone(), Guide, "读图")
+                tab (d.clone(), Files, "导出")
                 Spacer ()
-                tool (d.clone(), "静音", op(Edit::Mute), 102)
-                tool (d.clone(), "左右拆分", op(Edit::Split(false)), 120)
-                tool (d.clone(), "上下拆分", op(Edit::Split(true)), 120)
+                if ${matches!(d.pane(), Pane::Library | Pane::Files)} {
+                    Text(text:${tr(&d,if d.pane()==Pane::Library {"点曲名试听，点音块开始编辑"} else {"保存整首或导出当前小节"})},font_size:16,capacity:80,text_color:${palette(&d).secondary})
+                } else {
+                    Text(text:${format!("{}    {}",name(&d,note(&d).instrument),pitch(note(&d).pitch))},font_size:16,
+                         capacity:42,text_color:${palette(&d).voice(note(&d).instrument)})
+                    View(width:10)
+                    tool (d.clone(), "静音", op(Edit::Mute), 100)
+                    split(d.clone(),false)
+                    split(d.clone(),true)
+                }
             }
             match ${ d.pane() } {
                 Pane :: Sound => {
@@ -485,6 +562,9 @@ fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
                 }
                 Pane :: Guide => {
                     guide (d.clone())
+                }
+                Pane :: Files => {
+                    files(d.clone())
                 }
                 Pane :: Library => {
                     library (d.clone(),t.clone())
@@ -507,14 +587,13 @@ fn hint(d: &EditorHandle) -> &'static str {
         }
     }
     match d.pane() {
-        Library => "点一首立即播放，撤销可恢复原作",
+        Library => "从零开始，点新建     /     试听示例后，撤销可恢复原作",
+        Files => "乐谱保存全部小节     /     代码和模块保留当前排列",
         Layout => "把一个音块拖到另一个上交换声音     /     每轮换位会让本组音块依次移动",
         Guide => "小音块的亮点表示音名     /     试着上下拖动，看亮点怎么走",
-        Sound if d.score().active().sound().is_some() && !d.score().direction.vertical() => {
-            "点中心试听，点外圈换音     /     上下拖调音高，左右拖调音量     /     左右拆分先后响，上下拆分一起响"
-        }
+
         Sound if d.score().active().sound().is_some() => {
-            "当前纵向扫描     /     上下拆分先后响，左右拆分一起响"
+            "点音名换音     /     拆成旋律让两音先后响，叠成和弦让两音一起响"
         }
         Sound => HINT,
     }
@@ -522,16 +601,24 @@ fn hint(d: &EditorHandle) -> &'static str {
 #[compose]
 pub fn studio(d: model!(Editor), t: model!(Transport)) {
     ui! {
-        Column (bg_color: INK, padding: (40, 24), gap: 22, align: AlignItems::Stretch) {
-            header (d.clone(), t.clone())
-            strip (d.clone(), t.clone())
+        Column (bg_color: ${palette(&d).canvas}, padding: (40, 24), gap: 22, align: AlignItems::Stretch) {
+            if ${d.portrait()} {
+                phone_header(d.clone(),t.clone())
+            } else {
+                header (d.clone(), t.clone())
+                strip (d.clone(), t.clone())
+            }
             board (d.clone(), t.clone())
+            if ${d.portrait()} {
+                phone_panel(d.clone(),t.clone())
+            } else {
             inspector (d.clone(),t.clone())
             Row (height: 26, align: AlignItems::Center, gap: 10) {
-                View (frame: 7, border_radius: 4, bg_color: ICE)
-                Text (text: ${ tr(&d,hint(&d)) }, capacity: 180, text_color: MUTED, font_size: 15)
+                View (frame: 7, border_radius: 4, bg_color: ${palette(&d).primary})
+                Text (text: ${ tr(&d,hint(&d)) }, capacity: 180, text_color: ${palette(&d).secondary}, font_size: 15)
                 Spacer ()
-                Text (text: ${tr(&d,"导出 Rust")},capacity:64, height: 26, text_color: LILAC, font_size: 15) on Tap { d.action(Export); }
+                Text (text: ${tr(&d,"空格  播放或停止")},capacity:48, height:26, text_color:${palette(&d).secondary},font_size:14)
+            }
             }
         }
     };

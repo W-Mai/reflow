@@ -223,7 +223,7 @@ impl Score {
         s.validate()?;
         Ok(s)
     }
-    fn validate(&self) -> Result<(), &'static str> {
+    pub(crate) fn validate(&self) -> Result<(), &'static str> {
         if self.track.is_some_and(|i| i >= songs::TITLES.len())
             || self.version != 1
             || !(45..=200).contains(&self.bpm)
@@ -317,7 +317,7 @@ impl Score {
             Split(column) => {
                 let next = self.active().highest() + 1;
                 let mut extra = sound;
-                if column && (extra.instrument as usize) < 6 {
+                if column != self.direction.vertical() && (extra.instrument as usize) < 6 {
                     extra.pitch = (extra.pitch + 7).min(96);
                 }
                 extra.muted = false;
