@@ -1,0 +1,15 @@
+Instrument recordings in Reflow
+Samples collected by N. P. Brosowsky for tonejs-instruments
+https://github.com/nbrosowsky/tonejs-instruments/tree/master/samples
+https://github.com/nbrosowsky/tonejs-instruments/blob/master/sample-source-info.txt
+Creative Commons Attribution 3.0 Unported
+https://creativecommons.org/licenses/by/3.0/
+
+Piano — VSCO 2 Community Edition, Versilian Studios
+Electric bass and electric guitar — Karoryfer Samples
+Nylon guitar — quartertone, Freesound 11573, classicalguitar-multisampled
+Cello — flcellogrl, Freesound 12408, real-cello-notes
+
+Reflow uses selected single notes, trimmed, downmixed, level-matched,
+resampled to 24 kHz, and faded. Pitch shifting, layered synthesis, overdrive,
+envelopes, panning and room effects are applied at playback.

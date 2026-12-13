@@ -1,0 +1,31 @@
+[package]
+name = "reflow"
+edition = "2024"
+version = "0.4.0"
+description = "A bilingual Mirui instrument that plays the geometry of a user interface"
+readme = "README.md"
+publish = false
+
+[dependencies]
+ttf-parser = "0.25.1"
+ab_glyph_rasterizer = "0.1.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+mirx = "=0.61.2"
+mirui = { version = "=0.61.2", default-features = false, features = ["audio", "std", "quad-aa"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mirui = { version = "=0.61.2", default-features = false, features = ["web-canvas", "web-audio"] }
+wasm-bindgen = "=0.2.130"
+web-sys = { version = "=0.3", features = ["HtmlCanvasElement", "AudioBuffer", "AudioBufferSourceNode", "AudioScheduledSourceNode", "ConvolverNode", "StereoPannerNode"] }
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+
+# Headless audio tests rasterize every frame of the score in software.
+[profile.test.package.mirui]
+opt-level = 2

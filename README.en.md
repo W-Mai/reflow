@@ -1,0 +1,64 @@
+# Reflow · 排练
+
+[简体中文](README.md) · English · [Watch 33 seconds](docs/reflow.mp4) · [Play all four tracks](docs/audio/reflow.mp3) · [0.4.0 · Turn the Score](docs/release-0.4.0.md)
+
+Lay out an interface and listen to it play. A pad starts when the playhead reaches its edge. Its length along the scan sets the note duration. Rotate the scan and a melody can become a chord.
+
+[![After Hours in Reflow. Click to watch all four arrangements in motion.](docs/reflow-en.png)](docs/reflow.mp4)
+
+**Start playing**　Unzip the offline edition and open `Reflow.html`, or [build from source](#files-and-building). Try a desktop browser or a touchscreen in landscape. Playback works offline.
+
+**Mirui Community Edition** · **9 instruments** · **4 editable scores** · **English / 简体中文**
+
+## Play and remix
+
+Select **EN** in the header. The language choice is saved locally when browser storage is available. Click **Demos** and pick a track to hear it. All four recordings below come from the running app.
+
+| Track | Style | Tempo | Listen for |
+| --- | --- | --- | --- |
+| [Snowfall](docs/audio/snowfall.mp3) | Classical | 102 BPM | A three-beat piano phrase above a descending cello line |
+| [Weightless](docs/audio/weightless.mp3) | Pop | 94 BPM | Electric piano over nylon-string arpeggios and soft strings |
+| [Redline](docs/audio/redline.mp3) | Rock | 136 BPM | Overdriven fifths, an upper guitar line and fills in bars 4 and 8 |
+| [After Hours](docs/audio/after-hours.mp3) | Funk | 108 BPM | A syncopated bass line, ghost notes and offbeat electric piano chords |
+
+Click a numbered bar to jump to it. Each demo has eight bars. Edit the notes in any one of them, or use **Layout** to copy or remove a bar. A score holds up to 16 bars. Tempo, beat count, gap and scan direction apply to the whole score.
+
+## Write your first bar
+
+1. Choose **New** to start with C4 on felt piano.
+2. Click **Split L / R**. The new pad on the right is selected.
+3. Tap **E** at four o’clock on its ring to play E4.
+4. Click **Split T / B**. A B4 appears below E4.
+
+Press Space to play C4 followed by E4 and B4 together. Click **Scan right** to switch to a downward scan. Now C4 and E4 start together, and B4 joins later.
+
+On larger pads, C is at the top of the ring. Move clockwise one step per semitone. On smaller pads a dot marks the same position. Each octave adds a petal. Drag vertically to retune or sideways to change volume. The petals open wider as the note gets louder. The curves are notation and the glow represents decay.
+
+Tap a pad to audition it, even when muted. Press M to mute it in the loop. In **Layout**, drag a pad onto another to swap sounds. **Flip group** changes a row to a column or vice versa. **Orbit** rotates the group by one position per bar.
+
+Use the arrow keys for semitones and 5% volume steps. Space starts or stops playback. Cmd/Ctrl + Z undoes the last edit. Add Shift to redo. A drag counts as one edit. History holds up to 64 edits.
+
+## Files and building
+
+**Save** or Cmd/Ctrl + S downloads the full score as JSON. **Open** restores it. Older single-bar files still work. The browser also remembers recent edits when local storage is available.
+
+**Export Rust** writes the visible bar with muted pads as spacers. [Example](tests/fixtures/bar.rs). The generated bar uses the portable oscillator fallback in `reflow::music`. The studio's sampled instruments and room effects live in its [Mirui audio sink](src/output.rs).
+
+Use a Rust toolchain supporting the 2024 edition, Python 3 and a POSIX shell.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+cargo test --locked
+./build.sh
+```
+
+Open `target/reflow.html`. The file embeds fonts, samples, code and third-party notices.
+
+Run `python3 tools/release.py` to build a static site in `dist/pages/` and the offline edition, soundtrack, preview and SHA-256 checksums in `dist/releases/`. This command only prepares local files.
+
+## Credits
+
+The web player blends piano, nylon guitar, electric bass, cello and electric guitar recordings with synthesized electric piano and drums. The recordings come from N. P. Brosowsky’s [tonejs-instruments collection](https://github.com/nbrosowsky/tonejs-instruments), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They were trimmed, mixed to mono, resampled, level-matched and faded. See the [original artists and processing notes](assets/Instruments-CC-BY.txt). The bank is included. To rebuild it, run `python3 tools/pack.py` with NumPy, curl and FFmpeg installed.
+
+Built with the Mirui 0.61.2 community library. Geist and a Noto Sans SC subset provide the interface type. [Licenses](assets).

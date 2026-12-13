@@ -1,0 +1,103 @@
+# 排练 · Reflow
+
+简体中文 · [English](README.en.md) · [看 33 秒实录](docs/reflow.mp4) · [连听四首](docs/audio/reflow.mp3) · [0.4.0 换个方向听](docs/release-0.4.0.md)
+
+把界面当乐谱。音块的边缘决定何时起音，沿扫描方向的长度决定它占几拍。把一行变成一列，就能把旋律变成和弦。
+
+[![雪落回廊与四首示例，点图看演奏实录](docs/reflow.png)](docs/reflow.mp4)
+
+**开始演奏**　解压离线包，双击 `Reflow.html`。也可以[从源码构建](#本地构建)。无需联网，推荐用桌面浏览器或横屏触控。
+
+**社区版 Mirui**　·　**九种音色**　·　**四首可编辑乐谱**　·　**简体中文 / English**
+
+## 选一首，改一个小节
+
+点 **示例**，再点曲名即播放。每首八小节，点上方的数字可以直接跳到任意一小节。试试修改第 5 小节，等同一段旋律再出现，听听它有什么不同。点 **EN** 切到英文，浏览器会在允许本地存储时记住选择。
+
+| 试听 | 风格 | 速度 | 听点 |
+| --- | --- | --- | --- |
+| [雪落回廊](docs/audio/snowfall.mp3) | 古典 | 102 BPM | 钢琴旋律上行，大提琴低音下行，三拍子里一句一答 |
+| [失重来信](docs/audio/weightless.mp3) | 流行 | 94 BPM | 电钢琴唱主旋律，尼龙弦分解和弦，弦乐轻轻托底 |
+| [越过红线](docs/audio/redline.mp3) | 摇滚 | 136 BPM | 两组过载吉他弹五度，军鼓在第四、第八小节加花 |
+| [零点偏移](docs/audio/after-hours.mp3) | Funk | 108 BPM | 贝斯的十六分切分与轻重音，穿过电钢琴的反拍和弦 |
+
+试听文件由浏览器实际演奏录制。打开离线版，所有声部都可以逐音编辑。**布局** 里可以复制、删除小节，每份乐谱最多 16 小节。编辑音高、静音或音量仅影响当前小节。速度、拍数、间距和扫描方向作用于整首。
+
+## 九种音色
+
+钢琴、尼龙弦、电贝斯、大提琴和过载电吉他使用实录单音及音色处理。电钢琴、底鼓、军鼓、踩镲由 Rust 合成。浏览器通过 Mirui 的 [AudioSink](src/output.rs) 安排各音的起奏与释放，并加入立体声混响。全部采样与合成代码内嵌在单个 HTML 中。
+
+单音采样选自 N. P. Brosowsky 汇编的 [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments)，按 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 使用，经过裁切、混合声道、重采样和电平调整。详见[作者和改动说明](assets/Instruments-CC-BY.txt)。
+
+## 用四次点击写第一小节
+
+先用一个音块写旋律，再把后半句拆成和弦。
+
+1. 点 **新建**，得到一个钢琴音 C4。
+2. 点 **左右拆分**。右边的新音块会自动选中。
+3. 点右边音块外圈四点钟方向的 **E**，听它变成 E4。
+4. 点 **上下拆分**，E4 下方会多出高七个半音的 B4。
+
+按空格。向右扫描时，先响 C4，接着 E4 和 B4 一起响。点 **向右扫描** 切到向下扫描，C4 和 E4 就会同时起音，然后 B4 加入。试着切回去，听同一个布局的四种读法。
+
+![点左边的 C4，再点读图，可查看音名、花瓣、音量和音色](docs/first-bar.png)
+
+## 读图和演奏
+
+- **音高**。外圈像钟面，C 在正上方，顺时针一格升一个半音。选中足够大的音块后，点外圈的音名就能换音。小音块用亮点标记音名。上下拖动能跨越八度，每高一个八度多一瓣。C4 有六瓣，C5 有七瓣。
+- **音量**。向右拖，花瓣张开，声音变响。向左拖到零，花瓣收成圆环。音量滑杆也能精调。一次拖动只记一次撤销。
+- **音色**。换一个乐器，观察轮廓和余光。图案按音色、音高、音量和时长绘制。亮度提示余音，曲线是读谱符号。K、S、H 分别代表底鼓、军鼓和踩镲。
+- **试听与静音**。点音块中心可以反复试听。静音只影响循环演奏，保留音块的时间位置。按 M 或点 **静音** 切换。
+- **布局**。切换到这个面板，再把音块拖到另一个上交换声音。**行列互换** 改变当前组的排列方向。**每轮换位** 让本组每小节轮换一次顺序。
+
+方向键上下各调一个半音，左右各调 5% 音量。空格播放或停止，Cmd/Ctrl + Z 撤销，Cmd/Ctrl + Shift + Z 重做。最多回退 64 步。
+
+## 保留作品
+
+**保存** 或 Cmd/Ctrl + S 下载 JSON 乐谱，包括每轮换位规则。用 **打开** 恢复。浏览器允许本地存储时会自动恢复最近的编辑。换电脑或移动网页文件前，建议先保存乐谱。
+
+**导出 Rust** 将当前小节的排列导出为 `bar.rs`，静音块变成 `Spacer`。这个静态版本依赖社区版 Mirui 和本仓库的 `reflow::music`，默认使用轻量振荡器音色，网页内置的采样库和效果器需单独接入。看 [实际导出样例](tests/fixtures/bar.rs)。
+
+## 在自己的 Mirui 应用中演奏
+
+宿主安装默认控件、系统、时钟和 `AudioPlugin` 后，调用一次 `let clock = reflow::music::install(&mut app);`。将下面的组合挂到根节点，并在用户交互时调用 `clock.start()`。
+
+```rust
+use mirui::prelude::*;
+use mirui::ui::widgets::{Button, Text};
+use reflow::music::{Measure, Voice};
+
+#[compose]
+fn interval() {
+    ui! {
+        Row (frame: (360, 80), align: AlignItems::Stretch) [Measure] {
+            Button ("One", width: 120) [Voice::note(60)]
+            Spacer ()
+            Text ("Two", width: 120) [Voice::note(67)]
+        }
+    };
+}
+```
+
+每个应用使用一个 `Measure`。演奏系统通过 `Outputs<LayoutGeometry>` 取出它和下属音符的可见范围。用 `clock.configure(120, 3, Direction::Right)` 设置每分钟 120 拍、每小节三拍。上例中两个音各占 500 毫秒，中间留出 500 毫秒。改成 `Direction::Down` 就能听到持续 1500 毫秒的和弦。
+
+[演奏系统](src/music.rs) · [递归组合](src/board.rs) · [谱面与编辑](src/score.rs) · [图案和音名环](src/print.rs) · [测试](tests/instrument.rs)
+
+## 本地构建
+
+使用支持 2024 edition 的 Rust、Python 3 和 POSIX shell。首次构建先安装 WebAssembly 目标与匹配的命令行工具。
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+cargo test --locked
+./build.sh
+```
+
+双击 `target/reflow.html` 即可演奏。字体、采样、代码和第三方署名都在这个文件里。
+
+运行 `python3 tools/release.py` 会重新构建并生成 `dist/pages/` 静态站点和 `dist/releases/` 离线包、原声包、实录及 SHA-256 校验文件。整个打包过程在本地完成。
+
+仓库已包含处理过的采样。需要重建时，准备好 NumPy、curl 和 FFmpeg，运行 `python3 tools/pack.py`。
+
+网页使用社区版 Mirui 0.61.2 的 WebCanvas 和 WebAudio，字体使用 Geist MIRX 和 Noto Sans SC 中文子集。授权文件随 [assets](assets) 保留。新增汉字时，安装 Python 的 fonttools 后，用 `python3 tools/subset.py <字体文件路径>` 重新生成子集。当前字源为 @fontsource/noto-sans-sc 的 `noto-sans-sc-chinese-simplified-500-normal.woff`。

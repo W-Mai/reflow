@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.mirx binary
+*.mp3 binary
+*.mp4 binary
+*.pcm binary
+*.png binary
+*.ttf binary

@@ -1,0 +1,381 @@
+use mirui::app::plugins::AudioPlugin;
+use mirui::audio::{AudioBank, AudioCommand, AudioSink, AudioTone, Waveform};
+use mirui::prelude::*;
+use mirui::ui::widgets::{Button, Text};
+use reflow::{
+    BANK, H, W,
+    editor::Action,
+    music::{self, Direction, Measure, Voice},
+    score::{Edit, PRESETS, Score, preset},
+};
+use std::{cell::RefCell, convert::Infallible, rc::Rc};
+
+#[rustfmt::skip]
+#[path="fixtures/bar.rs"]
+mod exported;
+
+#[derive(Default, Clone)]
+struct Recording(Rc<RefCell<Vec<AudioTone>>>);
+impl AudioSink for Recording {
+    type Error = Infallible;
+    fn start(&mut self, _: &'static AudioBank) -> Result<(), Self::Error> {
+        Ok(())
+    }
+    fn submit(&mut self, command: AudioCommand) -> Result<(), Self::Error> {
+        if let AudioCommand::Tone(t) = command {
+            self.0.borrow_mut().push(t);
+        }
+        Ok(())
+    }
+}
+impl Recording {
+    fn notes(&self) -> Vec<(u8, u16)> {
+        let mut events = self.0.borrow_mut();
+        let mut keys: Vec<_> = events
+            .drain(..)
+            .filter(|t| t.waveform == Waveform::Sine && t.duration_ms > 100)
+            .map(|t| (t.pitch, t.duration_ms))
+            .collect();
+        keys.sort();
+        keys
+    }
+}
+
+// Real Mirui widgets, no editor and no score model. The spacer occupies the
+// middle third. Flipping the scan axis should turn two notes into a chord.
+#[compose]
+fn widgets() {
+    ui! {
+        Row(width:Dimension::FULL,height:Dimension::FULL,align:AlignItems::Stretch) [Measure] {
+            Button("One",width:120) [Voice::note(60)]
+            Spacer()
+            Text("Two",width:120) [Voice::note(67)]
+        }
+    };
+}
+
+#[test]
+fn button_and_label_use_layout_for_onset_duration_and_axis() {
+    let mut app = App::headless(360, 80);
+    let rec = Recording::default();
+    app.add_plugin(AudioPlugin::new(rec.clone(), &BANK));
+    app.with_default_widgets().with_default_systems();
+    let clock = music::install(&mut app);
+    let root = app.spawn_root().id();
+    app.compose(root, widgets());
+    app.advance_ms(20);
+    for (dir, first, last) in [(Direction::Right, 60, 67), (Direction::Left, 67, 60)] {
+        clock.configure(120, 3, dir);
+        clock.start();
+        app.advance_ms(48);
+        assert_eq!(rec.notes(), [(first, 500)]);
+        app.advance_ms(905);
+        assert!(rec.notes().is_empty());
+        app.advance_ms(100);
+        assert_eq!(rec.notes(), [(last, 500)]);
+        clock.stop();
+        app.advance_ms(16);
+    }
+    for dir in [Direction::Down, Direction::Up] {
+        clock.configure(120, 3, dir);
+        clock.start();
+        app.advance_ms(48);
+        assert_eq!(rec.notes(), [(60, 1500), (67, 1500)]);
+        clock.stop();
+        app.advance_ms(16);
+    }
+}
+
+#[test]
+fn saved_bar_is_valid_rust_and_plays_the_same_opening_as_editor() {
+    // This checked-in fixture is both generated source and compiled test code.
+    assert_eq!(
+        reflow::rust_bar(&preset(0), 0),
+        include_str!("fixtures/bar.rs")
+    );
+    let rec = Recording::default();
+    let mut app = App::headless(W, H);
+    app.add_plugin(AudioPlugin::new(rec.clone(), &BANK));
+    let (d, t) = reflow::install(&mut app);
+    d.action(Action::Edit(Edit::Preset(0)));
+    app.advance_ms(32);
+    t.start();
+    app.advance_ms(32);
+    let opening = rec.notes();
+    assert_eq!(
+        opening.iter().map(|(pitch, _)| *pitch).collect::<Vec<_>>(),
+        [34, 50]
+    );
+    let mut app = App::headless(1120, 338);
+    app.add_plugin(AudioPlugin::new(rec.clone(), &BANK));
+    app.with_default_widgets().with_default_systems();
+    exported::mount(&mut app);
+    app.advance_ms(48);
+    assert_eq!(rec.notes(), opening);
+}
+
+#[test]
+fn nested_edits_are_reversible_and_bad_files_are_atomic() {
+    let mut app = App::headless(W, H);
+    app.add_plugin(AudioPlugin::new(Recording::default(), &BANK));
+    let (d, _) = reflow::install(&mut app);
+    for i in 0..PRESETS.len() {
+        d.action(Action::Edit(Edit::Preset(i)));
+        assert_eq!(Score::from_json(&d.json()).unwrap(), preset(i));
+    }
+    let before = d.json();
+    for op in [
+        Edit::Split(false),
+        Edit::Split(true),
+        Edit::Pitch(-5),
+        Edit::Orbit,
+        Edit::Turn,
+        Edit::Weight(1),
+        Edit::Mute,
+        Edit::Rotate,
+        Edit::Tempo(5),
+        Edit::Gap(1),
+    ] {
+        d.action(Action::Edit(op));
+        app.advance_ms(16);
+    }
+    let after = d.json();
+    let current = d.selected();
+    assert_eq!(d.selected_sound().pitch, 62);
+    assert!(d.selected_sound().muted);
+    assert!(d.score().group(current).unwrap().orbit());
+    for _ in 0..10 {
+        d.action(Action::Undo);
+    }
+    assert_eq!(d.json(), before);
+    for _ in 0..10 {
+        d.action(Action::Redo);
+    }
+    assert_eq!(d.json(), after);
+    assert_eq!(d.selected(), current);
+    d.action(Action::Edit(Edit::Delete));
+    app.advance_ms(20);
+    d.load(&after);
+    app.advance_ms(20);
+    assert_eq!(d.json(), after);
+    for invalid in [
+        "garbage".to_owned(),
+        after.replace("\"bpm\": 113", "\"bpm\": 0"),
+        after.replace("\"id\": 1,", "\"id\": 2,"),
+    ] {
+        let version = d.revision();
+        d.load(&invalid);
+        assert_eq!(d.revision(), version);
+        assert_eq!(d.json(), after);
+    }
+}
+
+#[test]
+fn orbit_is_a_keyed_reordering_with_a_moving_rest() {
+    let s = preset(1);
+    let notes = &s.root.children()[0];
+    let mut expected = notes.keys(0);
+    for lap in 0..10 {
+        assert_eq!(notes.keys(lap), expected);
+        let code = reflow::rust_bar(&s, lap);
+        assert_eq!(code.matches("Spacer (").count(), 3);
+        expected.rotate_left(1);
+    }
+}
+
+#[test]
+fn live_orbit_moves_the_rest_and_preserves_mute() {
+    let rec = Recording::default();
+    let mut app = App::headless(W, H);
+    app.add_plugin(AudioPlugin::new(rec.clone(), &BANK));
+    let (d, t) = reflow::install(&mut app);
+    d.action(Action::Edit(Edit::Preset(1)));
+    d.action(Action::Edit(Edit::Tempo(92))); // 200 BPM
+    d.action(Action::Edit(Edit::Beats));
+    // The five cells share a 1500 ms measure. Ignore the kick and pluck overtones.
+    app.advance_ms(32);
+    t.start();
+    let mut pitches = Vec::new();
+    for _ in 0..3 {
+        app.advance_ms(48);
+        let opening: Vec<_> = rec
+            .0
+            .borrow_mut()
+            .drain(..)
+            .filter(|note| note.duration_ms >= 230)
+            .map(|note| note.pitch)
+            .collect();
+        pitches.push(opening);
+        app.advance_ms(1452);
+        rec.notes();
+    }
+    assert_eq!(pitches[0][0], 50);
+    assert_eq!(pitches[1][0], 57);
+    assert!(pitches[2].is_empty());
+}
+
+#[test]
+fn audition_is_separate_from_mute_and_a_drag_is_one_undo() {
+    use reflow::editor::Pane;
+    let mut app = App::headless(W, H);
+    let rec = Recording::default();
+    app.add_plugin(AudioPlugin::new(rec.clone(), &BANK));
+    let (d, _) = reflow::install(&mut app);
+    d.action(Action::Edit(Edit::Preset(6)));
+    app.advance_ms(16);
+    let id = d.selected();
+    let before = d.json();
+    for _ in 0..2 {
+        d.tap(id);
+        app.advance_ms(20);
+        assert_eq!(rec.notes(), [(60, 310)]);
+        assert_eq!(d.json(), before);
+    }
+    d.action(Action::Edit(Edit::Mute));
+    d.tap(id);
+    app.advance_ms(20);
+    assert!(d.selected_sound().muted);
+    assert_eq!(rec.notes(), [(60, 310)]);
+    d.action(Action::Undo);
+    d.drag(id);
+    d.tune(0, -20);
+    d.tune(80, -40); // vertical already locked
+    assert_eq!(d.selected_sound().pitch, 64);
+    assert_eq!(d.selected_sound().gain, 75);
+    assert_eq!(d.json(), before);
+    d.release(0);
+    assert_eq!(d.selected_sound().pitch, 64);
+    d.action(Action::Undo);
+    assert_eq!(d.json(), before);
+    d.drag(id);
+    d.tune(-60, 2);
+    assert_eq!(d.selected_sound().gain, 45);
+    d.cancel_drag();
+    assert_eq!(d.json(), before);
+    assert_eq!(d.selected_sound().gain, 75);
+    d.play_key(7);
+    assert_eq!(d.selected_sound().pitch, 67);
+    d.action(Action::Edit(Edit::Split(true)));
+    let other = d.selected();
+    d.show(Pane::Layout);
+    d.drag(id);
+    d.release(other);
+    assert_eq!(d.score().sound(id).unwrap().pitch, 74);
+    assert_eq!(d.score().sound(other).unwrap().pitch, 67);
+    assert_eq!(d.selected(), other);
+}
+
+#[test]
+fn pitch_dial_respects_octaves_and_the_top_of_the_keyboard() {
+    use reflow::editor::Editor;
+    let mut d = Editor::default();
+    d.action(Action::Edit(Edit::Preset(6)));
+    for key in 0..12 {
+        d.play_key(key);
+        assert_eq!(d.selected_sound().pitch, 60 + key);
+        if key == 9 {
+            assert_eq!(d.selected_sound().frequency(), 440.0);
+        }
+    }
+    d.tweak(Edit::Pitch(25));
+    assert_eq!(d.selected_sound().pitch, 96);
+    d.play_key(11);
+    assert_eq!(d.selected_sound().pitch, 95);
+}
+
+#[test]
+fn songs_round_trip_and_remain_editable_per_bar() {
+    for index in 7..=10 {
+        let mut score = preset(index);
+        let saved = serde_json::to_string(&score).unwrap();
+        assert_eq!(Score::from_json(&saved).unwrap(), score);
+        assert_eq!(score.count(), 8);
+        let original = score.root.clone();
+        for i in 1..score.count() {
+            score.page = i;
+            let id = score.active().first();
+            let before = score.sound(id).unwrap();
+            score.apply(id, Edit::Pitch(1)).unwrap();
+            assert_eq!(score.sound(id).unwrap().pitch, before.pitch + 1);
+            assert_eq!(score.root, original);
+        }
+        let id = score.active().first();
+        score.apply(id, Edit::CopyBar).unwrap();
+        assert_eq!(score.count(), 9);
+        score.apply(id, Edit::RemoveBar).unwrap();
+        assert_eq!(score.count(), 8);
+        score.page = 0;
+        assert_eq!(
+            Score::from_json(&serde_json::to_string(&score).unwrap()).unwrap(),
+            score
+        );
+    }
+}
+
+#[test]
+fn bar_changes_sound_on_the_downbeat_and_language_is_not_a_score_edit() {
+    let rec = Recording::default();
+    let mut app = App::headless(W, H);
+    app.add_plugin(AudioPlugin::new(rec.clone(), &BANK));
+    let (d, t) = reflow::install(&mut app);
+    d.action(Action::Edit(Edit::Preset(6)));
+    d.action(Action::Edit(Edit::Tempo(92)));
+    d.action(Action::Edit(Edit::CopyBar));
+    d.tweak(Edit::Pitch(7));
+    d.select_bar(0);
+    let saved = d.json();
+    app.advance_ms(48);
+    rec.notes();
+    t.start();
+    for (bar, expected) in [(0, 60), (1, 67), (0, 60)] {
+        app.advance_ms(65);
+        assert_eq!(d.score().page, bar);
+        assert_eq!(rec.notes(), [(expected, 1200)]);
+        d.language(bar != 1);
+        app.advance_ms(1135);
+        rec.notes();
+    }
+    assert_eq!(saved, d.json());
+    t.stop();
+    app.advance_ms(32);
+    d.action(Action::Undo);
+    assert_eq!(d.score().page, 1);
+    assert_eq!(d.selected_sound().pitch, 60);
+}
+
+#[test]
+fn each_bar_rebuilds_its_own_chords_before_the_playhead_passes() {
+    use reflow::music::Instrument::*;
+    let mut app = App::headless(W, H);
+    app.add_plugin(AudioPlugin::new(Recording::default(), &BANK));
+    let (d, t) = reflow::install(&mut app);
+    let events = Rc::new(RefCell::new(vec![]));
+    let record = events.clone();
+    t.set_player(Rc::new(move |_, s, _, _| {
+        record.borrow_mut().push((s.instrument, s.pitch))
+    }));
+    d.action(Action::Edit(Edit::Tempo(98)));
+    for _ in 0..10 {
+        d.action(Action::Edit(Edit::Beats));
+    }
+    app.advance_ms(48);
+    t.start();
+    for (i, m) in [76, 83, 72, 76, 72, 86, 80, 72, 76].into_iter().enumerate() {
+        app.advance_ms(32);
+        let mut notes = events.borrow_mut().drain(..).collect::<Vec<_>>();
+        notes.sort_by_key(|(inst, n)| (*inst as usize, *n));
+        assert_eq!(d.score().page, i % 8);
+        assert_eq!(
+            notes,
+            [
+                (Bell, [57, 55, 53, 52, 57, 50, 52, 57][i % 8]),
+                (Bell, m),
+                (Reed, [45, 43, 41, 40, 45, 38, 40, 45][i % 8])
+            ],
+            "page {}",
+            i % 8
+        );
+        app.advance_ms(268);
+        events.borrow_mut().clear();
+    }
+}
