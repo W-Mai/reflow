@@ -1,0 +1,142 @@
+<!-- Paint before the inline WebAssembly payload arrives, including over slow links. -->
+<style>
+:root {--page:#090c16}
+:root[data-theme=light] {--page:#f2f5fc}
+#loading {
+  --ink:#f1f5ff;--muted:#b0bedb;--surface:#121828;--cyan:#69daff;--blue:#83a8ff;--violet:#b59bff;--pink:#f586e3;
+  position:fixed;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;
+  background:var(--page);color:var(--ink);font:400 14px/1.5 system-ui,sans-serif;
+  transition:opacity .18s ease-out;
+}
+:root[data-theme=light] #loading {
+  --ink:#15203e;--muted:#4c5c7b;--surface:#fff;--cyan:#224fc8;--blue:#3b57c7;--violet:#603bb7;--pink:#962779;
+}
+#loading.ready {opacity:0;pointer-events:none}
+#loading .brand {display:flex;gap:.34em;align-items:center;font-size:clamp(28px,5.4vw,42px);font-weight:400;letter-spacing:-.022em}
+#loading .brand svg {width:1.08em}
+#loading .measure {
+  width:min(88vw,115vh,480px);display:grid;grid-template-columns:repeat(4,1fr);
+  gap:1.6%;position:relative;margin:clamp(14px,3.5vh,32px) 0 clamp(16px,3.5vh,32px);
+}
+#loading .pad {
+  aspect-ratio:4/5;position:relative;display:grid;place-items:center;
+  border-radius:clamp(10px,2.4vw,15px);background:var(--surface);
+  background:color-mix(in srgb,var(--surface),currentColor 9%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--page),currentColor 35%);
+}
+#loading .pad::before {
+  content:'';position:absolute;inset:0;border-radius:inherit;opacity:0;
+  box-shadow:inset 0 0 0 2px currentColor;
+  background:radial-gradient(ellipse at 50% 55%,currentColor,transparent 68%);
+}
+#loading .pad::after {
+  content:attr(data-note);position:absolute;top:5%;left:9%;color:var(--ink);
+  font-size:clamp(10px,2.6vw,14px);font-weight:400;
+}
+#loading .pad svg {width:86%;margin-top:10%;overflow:visible}
+#loading .scan {position:absolute;inset:0;pointer-events:none;opacity:0}
+#loading .scan::before {content:'';position:absolute;inset:0 auto 0 0;width:2px;background:var(--ink);border-radius:2px}
+#loading [role=status] {color:var(--muted);text-align:center;max-width:88vw}
+#loading button {margin-top:14px;font:inherit;color:var(--page);background:var(--cyan);border:none;border-radius:12px;padding:10px 24px;cursor:pointer;transition:transform .14s}
+#loading button:hover {transform:translateY(-2px)}
+#loading button:active {transform:scale(.96)}
+@media (prefers-reduced-motion:no-preference) {
+  #loading:not(.failed) .scan {animation:reflow-scan 2.4s linear infinite}
+  #loading:not(.failed) .pad::before {animation:reflow-hit 2.4s var(--delay) ease-out infinite}
+  #loading:not(.failed) .pad svg {animation:reflow-strike 2.4s var(--delay) ease-out infinite}
+}
+@keyframes reflow-scan {
+  0% {transform:translateX(0);opacity:0}
+  2%,98% {opacity:.94}
+  100% {transform:translateX(100%);opacity:0}
+}
+@keyframes reflow-hit {0%,24% {opacity:0} 3% {opacity:.48} 100% {opacity:0}}
+@keyframes reflow-strike {0%,26%,100% {transform:none} 4% {transform:rotate(4deg) scale(1.09)}}
+@media (prefers-reduced-motion:reduce) {#loading,#loading button {transition:none}}
+@media (max-height:280px) {#loading .measure {width:38vh;margin:8px 0} #loading .pad::after {display:none}}
+</style>
+<div id="loading">
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 32 30" stroke-linecap="round" stroke-width="4">
+      <path stroke="var(--cyan)" d="M2 11v8M9 5v20"/>
+      <path stroke="var(--blue)" d="M16 9.5v11"/>
+      <path stroke="var(--violet)" d="M23 2v26"/>
+      <path stroke="var(--pink)" d="M30 11v8"/>
+    </svg>Reflow
+  </div>
+  <div class="measure" aria-hidden="true">
+    <div class="pad" data-note="C3" data-pitch="48" style="color:var(--cyan);--delay:0s"></div>
+    <div class="pad" data-note="E4" data-pitch="64" style="color:var(--blue);--delay:.6s"></div>
+    <div class="pad" data-note="G4" data-pitch="67" style="color:var(--violet);--delay:1.2s"></div>
+    <div class="pad" data-note="B5" data-pitch="83" style="color:var(--pink);--delay:1.8s"></div>
+    <div class="scan"></div>
+  </div>
+  <div role="status">正在载入工作室…</div>
+  <button type="button" hidden>重新加载</button>
+  <noscript>请启用 JavaScript · Enable JavaScript to open Reflow</noscript>
+</div>
+<script>
+const startup = (() => {
+  const root = document.documentElement;
+  const loading = () => document.getElementById('loading');
+  const themeKey = 'reflow.theme.v1', localeKey = 'reflow.language.v1';
+  const system = matchMedia('(prefers-color-scheme: light)');
+  const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  const preferred = read(themeKey), english = read(localeKey)==='en';
+  const backdrop = light => { root.dataset.theme = light ? 'light' : 'dark'; };
+  backdrop(preferred ? preferred==='light' : system.matches);
+  root.lang = english ? 'en' : 'zh-CN';
+  const message = (zh,en) => {
+    loading().querySelector('[role=status]').textContent = english ? en : zh;
+  };
+  message('正在载入工作室…','Loading studio…');
+
+  // A small static counterpart to Print's polar traces. No fonts, audio or WASM needed.
+  for (const pad of loading().querySelectorAll('.pad')) {
+    const pitch = Number(pad.dataset.pitch);
+    const lobes = Math.floor(pitch / 12) + 1;
+    const points = Array.from({length:168}, (_,i) => {
+      const a = 2*Math.PI*i/168, x = a*lobes;
+      const r = 50 + 26*(Math.cos(x) + .16*Math.sin(2*x));
+      return (r*Math.sin(a)).toFixed(1)+','+(-r*Math.cos(a)).toFixed(1);
+    }).join(' ');
+    const id = 'wave'+pitch;
+    const rings = Array.from({length:3}, (_,i) => {
+      const n = i+1;
+      return `<use href="#${id}" transform="rotate(${n*33.75/lobes}) scale(${1-n*.1125})"
+                   stroke-width="2" opacity="${.68-n*.1}"/>`;
+    });
+    const markers = Array.from({length:12}, (_,i) => {
+      const dot = i===pitch%12
+        ? '<circle r="13" fill="var(--ink)" opacity=".16"/><circle r="5.6" fill="var(--ink)"/>'
+        : `<circle r="${i%3 ? 1.8 : 2.8}" opacity=".52"/>`;
+      return `<g transform="rotate(${i*30}) translate(0 -94)">${dot}</g>`;
+    });
+    pad.innerHTML = `<svg viewBox="-108 -108 216 216" fill="currentColor">
+      <g fill="none" stroke="currentColor" transform="rotate(${pitch%12*30})">
+        <polygon id="${id}" points="${points}" stroke-width="2.7"/>
+        ${rings.join('')}
+      </g>
+      ${markers.join('')}
+    </svg>`;
+  }
+  const finish = () => {
+    const screen = loading();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return screen.remove();
+    screen.classList.add('ready');
+    screen.addEventListener('transitionend', () => screen.remove(), {once:true});
+    setTimeout(() => screen.remove(), 300);
+  };
+  const fail = error => {
+    const screen = loading();
+    screen.classList.add('failed');
+    message('工作室启动失败，请重试或使用新版浏览器。','Could not open the studio. Retry or update your browser.');
+    const retry = screen.querySelector('button');
+    retry.textContent = english ? 'Retry' : '重新加载';
+    retry.onclick = () => location.reload();
+    retry.hidden = false;
+    console.error(error);
+  };
+  return {themeKey,localeKey,preferred,system,english,backdrop,message,finish,fail};
+})();
+</script>

@@ -20,13 +20,12 @@ page = '''<!doctype html><html lang="zh-CN">
 <title>Reflow · 排练</title>
 <style>
 * {margin:0} body {background:var(--page,#090c16); display:grid; min-height:100dvh; place-items:center}
-@media(prefers-color-scheme:light){:root{--page:#f2f5fc}}
 canvas {width:min(100vw,181.81dvh,1600px);height:min(100dvh,111.66vw,1786px);display:block;outline:none;touch-action:none;user-select:none}
 @media(max-aspect-ratio: 9/10) {
   canvas { width:min(100vw,80dvh,900px);height:min(100dvh,250vw,2250px) }
 }
 </style>
-<div id="loading" role="status" style="position:absolute;color:#8294bc;font:18px system-ui">排练 · Loading Reflow…</div>
+__LOADING__
 <canvas width="1200" height="750" aria-label="排练，点音块试听，按空格播放或停止"></canvas>
 __PREVIEW__
 <script id="engine">
@@ -34,6 +33,7 @@ __GLUE__
 </script>
 <script>
 (async () => {
+ startup.message('正在解压资源…','Unpacking assets…');
  const data = '__WASM__';
  let compressed;
  if (Uint8Array.fromBase64) compressed = Uint8Array.fromBase64(data);
@@ -44,7 +44,9 @@ __GLUE__
  }
  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
  const module_or_path = await new Response(stream).arrayBuffer();
+ startup.message('正在启动引擎…','Starting engine…');
  await wasm_bindgen({module_or_path});
+ startup.message('正在打开乐谱…','Opening score…');
  const synth = new wasm_bindgen.Reflow(document.querySelector('canvas'));
  const portrait = matchMedia('(max-aspect-ratio: 9/10)');
  const canvas = document.querySelector('canvas');
@@ -55,12 +57,9 @@ __GLUE__
  fit();
  new ResizeObserver(fit).observe(canvas);
  portrait.addEventListener('change', fit);
- const themeKey = 'reflow.theme.v1';
- const system = matchMedia('(prefers-color-scheme: light)');
- let preferred = null;
- try { preferred = localStorage.getItem(themeKey); } catch {}
+ const {themeKey,localeKey,system,backdrop} = startup;
+ let preferred = startup.preferred;
  let light = preferred ? preferred === 'light' : system.matches;
- const backdrop = value => document.documentElement.style.setProperty('--page', value ? '#f2f5fc' : '#090c16');
  synth.theme(light);
  backdrop(light);
  system.addEventListener('change', e => {
@@ -68,12 +67,11 @@ __GLUE__
  });
  const notationKey = 'reflow.notation.v1';
  try { synth.restore_notation(localStorage.getItem(notationKey) || ''); } catch {}
- const localeKey = 'reflow.language.v1';
  const applyLanguage = en => {
    document.documentElement.lang = en ? 'en' : 'zh-CN';
    document.querySelector('canvas').setAttribute('aria-label', en ? 'Reflow. Tap a pad to audition it. Press Space to start or stop.' : '排练，点音块试听，按空格播放或停止');
  };
- try { synth.language(localStorage.getItem(localeKey)==='en'); } catch {}
+ synth.language(startup.english);
  let english = synth.english();
  applyLanguage(english);
 __FILES__
@@ -150,17 +148,15 @@ __FILES__
    requestAnimationFrame(draw);
  };
  draw();
- document.querySelector('#loading').remove();
-})().catch(err=>{
- document.querySelector('#loading').textContent='请使用新版浏览器打开 · Open in a recent browser';
- console.error(err);
-});
+ startup.finish();
+})().catch(startup.fail);
 </script>
 <pre id="credits" hidden>__CREDITS__</pre>
 </html>
 '''
 credits = notices()
 Path('target/credits.txt').write_text(credits, encoding='utf-8')
+page = page.replace('__LOADING__', Path('tools/loading.html').read_text())
 page = page.replace('__PREVIEW__', Path('tools/preview.html').read_text()+Path('tools/rename.html').read_text()).replace('__FILES__', Path('tools/files.js').read_text())
 page = page.replace('__GLUE__', js).replace('__WASM__', wasm).replace('__CREDITS__', escape(credits))
 Path('target/reflow.html').write_text(page, encoding='utf-8')
