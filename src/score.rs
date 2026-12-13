@@ -1,4 +1,5 @@
 //! A score stores structure, weights and sounds, never x coordinates or note times.
+use crate::harmony::{Change, Chord, Degree};
 use crate::music::{Direction, Instrument, Sound};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -19,6 +20,8 @@ pub struct Score {
     pub root: Node,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bars: Vec<Node>,
+    #[serde(default)]
+    pub chords: Vec<Chord>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub track: Option<usize>,
     // The playhead is transient. Keeping the first tree at root lets v1 files
@@ -32,6 +35,8 @@ pub struct Node {
     pub id: Id,
     pub weight: u8,
     pub content: Content,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub degree: Option<Degree>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -61,6 +66,8 @@ pub enum Edit {
     Beats,
     Rotate,
     Preset(usize),
+    Step(i8),
+    Reharmonize(Chord, Change),
     CopyBar,
     RemoveBar,
 }
@@ -166,7 +173,7 @@ impl Node {
             (w - gap, h)
         }
     }
-    fn check(&self, ids: &mut BTreeSet<Id>, depth: u8) -> Result<(), &'static str> {
+    fn check(&self, ids: &mut BTreeSet<Id>, depth: u8, chord: Chord) -> Result<(), &'static str> {
         if depth > 10 || ids.len() >= 127 {
             return Err("分组过深或音块过多");
         }
@@ -176,6 +183,11 @@ impl Node {
             || !(1..=8).contains(&self.weight)
         {
             return Err("音块编号或大小有误");
+        }
+        if let Some(degree) = self.degree
+            && !self.sound().is_some_and(|s| chord.valid(degree, s))
+        {
+            return Err("和弦设置有误");
         }
         match &self.content {
             Content::Pad(s) => {
@@ -188,7 +200,7 @@ impl Node {
                     return Err("每组至少需要两个音块");
                 }
                 for child in children {
-                    child.check(ids, depth + 1)?;
+                    child.check(ids, depth + 1, chord)?;
                 }
             }
         }
@@ -197,6 +209,9 @@ impl Node {
 }
 
 impl Score {
+    pub fn chord(&self) -> Chord {
+        self.chords.get(self.page).copied().unwrap_or_default()
+    }
     pub fn count(&self) -> usize {
         self.bars.len() + 1
     }
@@ -219,7 +234,11 @@ impl Score {
         if json.len() > MAX_BYTES {
             return Err("文件过大");
         }
-        let s: Self = serde_json::from_str(json).map_err(|_| "无法识别乐谱格式")?;
+        let mut s: Self = serde_json::from_str(json).map_err(|_| "无法识别乐谱格式")?;
+        // Pre-harmony scores have absolute pitches only. Keep every note.
+        if s.chords.is_empty() {
+            s.chords = vec![Chord::default(); s.count()];
+        }
         s.validate()?;
         Ok(s)
     }
@@ -235,8 +254,14 @@ impl Score {
         if self.count() > MAX_BARS {
             return Err("最多支持十六小节");
         }
-        for bar in std::iter::once(&self.root).chain(&self.bars) {
-            bar.check(&mut BTreeSet::new(), 0)?;
+        if self.chords.len() != self.count() || self.chords.iter().any(|c| c.root >= 12) {
+            return Err("和弦设置有误");
+        }
+        for (bar, &chord) in std::iter::once(&self.root)
+            .chain(&self.bars)
+            .zip(&self.chords)
+        {
+            bar.check(&mut BTreeSet::new(), 0, chord)?;
             let (w, h) = bar.minimum(self.gap);
             if w > BOARD.0 || h > BOARD.1 {
                 return Err("空间不足，请调小间距或切换行列");
@@ -255,12 +280,29 @@ impl Score {
     }
     pub fn apply(&mut self, id: Id, edit: Edit) -> Result<Id, &'static str> {
         use Edit::*;
+        // Also accept legacy scores deserialized directly by a host.
+        if self.chords.is_empty() {
+            self.chords.resize(self.count(), Chord::default());
+        }
+        if self.page >= self.count() || self.chords.len() != self.count() {
+            return Err("和弦设置有误");
+        }
         let mut selected = id;
+        let chord = self.chord();
         let mut sound = self.sound(id).ok_or("请先选中音块")?;
         match edit {
             Preset(i) => {
                 *self = preset(i);
                 selected = self.active().focus();
+            }
+            Reharmonize(next, mode) => {
+                if next.root >= 12 {
+                    return Err("和弦设置有误");
+                }
+                if next != chord {
+                    self.active_mut().reharmonize(chord, next, mode);
+                    self.chords[self.page] = next;
+                }
             }
             CopyBar => {
                 if self.count() >= MAX_BARS {
@@ -268,9 +310,11 @@ impl Score {
                 }
                 self.bars.insert(self.page, self.active().clone());
                 self.page += 1;
+                self.chords.insert(self.page, chord);
             }
             RemoveBar => {
                 if !self.bars.is_empty() {
+                    self.chords.remove(self.page);
                     if self.page == 0 {
                         self.root = self.bars.remove(0);
                     } else {
@@ -317,12 +361,15 @@ impl Score {
             Split(column) => {
                 let next = self.active().highest() + 1;
                 let mut extra = sound;
-                if column != self.direction.vertical() && (extra.instrument as usize) < 6 {
-                    extra.pitch = (extra.pitch + 7).min(96);
+                let mut degree = self.node(id).degree;
+                if column != self.direction.vertical() && extra.instrument.pitched() {
+                    extra.pitch = chord.fifth(extra);
+                    degree = None;
                 }
                 extra.muted = false;
                 let new = Node {
                     id: next,
+                    degree,
                     weight: 1,
                     content: Content::Pad(extra),
                 };
@@ -345,6 +392,7 @@ impl Score {
                     let mut first = old.clone();
                     first.weight = 1;
                     old.id = next + 1;
+                    old.degree = None;
                     old.content = Content::Group {
                         column,
                         orbit: false,
@@ -355,6 +403,9 @@ impl Score {
             }
             Swap(other) => {
                 let second = self.sound(other).ok_or("请拖到另一个音块上")?;
+                let (a, b) = (self.node(id).degree, self.node(other).degree);
+                self.active_mut().find_mut(id).unwrap().degree = b;
+                self.active_mut().find_mut(other).unwrap().degree = a;
                 self.active_mut().find_mut(id).unwrap().content = Content::Pad(second);
                 self.active_mut().find_mut(other).unwrap().content = Content::Pad(sound);
                 selected = other;
@@ -366,12 +417,19 @@ impl Score {
                         sound.instrument =
                             all[(sound.instrument as i8 + by).rem_euclid(all.len() as i8) as usize];
                     }
+                    Step(by) => sound.pitch = chord.step(sound, by),
                     Pitch(by) => sound.pitch = sound.pitch.saturating_add_signed(by).clamp(24, 96),
                     Mute => sound.muted = !sound.muted,
                     Gain(by) => sound.gain = sound.gain.saturating_add_signed(by).clamp(0, 100),
                     _ => unreachable!(),
                 }
-                self.active_mut().find_mut(id).unwrap().content = Content::Pad(sound);
+                let n = self.active_mut().find_mut(id).unwrap();
+                if !sound.instrument.pitched()
+                    || n.sound().is_some_and(|old| old.pitch != sound.pitch)
+                {
+                    n.degree = None;
+                }
+                n.content = Content::Pad(sound);
             }
         }
         self.validate()?;
@@ -386,6 +444,7 @@ fn pad(inst: Instrument, pitch: u8) -> Node {
 fn note_at_gain(inst: Instrument, pitch: u8, gain: u8) -> Node {
     Node {
         id: 0,
+        degree: None,
         weight: 1,
         content: Content::Pad(Sound {
             gain,
@@ -396,6 +455,7 @@ fn note_at_gain(inst: Instrument, pitch: u8, gain: u8) -> Node {
 fn group(column: bool, orbit: bool, children: Vec<Node>) -> Node {
     Node {
         id: 0,
+        degree: None,
         weight: 1,
         content: Content::Group {
             column,
@@ -548,6 +608,7 @@ pub fn preset(i: usize) -> Score {
     number(&mut root, &mut 0);
     Score {
         track: None,
+        chords: vec![Chord::default()],
         bars: vec![],
         page: 0,
         version: 1,

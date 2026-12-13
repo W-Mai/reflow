@@ -11,6 +11,15 @@
 3. 点小节号右侧带加号的双页图标复制当前小节。竖屏时在 **布局** 里操作。改几个音，用 **撤销** 回到上一步。
 4. 点 **保存** 下载完整乐谱，稍后用 **打开** 恢复。竖屏时点向上箭头进入 **导出**，用 **JSON** 保存，用文件夹图标打开。
 
+## 听听同一句旋律从 C 换到 G
+
+用文件夹图标打开包里的 **C-to-G.json**。第一小节是 C4、E4、G4，第二小节是 G4、B4、D5。选中第二小节，点带下拉箭头的和弦名或按 **H**。点 **m**，再点两侧播放键对比。
+
+- **替换** 保留 G4、B4、D5，之后的编辑按 G 小调走。
+- **映射** 让音符跟随 G 小和弦，得到 G4、Bb4、D5。鼓组保持原样。
+
+按 **Esc** 取消。确认后可一次撤销。上下方向键按级移动，按住 **Shift** 调半音。
+
 ## Files
 
 | 文件 / File | 用途 / Use |
@@ -29,5 +38,7 @@ Hover or hold an icon for its name. Tap the four corners beside Play or press **
 2. Choose **New** (page with a plus sign), then the two side-by-side squares, the stacked squares, and **Play**. Hear one C, then C and G together. Turn the scan to change what plays first.
 3. Use the overlapping pages beside the bar selector to copy the bar. In portrait mode, look in **Layout**. Try an edit and press **Undo**.
 4. **Save** downloads the whole score. Use **Open** to restore it, or use the folder under **Export** in portrait mode. Choose **JSON** there to save.
+
+Open **C-to-G.json** from the ZIP. Select bar 2 and press **H** or tap the current chord. Choose **m** and use the play buttons to compare the two versions. **Replace** keeps G4 B4 D5 for the new chord. **Remap** moves the third to Bb4. Press **Esc** to cancel. Undo restores the whole bar.
 
 **Space** toggles playback. **[** and **]** step through pads. **T** changes theme. **Cmd/Ctrl + S** saves a score. **Cmd/Ctrl + O** opens one.

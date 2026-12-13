@@ -27,20 +27,33 @@ Select **EN** in the header. The language choice is saved locally when browser s
 
 Each demo has eight bars. Click a number to jump to a bar, or use the controls on the right to copy or remove it. In portrait mode use the arrows beside the bar number to turn pages and **Layout** to copy or remove a bar. A score holds up to 16 bars. Tempo, beat count, gap and scan direction apply to the whole score.
 
+## Take the same phrase from C to G
+
+[Watch the 17-second walkthrough](docs/chords.mp4) · [Two-bar score](docs/C-to-G.json)
+
+Use the overlapping pages with a plus sign to fork a bar. Click the chord beside the down arrow or press **H** to choose a root and quality. Each play button loops the current bar. Press **Esc** to cancel.
+
+![Compare the original pitches with the remapped second bar](docs/chords-en.png)
+
+- **Replace** keeps the pitches and uses the new chord for future edits.
+- **Remap** keeps scale degrees. C4 E4 G4 becomes G4 B4 D5 over G or G4 Bb4 D5 over G minor.
+
+One undo restores the entire bar. Muted melodic pads follow the change. Drums, timing, gain and pad count stay intact. Notes outside C1–C7 fold by octaves. Old scores use C as a starting reference and retain their original pitches.
+
 ## Write your first bar
 
 1. Click the page with a plus sign for **New** to start with C4 on felt piano.
 2. Click the two side-by-side squares for **Melody**. The new pad on the right is selected.
-3. Tap **E** at four o’clock on its ring to play E4. In portrait mode, tap **+** beside the pitch four times.
+3. Tap **E** at four o’clock on its ring to play E4. In portrait mode, tap **+** beside the pitch twice.
 4. Click the two stacked squares for **Chord**. A B4 appears below E4.
 
 Press Space to play C4 followed by E4 and B4 together. Click **Scan right** to switch to a downward scan. Now C4 and E4 start together, and B4 joins later.
 
-On larger pads, C is at the top of the ring. Move clockwise one step per semitone. On smaller pads a dot marks the same position. Each octave adds a petal. Drag vertically to retune or sideways to change volume. The petals open wider as the note gets louder. The curves are notation and the glow represents decay.
+The chord root sits at the top of the ring. The other chord tones are highlighted. Move clockwise one step per semitone. On smaller pads a dot marks the same position. Each octave adds a petal. Drag vertically to retune or sideways to change volume. The petals open wider as the note gets louder. The curves are notation and the glow represents decay.
 
 Tap a pad to audition it, even when muted. Press M to mute it in the loop. In **Layout**, drag a pad onto another to swap sounds. **Flip group** changes a row to a column or vice versa. **Orbit** rotates the group by one position per bar.
 
-Press **[** or **]** to audition adjacent pads. Use the arrow keys for semitones and 5% volume steps. Space starts or stops playback. Cmd/Ctrl + Z undoes the last edit. Add Shift to redo. A drag counts as one edit. History holds up to 64 edits.
+Press **[** or **]** to audition adjacent pads. Drag vertically, use the pitch controls or press Up and Down to move by scale degree. Shift + Up or Down moves by semitone. Left and Right change volume in 5% steps. Space starts or stops playback. Cmd/Ctrl + Z undoes the last edit. Add Shift to redo. A drag counts as one edit. History holds up to 64 edits.
 
 ## Files and building
 

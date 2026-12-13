@@ -4,6 +4,9 @@ use self::Key::*;
 use crate::board::board;
 use crate::editor::{Action, Editor, EditorHandle, HINT, Pane};
 use crate::glyph::Glyph;
+use crate::harmony::{Change, Chord, Quality, ROOTS};
+#[path = "chord_picker.rs"]
+mod chord_picker;
 use crate::music::{Direction, Instrument, Transport, TransportHandle};
 use crate::print::{mix, note, pitch};
 use crate::score::{
@@ -14,6 +17,7 @@ use crate::theme::palette;
 use crate::words::{name, pair, tr};
 use Dial::{Gap, Pitch, Tempo, Weight};
 use Pane::{Files, Guide, Layout, Library, Sound};
+use chord_picker::{picker, target};
 use mirui::prelude::*;
 use mirui::ui::{
     IgnoreHitTest,
@@ -31,7 +35,7 @@ pub(crate) enum Dial {
 impl Dial {
     fn change(self, n: i8) -> Edit {
         match self {
-            Pitch => Edit::Pitch(n),
+            Pitch => Edit::Step(n),
             Weight => Edit::Weight(n),
             Gap => Edit::Gap(n),
             Tempo => Edit::Tempo(i16::from(n)),
@@ -39,7 +43,14 @@ impl Dial {
     }
     fn read(self, d: &EditorHandle) -> String {
         match self {
-            Pitch => pitch(note(d).pitch),
+            Pitch => {
+                let s = note(d);
+                if s.instrument.pitched() {
+                    d.score().chord().note_name(s.pitch)
+                } else {
+                    pitch(s.pitch)
+                }
+            }
             Weight => format!("{}x", d.score().node(d.selected()).weight),
             Gap => format!("{} px", d.score().gap),
             Tempo => format!("{} BPM", d.score().bpm),
@@ -49,6 +60,12 @@ impl Dial {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Key {
+    Harmony,
+    Root(u8),
+    Kind(Quality),
+    Listen(Change),
+    Commit(Change),
+    Dismiss,
     New,
     Open,
     Save,
@@ -91,6 +108,10 @@ impl Key {
     }
     fn active(self, d: &EditorHandle) -> bool {
         match self {
+            Harmony => true,
+            Root(i) => target(d).root == i,
+            Kind(q) => target(d).quality == q,
+            Listen(mode) => d.draft().is_some_and(|p| p.listening == Some(mode)),
             Tab(p) => d.pane() == p,
             Demo(i) => d.score().track == Some(i),
             Bar(i) => d.score().page == i,
@@ -104,6 +125,22 @@ impl Key {
         tr(
             d,
             match self {
+                Harmony => "小节和弦",
+                Root(i) => return ROOTS[i as usize].into(),
+                Kind(q) => match q {
+                    Quality::Major => "大三和弦",
+                    Quality::Minor => "小三和弦",
+                    Quality::Dominant7 => "属七和弦",
+                    Quality::Major7 => "大七和弦",
+                    Quality::Minor7 => "小七和弦",
+                    Quality::Dim => "减三和弦",
+                    Quality::Aug => "增三和弦",
+                    Quality::HalfDim => "半减七和弦",
+                },
+                Listen(Change::Replace) => "试听原音",
+                Listen(Change::Remap) => "试听映射",
+                Commit(_) => "确认更改",
+                Dismiss => "取消",
                 New => "新建",
                 Open => "打开乐谱",
                 Save => "保存",
@@ -207,7 +244,25 @@ impl Key {
     fn caption(self, d: &EditorHandle) -> String {
         match self {
             Demo(i) => pair(d, TITLES[i]).into(),
-            Bar(i) => format!("{:02}", i + 1),
+            Harmony => d.score().chord().symbol(),
+            Root(i) => ROOTS[i as usize].into(),
+            Kind(q) => if q == Quality::Major {
+                "Maj"
+            } else {
+                q.suffix()
+            }
+            .into(),
+            Commit(Change::Replace) => tr(d, "替换").into(),
+            Commit(Change::Remap) => tr(d, "映射").into(),
+            Bar(i) => {
+                let score = d.score();
+                let symbol = score.chords.get(i).copied().unwrap_or_default().symbol();
+                if score.count() <= 8 {
+                    format!("{}   {}", i + 1, symbol)
+                } else {
+                    symbol
+                }
+            }
             Beats => format!("{}/4", d.score().beats),
             Language => if d.english() { "中文" } else { "EN" }.into(),
             Json => "JSON".into(),
@@ -217,12 +272,51 @@ impl Key {
         }
     }
     pub(crate) fn activate(self, d: &EditorHandle, t: &TransportHandle) {
+        if d.draft().is_some()
+            != matches!(self, Root(_) | Kind(_) | Listen(_) | Commit(_) | Dismiss)
+        {
+            return;
+        }
         if !self.enabled(&d.score(), d.selected(), d.can_undo(), d.can_redo()) {
             return;
         }
         d.pulse(self);
         let edit = |op| d.action(Action::Edit(op));
         match self {
+            Harmony => {
+                d.begin_chord(t.running());
+                t.stop();
+            }
+            Root(root) => d.propose_chord(Chord { root, ..target(d) }),
+            Kind(quality) => d.propose_chord(Chord {
+                quality,
+                ..target(d)
+            }),
+            Listen(mode) => {
+                if d.draft().is_some_and(|p| p.listening == Some(mode)) {
+                    d.compare(None);
+                    t.stop();
+                } else {
+                    d.compare(Some(mode));
+                    t.start();
+                }
+            }
+            Commit(_) | Dismiss => {
+                let choice = if let Commit(mode) = self {
+                    if target(d) == d.score().chord() {
+                        return;
+                    }
+                    Some(mode)
+                } else {
+                    None
+                };
+                let resume = d.draft().is_some_and(|p| p.resume);
+                t.stop();
+                d.finish_chord(choice);
+                if resume {
+                    t.start();
+                }
+            }
             New => {
                 t.stop();
                 edit(Edit::Preset(6));
@@ -272,7 +366,13 @@ impl Key {
 
 fn face(d: &EditorHandle, t: &TransportHandle, k: Key) -> Color {
     let p = palette(d);
-    let base = if k == Play {
+    let base = if matches!(k, Commit(_)) && target(d) == d.score().chord() {
+        p.control
+    } else if k == Commit(Change::Remap) {
+        p.primary
+    } else if k == Commit(Change::Replace) {
+        p.selected
+    } else if k == Play {
         if t.running() { p.pink } else { p.primary }
     } else if k.active(d) {
         if k == Mute {
@@ -282,7 +382,7 @@ fn face(d: &EditorHandle, t: &TransportHandle, k: Key) -> Color {
         }
     } else if matches!(
         k,
-        Demo(_) | Bar(_) | Beats | Json | Bundle | Rust | Split(_)
+        Demo(_) | Bar(_) | Beats | Json | Bundle | Rust | Split(_) | Root(_) | Kind(_) | Listen(_)
     ) {
         p.control
     } else {
@@ -301,7 +401,9 @@ fn face(d: &EditorHandle, t: &TransportHandle, k: Key) -> Color {
 // The hit target stays put. Only the ink moves, including on a very fast tap.
 #[compose]
 fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> Entity {
-    let icon = if h > 80 {
+    let icon = if k == Harmony {
+        if h > 80 { 34 } else { 16 }
+    } else if h > 80 {
         if k == Play { 64 } else { 56 }
     } else if k == Play {
         26
@@ -310,7 +412,11 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
     } else {
         24
     };
-    let size = if h > 80 {
+    let size = if k == Harmony && h > 80 {
+        36
+    } else if matches!(k, Bar(_)) {
+        14
+    } else if h > 80 {
         if matches!(k, Demo(_)) { 47 } else { 41 }
     } else if h < 40 {
         15
@@ -324,9 +430,15 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
     } else {
         13
     };
-    let gap = if h > 80 { 26 } else { 12 };
+    let gap = if k == Harmony {
+        4
+    } else if h > 80 {
+        26
+    } else {
+        12
+    };
     ui! {
-        Stack(height:h,width:${if matches!(k,Bar(_)){(880/d.score().count() as i32-6).min(w)}else{w}})
+        Stack(height:h,width:${if matches!(k,Bar(_)){(798/d.score().count() as i32-6).min(w)}else{w}})
             on HoverChanged {d.point(k,event.hovered,event.x.to_int(),event.y.to_int());}
             on Pressed {d.press(k,event.x.to_int(),event.y.to_int());}
             on Released {d.lift(k);}
@@ -340,12 +452,14 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
                 translate_y:${if d.hot()==Some(k)&&d.held()!=Some(k){-2}else{0}},
                 animate:(bg_color=SNAPPY,scale=SNAPPY,translate_y=SNAPPY)
             )[IgnoreHitTest]{
-                if ${!matches!(k,Language|Beats|Bar(_))}{
+                if ${!matches!(k,Language|Beats|Bar(_)|Root(_)|Kind(_)|Commit(_))}{
                     View(frame:icon)[Glyph{key:k,d:d.clone(),t:t.clone()},IgnoreHitTest]
                 }
-                if ${matches!(k,Language|Beats|Bar(_)|Demo(_)|Json|Rust|Bundle)}{
-                    Text(text:${k.caption(&d)},font_size:size,capacity:32,
-                        text_color:${if k.active(&d){palette(&d).primary}else{palette(&d).text}})[IgnoreHitTest]
+                if ${matches!(k,Language|Harmony|Root(_)|Kind(_)|Commit(_)|Beats|Bar(_)|Demo(_)|Json|Rust|Bundle)}{
+                    Text(text:${k.caption(&d)},font_size:${if matches!(k,Bar(_)) && d.score().count()>13 && k.caption(&d).len()>4{11}else{size}},capacity:32,
+                        text_color:${if matches!(k,Commit(_))&&target(&d)==d.score().chord(){palette(&d).disabled}
+                         else if k==Commit(Change::Remap){palette(&d).canvas}
+                         else if k.active(&d){palette(&d).primary}else{palette(&d).text}})[IgnoreHitTest]
                 }
             }
         }
@@ -419,7 +533,8 @@ fn title(d: &EditorHandle) -> &'static str {
 fn strip(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
         Row(height:34,align:AlignItems::Center,gap:8){
-            Text(text:${title(&d)},width:128,capacity:32,font_size:17,text_color:${palette(&d).text})
+            Text(text:${title(&d)},width:106,capacity:32,font_size:16,text_color:${palette(&d).text})
+            button(d.clone(),t.clone(),Harmony,96,34)
             Row(grow:1,height:34,gap:6,align:AlignItems::Center){
                 walk ${0..d.score().count()} with i by i {
                     button(d.clone(),t.clone(),Bar(i),104,34)
@@ -526,7 +641,10 @@ pub fn studio(d: model!(Editor), t: model!(Transport)) {
             board(d.clone(),t.clone())
             if ${d.portrait()&&!d.focus_mode()}{phone_panel(d.clone(),t.clone())}
             if ${!d.portrait()&&!d.focus_mode()}{inspector(d.clone(),t.clone())}
-            if ${d.message()!=HINT}{
+            walk ${d.draft().is_some().then_some(d.portrait())} with phone by phone{
+                picker(d.clone(),t.clone(),phone)
+            }
+            if ${d.message()!=HINT && d.draft().is_none()}{
                 Text(left:${if d.portrait(){60}else{320}},top:${if d.portrait(){318}else{134}},width:${if d.portrait(){1080}else{560}},height:${if d.portrait(){132}else{44}},
                     text:${tr(&d,d.message())},capacity:164,font_size:${if d.portrait(){32}else{16}},
                     paragraph:ParagraphStyle::label(),border_radius:14,bg_color:${palette(&d).text},text_color:${palette(&d).canvas})[IgnoreHitTest]

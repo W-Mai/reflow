@@ -4,6 +4,7 @@ pub mod editor;
 mod export;
 mod font;
 mod glyph;
+pub mod harmony;
 pub mod music;
 mod print;
 pub mod score;

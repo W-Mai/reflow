@@ -15,6 +15,7 @@ macro_rules! outlines {
 }
 
 outlines! {
+    CHEVRON:"M5 9L12 16L19 9",CLOSE:"M5 5L19 19M19 5L5 19",
     NEW:"M5 20V5Q5 3 7 3H14L19 8V11 M14 3V8H19 M5 20Q5 21 7 21H11 M17 14V22 M13 18H21",
     LIBRARY:"M3 5V19 M7 5V19 M11 5V19 M15 5L21 18",
     FOLDER:"M3 17V6Q3 4 5 4H10L13 7H19Q21 7 21 9 M3 18L6 11H22L19 19Q19 20 17 20H5Q3 20 3 18Z",
@@ -77,7 +78,7 @@ pub fn symbol(
     desk: model!(
         component.d,
         watch(
-            score, selected, light, can_undo, can_redo, pane, focus_mode, hot
+            score, selected, light, can_undo, can_redo, pane, focus_mode, hot, draft
         )
     ),
     clock: model!(component.t, watch(running)),
@@ -163,7 +164,20 @@ pub fn symbol(
         Rust => &CODE,
         Bundle => &VM,
         Json => &SCORE,
-        Language | Beats | Bar(_) => return,
+        Harmony => &CHEVRON,
+        Dismiss => &CLOSE,
+        Listen(mode) => {
+            if desk
+                .draft
+                .as_ref()
+                .is_some_and(|p| p.listening == Some(mode))
+            {
+                &STOP
+            } else {
+                &PLAY
+            }
+        }
+        Language | Beats | Bar(_) | Root(_) | Kind(_) | Commit(_) => return,
     };
     let color = if !key.enabled(&desk.score, desk.selected, desk.can_undo, desk.can_redo) {
         theme.disabled
@@ -177,7 +191,7 @@ pub fn symbol(
         theme.coral
     } else if matches!(key,Tab(p) if desk.pane==p)
         || desk.hot == Some(key)
-        || matches!(key, Split(_) | Bundle)
+        || matches!(key, Split(_) | Bundle | Harmony | Listen(_))
     {
         theme.primary
     } else {
@@ -193,7 +207,7 @@ pub fn symbol(
         ))
         .compose(&Transform::scale(scale, scale));
     let ink = Paint::Color(color.into());
-    if key == Play {
+    if matches!(key, Play | Listen(_)) {
         paint.draw(&DrawCommand::FillPath {
             path,
             transform,

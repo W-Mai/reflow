@@ -24,6 +24,22 @@ mirui = { version = "=0.61.2", default-features = false, features = ["audio", "s
 | `mirvm` | Play a compiled bar via `vm::install` and `vm::mount`. No compiler required. |
 | `compiler` | Adds `vm::compile` to generate MIRX bytes with mircc. Includes `mirvm`. |
 
+## 小节和弦 / Bar harmony
+
+```rust
+use reflow::{harmony::{Change, Chord, Quality}, score::{Edit, preset}};
+
+let mut score = preset(6);
+let id = score.active().focus();
+score.apply(id, Edit::CopyBar).unwrap();
+score.apply(id, Edit::Reharmonize(Chord::new(7, Quality::Major), Change::Remap)).unwrap();
+assert_eq!(score.sound(id).unwrap().pitch, 67);
+```
+
+根音按 C = 0 到 B = 11 编号。`Edit::Step` 按级数移动，`Edit::Pitch` 按半音移动。`Change::Replace` 只改基底。`Change::Remap` 保留级数并映射到新和弦。通过 `Score::from_json` 加载旧谱。JSON 保留每小节的和弦与临时变音，Rust 和 MirVM 导出实际音高。
+
+Root indices run from C = 0 to B = 11. Use `Edit::Step` for scale degrees and `Edit::Pitch` for semitones. `Change::Replace` retains pitches, while `Change::Remap` retains degrees. Load legacy files with `Score::from_json`. JSON preserves chord and spelling data. Rust and MirVM export the resolved pitches.
+
 ## 演奏动态小节 / Playing a dynamic bar
 
 编辑器里点 **导出 → MirVM**。在宿主里安装默认控件、默认系统和 AudioPlugin，再调用下列函数。挂载后由用户操作触发 `clock.start()`。一个应用安装一次播放器，同时播放一个小节。

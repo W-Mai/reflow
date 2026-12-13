@@ -1,3 +1,4 @@
+use crate::harmony::{Change, Chord};
 use crate::music::{Instrument, Sound, Transport, Voice};
 use crate::score::{Edit, Id, Score, preset};
 use crate::studio::Key;
@@ -45,10 +46,21 @@ pub enum Action {
     Bundle,
 }
 
+/// Only the sounding tree changes during a comparison. The document and
+/// history remain untouched until one of the two choices is confirmed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Draft {
+    pub target: Chord,
+    pub listening: Option<Change>,
+    pub(crate) resume: bool,
+    pub mapped: Rc<crate::score::Node>,
+}
 #[model]
 pub struct Editor {
     #[observe]
     pub score: Rc<Score>,
+    #[observe]
+    pub draft: Option<Draft>,
     #[observe]
     pub english: bool,
     #[observe]
@@ -111,6 +123,7 @@ impl Default for Editor {
         Self {
             selected: score.active().focus(),
             score,
+            draft: None,
             english: false,
             light: false,
             portrait: false,
@@ -171,6 +184,52 @@ impl Editor {
 }
 #[model]
 impl Editor {
+    pub fn begin_chord(&mut self, was_playing: bool) {
+        if self.draft.is_some() {
+            return;
+        }
+        self.cancel_drag();
+        self.reset_pointer();
+        self.message = HINT;
+        self.draft = Some(Draft {
+            target: self.score.chord(),
+            listening: None,
+            resume: was_playing,
+            mapped: Rc::new(self.score.active().clone()),
+        });
+    }
+    pub fn propose_chord(&mut self, target: Chord) {
+        let Some(draft) = &mut self.draft else {
+            return;
+        };
+        if target.root >= 12 || draft.target == target {
+            return;
+        }
+        let mut bar = self.score.active().clone();
+        bar.reharmonize(self.score.chord(), target, Change::Remap);
+        draft.target = target;
+        draft.mapped = Rc::new(bar);
+        self.changed = true;
+        self.restart = true;
+    }
+    pub fn compare(&mut self, choice: Option<Change>) {
+        if let Some(draft) = &mut self.draft {
+            draft.listening = choice;
+            self.changed = true;
+            self.restart = true;
+        }
+    }
+    pub fn finish_chord(&mut self, choice: Option<Change>) {
+        let Some(draft) = self.draft.take() else {
+            return;
+        };
+        self.reset_pointer();
+        self.changed = true;
+        self.restart = true;
+        if let Some(mode) = choice {
+            self.action(Action::Edit(Edit::Reharmonize(draft.target, mode)));
+        }
+    }
     pub fn focus(&mut self, enabled: bool) {
         self.cancel_drag();
         self.reset_pointer();
@@ -278,7 +337,7 @@ impl Editor {
         self.english = english;
     }
     pub fn select_bar(&mut self, index: usize) {
-        if index < self.score.count() {
+        if self.draft.is_none() && index < self.score.count() {
             self.cancel_drag();
             Rc::make_mut(&mut self.score).page = index;
             self.selected = self.score.active().focus();
@@ -292,7 +351,12 @@ impl Editor {
         self.seen_lap
     }
     pub fn follow(&mut self, lap: u32) {
-        if lap > self.seen_lap && !self.restart && self.score.count() > 1 && self.tuning.is_none() {
+        if self.draft.is_none()
+            && lap > self.seen_lap
+            && !self.restart
+            && self.score.count() > 1
+            && self.tuning.is_none()
+        {
             let next = (self.score.page + 1) % self.score.count();
             Rc::make_mut(&mut self.score).page = next;
             if self.score.sound(self.selected).is_none() {
@@ -304,6 +368,9 @@ impl Editor {
     }
     pub fn action(&mut self, action: Action) {
         use Action::*;
+        if self.draft.is_some() {
+            return;
+        }
         self.tuning = None;
         self.hover = 0;
         if matches!(action, Edit(crate::score::Edit::Preset(_))) {
@@ -336,6 +403,7 @@ impl Editor {
                 let restart = matches!(
                     op,
                     crate::score::Edit::Preset(_)
+                        | crate::score::Edit::Reharmonize(..)
                         | crate::score::Edit::Turn
                         | crate::score::Edit::Delete
                         | crate::score::Edit::CopyBar
@@ -377,6 +445,9 @@ impl Editor {
         serde_json::to_string(&*self.score).expect("score has a finite tree")
     }
     pub fn load(&mut self, json: &str) {
+        if self.draft.is_some() {
+            return;
+        }
         match Score::from_json(json) {
             Ok(score) => {
                 self.push();
@@ -438,7 +509,7 @@ impl Editor {
         self.tap(ids[(at + by) % ids.len()]);
     }
     pub fn tap(&mut self, id: Id) {
-        if self.score.sound(id).is_none() {
+        if self.draft.is_some() || self.score.sound(id).is_none() {
             return;
         }
         self.cancel_drag();
@@ -480,18 +551,28 @@ impl Editor {
     }
     pub fn tweak(&mut self, op: Edit) {
         self.action(Action::Edit(op));
-        if matches!(op, Edit::Pitch(_) | Edit::Gain(_) | Edit::Instrument(_)) {
+        if matches!(
+            op,
+            Edit::Step(_) | Edit::Pitch(_) | Edit::Gain(_) | Edit::Instrument(_)
+        ) {
             self.audition();
         }
     }
     pub fn play_key(&mut self, key: u8) {
-        let pitch = self.selected_sound().pitch;
-        let target = pitch / 12 * 12 + key % 12;
-        // C7 is the upper endpoint. Keep the other eleven notes playable.
-        let target = if target > 96 { target - 12 } else { target };
+        let sound = self.selected_sound();
+        let pitch = sound.pitch;
+        let chord = if sound.instrument.pitched() {
+            self.score.chord()
+        } else {
+            Chord::default()
+        };
+        let target = chord.ring_pitch(pitch, key);
         self.tweak(Edit::Pitch(target as i8 - pitch as i8));
     }
     pub fn drag(&mut self, id: Id) {
+        if self.draft.is_some() {
+            return;
+        }
         let Some(sound) = self.score.sound(id) else {
             return;
         };
@@ -527,7 +608,12 @@ impl Editor {
         }
         let mut next = start;
         match t.axis {
-            Axis::Pitch => next.pitch = (i32::from(start.pitch) - dy / 10).clamp(24, 96) as u8,
+            Axis::Pitch => {
+                next.pitch = self.score.chord().step(
+                    start,
+                    (-(dy / if self.portrait { 36 } else { 20 })).clamp(-72, 72) as i8,
+                )
+            }
             Axis::Gain => next.gain = (i32::from(start.gain) + dx / 2).clamp(0, 100) as u8,
             _ => return,
         }
@@ -606,8 +692,12 @@ pub fn bind(
     }
     d.synced();
     t.configure(s.bpm, s.beats, s.direction);
+    let draft = d.draft().filter(|p| p.listening == Some(Change::Remap));
+    let playing = draft
+        .as_ref()
+        .map_or_else(|| s.active(), |p| p.mapped.as_ref());
     for (pad, voice) in pads {
-        if let Some(sound) = s.sound(pad.0) {
+        if let Some(sound) = playing.find(pad.0).and_then(crate::score::Node::sound) {
             voice.sound = sound;
         }
     }

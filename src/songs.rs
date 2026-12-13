@@ -30,7 +30,54 @@ pub fn song(index: usize) -> Score {
         number(&mut root, &mut 0);
         root
     });
+    use crate::harmony::Quality::*;
+    // Harmonic roots are independent of bass inversions and pickup notes.
+    let chords = match index {
+        0 => [
+            (9, Minor),
+            (4, Minor),
+            (5, Major),
+            (4, Dominant7),
+            (9, Minor),
+            (2, Minor7),
+            (4, Dominant7),
+            (9, Minor),
+        ],
+        1 => [
+            (2, Major7),
+            (9, Major),
+            (11, Minor7),
+            (7, Major7),
+            (2, Major7),
+            (4, Minor7),
+            (7, Major7),
+            (9, Major),
+        ],
+        2 => [
+            (4, Minor),
+            (0, Major),
+            (7, Major),
+            (2, Major),
+            (4, Minor),
+            (0, Major),
+            (7, Major),
+            (2, Major),
+        ],
+        _ => [
+            (4, Dominant7),
+            (4, Dominant7),
+            (9, Dominant7),
+            (9, Dominant7),
+            (4, Dominant7),
+            (4, Dominant7),
+            (11, Dominant7),
+            (9, Dominant7),
+        ],
+    }
+    .map(|(root, quality)| Chord::new(root, quality))
+    .to_vec();
     Score {
+        chords,
         track: Some(index),
         version: 1,
         bpm,

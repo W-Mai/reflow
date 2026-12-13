@@ -32,15 +32,22 @@ fn scaled(d: &EditorHandle, px: i32) -> Fixed {
     Fixed::from_ratio(px * height(d), BOARD.1)
 }
 
-fn label(s: Sound) -> String {
+fn label(d: &EditorHandle, s: Sound) -> String {
     match s.instrument {
         Instrument::Kick => "K".into(),
         Instrument::Hat => "H".into(),
         Instrument::Snare => "S".into(),
-        _ => pitch(s.pitch),
+        _ => d.score().chord().note_name(s.pitch),
     }
 }
 
+fn reference(d: &EditorHandle) -> crate::harmony::Chord {
+    if note(d).instrument.pitched() {
+        d.score().chord()
+    } else {
+        Default::default()
+    }
+}
 #[compose]
 fn pitch_key(d: model!(Editor), key: u8) -> Entity {
     let over = Signal::new(false);
@@ -57,11 +64,11 @@ fn pitch_key(d: model!(Editor), key: u8) -> Entity {
             on PressCancelled {cancel.set(false);}
             on Tap {d.play_key(key);}
         {
-            Text(style:StylePreset::OVERLAY,text:KEYS[key as usize],font_size:14,border_radius:17,
+            Text(style:StylePreset::OVERLAY,text:${let c=reference(&d);c.name(c.root+key)},capacity:6,font_size:14,border_radius:17,
                 paragraph:ParagraphStyle::label(),
                 scale:${if down.get(){0.88}else if over.get(){1.12}else{1.0}},
-                bg_color:${if key==marker(note(&d).pitch){palette(&d).primary}else if fill.get(){palette(&d).selected}else{palette(&d).control}},
-                text_color:${if key==marker(note(&d).pitch){palette(&d).canvas}else if ink.get(){palette(&d).primary}else if KEYS[key as usize].len()==1{palette(&d).text}else{palette(&d).secondary}},
+                bg_color:${if key==reference(&d).interval(note(&d).pitch){palette(&d).primary}else if fill.get()||reference(&d).chord_tone(key){palette(&d).selected}else{palette(&d).control}},
+                text_color:${if key==reference(&d).interval(note(&d).pitch){palette(&d).canvas}else if ink.get()||reference(&d).chord_tone(key){palette(&d).primary}else if reference(&d).quality.scale().contains(&key){palette(&d).text}else{palette(&d).secondary}},
                 animate:(scale=SNAPPY,bg_color=SNAPPY,text_color=SNAPPY)
             )[IgnoreHitTest]
         }
@@ -97,7 +104,7 @@ fn pad(d: model!(Editor), t: model!(Transport), id: Id) -> Entity {
                 Print::new(d.clone(),t.clone(),id,pulse), IgnoreHitTest
             ]
             if ${!d.focus_mode() && !current(&d,id).muted} {
-                Text(left:10,top:6,text:${label(current(&d,id))},capacity:10,
+                Text(left:10,top:6,text:${label(&d,current(&d,id))},capacity:10,
                     font_size:${if d.portrait(){31}else{16}},
                     visible:@(width,height){width>=106 && height>=68},
                     text_color:${palette(&d).text})[IgnoreHitTest]

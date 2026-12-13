@@ -28,14 +28,15 @@ pub(super) fn phone_header(d: model!(Editor), t: model!(Transport)) -> Entity {
 pub(super) fn phone_strip(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
         Row(height:100,align:AlignItems::Center,gap:10){
-            button(d.clone(),t.clone(),BarBy(false),100,100)
-            Text(width:144,height:100,paragraph:ParagraphStyle::label(),text:${format!("{:02}/{:02}",d.score().page+1,d.score().count())},
-                capacity:10,font_size:42,text_color:${palette(&d).text})
-            button(d.clone(),t.clone(),BarBy(true),100,100)
+            button(d.clone(),t.clone(),BarBy(false),80,100)
+            Text(width:118,height:100,paragraph:ParagraphStyle::label(),text:${format!("{}/{}",d.score().page+1,d.score().count())},
+                capacity:10,font_size:37,text_color:${palette(&d).text})
+            button(d.clone(),t.clone(),BarBy(true),80,100)
+            button(d.clone(),t.clone(),Harmony,182,100)
             Spacer()
-            dial(d.clone(),t.clone(),Tempo,426,100)
-            button(d.clone(),t.clone(),Beats,128,100)
-            button(d.clone(),t.clone(),Scan,108,100)
+            dial(d.clone(),t.clone(),Tempo,388,100)
+            button(d.clone(),t.clone(),Beats,114,100)
+            button(d.clone(),t.clone(),Scan,94,100)
         }
     }
 }

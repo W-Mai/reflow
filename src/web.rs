@@ -88,7 +88,19 @@ impl Reflow {
     }
     pub fn key(&self, key: &str) {
         use crate::studio::Key::*;
+        if let Some(draft) = self.1.draft() {
+            match key {
+                "escape" => Dismiss.activate(&self.1, &self.2),
+                " " => Listen(draft.listening.unwrap_or(crate::harmony::Change::Remap))
+                    .activate(&self.1, &self.2),
+                _ => {}
+            }
+            return;
+        }
         let control = match key {
+            "h" => Harmony,
+            "semitone-up" => return self.1.tweak(score::Edit::Pitch(1)),
+            "semitone-down" => return self.1.tweak(score::Edit::Pitch(-1)),
             " " => Play,
             "m" => Mute,
             "undo" => Undo,

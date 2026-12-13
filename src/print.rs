@@ -290,7 +290,11 @@ pub fn ornament(
     }
     let mut cache = figure.trace.borrow_mut();
     cache.prepare(s);
-    let angle = marker(s.pitch) as i32 * 30;
+    let angle = i32::from(if s.instrument.pitched() {
+        desk.score.chord().interval(s.pitch)
+    } else {
+        marker(s.pitch)
+    }) * 30;
     let span = if radius < 30. {
         2
     } else if radius < 66. {

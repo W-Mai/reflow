@@ -108,7 +108,9 @@ __GLUE__
        : key === 'escape' ? 'escape'
        : !command && !e.altKey && key === '[' ? 'prev'
        : !command && !e.altKey && key === ']' ? 'next'
-       : !command && !e.altKey && [' ', 'arrowleft','arrowright','arrowup','arrowdown','m','f'].includes(key) ? key : null;
+       : !command && !e.altKey && e.shiftKey && key === 'arrowup' ? 'semitone-up'
+       : !command && !e.altKey && e.shiftKey && key === 'arrowdown' ? 'semitone-down'
+       : !command && !e.altKey && ['h',' ', 'arrowleft','arrowright','arrowup','arrowdown','m','f'].includes(key) ? key : null;
    if (action) { e.preventDefault(); if (!e.repeat || action.startsWith("arrow")) synth.key(action); }
  });
  const draw = () => {

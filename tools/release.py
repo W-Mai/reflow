@@ -45,6 +45,7 @@ def main():
     shutil.copyfile("docs/reflow.mp4", trailer)
     bundle(offline, {
         "Reflow.html": player,
+        "C-to-G.json": "docs/C-to-G.json",
         "Start Here.md": notes,
         "Credits.txt": "target/credits.txt",
     })

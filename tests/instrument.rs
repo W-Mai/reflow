@@ -543,3 +543,38 @@ fn resizing_the_measure_keeps_vertical_timing_and_history() {
         }
     }
 }
+
+#[test]
+fn preview_uses_the_actual_bar_and_never_advances_the_document() {
+    use reflow::harmony::{Change::*, Chord, Quality};
+    let rec = Recording::default();
+    let mut app = App::headless(W, H);
+    app.add_plugin(AudioPlugin::new(rec.clone(), &BANK));
+    let (d, t) = reflow::install(&mut app);
+    for op in [
+        Edit::Preset(6),
+        Edit::Tempo(92),
+        Edit::Split(true),
+        Edit::CopyBar,
+    ] {
+        d.action(Action::Edit(op));
+    }
+    app.advance_ms(32);
+    let before = d.json();
+    d.begin_chord(false);
+    d.propose_chord(Chord::new(7, Quality::Major));
+    for (mode, keys) in [(Remap, [67, 74]), (Replace, [60, 67])] {
+        d.compare(Some(mode));
+        t.start();
+        app.advance_ms(80);
+        assert_eq!(rec.notes(), [(keys[0], 1200), (keys[1], 1200)]);
+    }
+    app.advance_ms(1280);
+    assert_eq!(d.score().page, 1);
+    assert_eq!(d.json(), before);
+    rec.notes();
+    d.finish_chord(None);
+    app.advance_ms(80);
+    assert_eq!(rec.notes(), [(60, 1200), (67, 1200)]);
+    assert_eq!(d.json(), before);
+}
