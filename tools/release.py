@@ -32,6 +32,10 @@ def main():
     for folder in (pages, releases):
         folder.mkdir(exist_ok=True, parents=True)
     shutil.copyfile(player, pages / "index.html")
+    shutil.copyfile("docs/reflow.mp4", pages / "preview.mp4")
+    (pages / "audio").mkdir(exist_ok=True)
+    for recording in sorted(Path("docs/audio").glob("*.mp3")):
+        shutil.copyfile(recording, pages / "audio" / recording.name)
     (pages / ".nojekyll").write_bytes(b"")
 
     offline = releases / f"Reflow-{version}-Offline.zip"

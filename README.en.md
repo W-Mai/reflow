@@ -1,12 +1,12 @@
 # Reflow · 排练
 
-[简体中文](README.md) · English · [Watch 33 seconds](docs/reflow.mp4) · [Play all four tracks](docs/audio/reflow.mp3) · [0.4.0 · Turn the Score](docs/release-0.4.0.md)
+**[▶ Play online](https://benign.host/reflow/)** · [Get the offline edition](https://github.com/W-Mai/reflow/releases/download/v0.4.0/Reflow-0.4.0-Offline.zip) · [Watch 33 seconds](https://benign.host/reflow/preview.mp4) · [Play all four tracks](https://benign.host/reflow/audio/reflow.mp3) · [Release notes](https://github.com/W-Mai/reflow/releases/tag/v0.4.0) · [简体中文](README.md)
 
 Lay out an interface and listen to it play. A pad starts when the playhead reaches its edge. Its length along the scan sets the note duration. Rotate the scan and a melody can become a chord.
 
-[![After Hours in Reflow. Click to watch all four arrangements in motion.](docs/reflow-en.png)](docs/reflow.mp4)
+[![After Hours in Reflow. Click to watch all four arrangements in motion.](docs/reflow-en.png)](https://benign.host/reflow/preview.mp4)
 
-**Start playing**　Unzip the offline edition and open `Reflow.html`, or [build from source](#files-and-building). Try a desktop browser or a touchscreen in landscape. Playback works offline.
+**Start playing**　[Open Reflow](https://benign.host/reflow/), select **EN**, then choose **Demos → After Hours** to hear the bass line. To play offline, unzip the offline edition and open `Reflow.html`, or [build from source](#files-and-building). Try a desktop browser or a touchscreen in landscape. Playback works offline.
 
 **Mirui Community Edition** · **9 instruments** · **4 editable scores** · **English / 简体中文**
 
@@ -16,10 +16,10 @@ Select **EN** in the header. The language choice is saved locally when browser s
 
 | Track | Style | Tempo | Listen for |
 | --- | --- | --- | --- |
-| [Snowfall](docs/audio/snowfall.mp3) | Classical | 102 BPM | A three-beat piano phrase above a descending cello line |
-| [Weightless](docs/audio/weightless.mp3) | Pop | 94 BPM | Electric piano over nylon-string arpeggios and soft strings |
-| [Redline](docs/audio/redline.mp3) | Rock | 136 BPM | Overdriven fifths, an upper guitar line and fills in bars 4 and 8 |
-| [After Hours](docs/audio/after-hours.mp3) | Funk | 108 BPM | A syncopated bass line, ghost notes and offbeat electric piano chords |
+| [Snowfall](https://benign.host/reflow/audio/snowfall.mp3) | Classical | 102 BPM | A three-beat piano phrase above a descending cello line |
+| [Weightless](https://benign.host/reflow/audio/weightless.mp3) | Pop | 94 BPM | Electric piano over nylon-string arpeggios and soft strings |
+| [Redline](https://benign.host/reflow/audio/redline.mp3) | Rock | 136 BPM | Overdriven fifths, an upper guitar line and fills in bars 4 and 8 |
+| [After Hours](https://benign.host/reflow/audio/after-hours.mp3) | Funk | 108 BPM | A syncopated bass line, ghost notes and offbeat electric piano chords |
 
 Click a numbered bar to jump to it. Each demo has eight bars. Edit the notes in any one of them, or use **Layout** to copy or remove a bar. A score holds up to 16 bars. Tempo, beat count, gap and scan direction apply to the whole score.
 

@@ -1,12 +1,12 @@
 # 排练 · Reflow
 
-简体中文 · [English](README.en.md) · [看 33 秒实录](docs/reflow.mp4) · [连听四首](docs/audio/reflow.mp3) · [0.4.0 换个方向听](docs/release-0.4.0.md)
+**[▶ 在线演奏](https://benign.host/reflow/)** · [下载离线版](https://github.com/W-Mai/reflow/releases/download/v0.4.0/Reflow-0.4.0-Offline.zip) · [看 33 秒实录](https://benign.host/reflow/preview.mp4) · [连听四首](https://benign.host/reflow/audio/reflow.mp3) · [发行说明](https://github.com/W-Mai/reflow/releases/tag/v0.4.0) · [English](README.en.md)
 
 把界面当乐谱。音块的边缘决定何时起音，沿扫描方向的长度决定它占几拍。把一行变成一列，就能把旋律变成和弦。
 
-[![雪落回廊与四首示例，点图看演奏实录](docs/reflow.png)](docs/reflow.mp4)
+[![雪落回廊与四首示例，点图看演奏实录](docs/reflow.png)](https://benign.host/reflow/preview.mp4)
 
-**开始演奏**　解压离线包，双击 `Reflow.html`。也可以[从源码构建](#本地构建)。无需联网，推荐用桌面浏览器或横屏触控。
+**开始演奏**　[在浏览器打开排练](https://benign.host/reflow/)，点 **示例 → 零点偏移** 就能听到第一段贝斯。想离线演奏，解压离线包后双击 `Reflow.html`。也可以[从源码构建](#本地构建)。无需联网，推荐用桌面浏览器或横屏触控。
 
 **社区版 Mirui**　·　**九种音色**　·　**四首可编辑乐谱**　·　**简体中文 / English**
 
@@ -16,10 +16,10 @@
 
 | 试听 | 风格 | 速度 | 听点 |
 | --- | --- | --- | --- |
-| [雪落回廊](docs/audio/snowfall.mp3) | 古典 | 102 BPM | 钢琴旋律上行，大提琴低音下行，三拍子里一句一答 |
-| [失重来信](docs/audio/weightless.mp3) | 流行 | 94 BPM | 电钢琴唱主旋律，尼龙弦分解和弦，弦乐轻轻托底 |
-| [越过红线](docs/audio/redline.mp3) | 摇滚 | 136 BPM | 两组过载吉他弹五度，军鼓在第四、第八小节加花 |
-| [零点偏移](docs/audio/after-hours.mp3) | Funk | 108 BPM | 贝斯的十六分切分与轻重音，穿过电钢琴的反拍和弦 |
+| [雪落回廊](https://benign.host/reflow/audio/snowfall.mp3) | 古典 | 102 BPM | 钢琴旋律上行，大提琴低音下行，三拍子里一句一答 |
+| [失重来信](https://benign.host/reflow/audio/weightless.mp3) | 流行 | 94 BPM | 电钢琴唱主旋律，尼龙弦分解和弦，弦乐轻轻托底 |
+| [越过红线](https://benign.host/reflow/audio/redline.mp3) | 摇滚 | 136 BPM | 两组过载吉他弹五度，军鼓在第四、第八小节加花 |
+| [零点偏移](https://benign.host/reflow/audio/after-hours.mp3) | Funk | 108 BPM | 贝斯的十六分切分与轻重音，穿过电钢琴的反拍和弦 |
 
 试听文件由浏览器实际演奏录制。打开离线版，所有声部都可以逐音编辑。**布局** 里可以复制、删除小节，每份乐谱最多 16 小节。编辑音高、静音或音量仅影响当前小节。速度、拍数、间距和扫描方向作用于整首。
 
