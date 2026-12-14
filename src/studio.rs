@@ -626,46 +626,125 @@ fn button(d: model!(Editor), t: model!(Transport), k: Key, w: i32, h: i32) -> En
         12
     };
     ui! {
-        Stack(height:h,width:${if matches!(k,Bar(_)){(712/d.score().count() as i32-6).min(w)}else{w}})
-            on HoverChanged {d.point(k,event.hovered,event.x.to_int(),event.y.to_int());}
-            on Pressed {d.press(k,event.x.to_int(),event.y.to_int());}
-            on Released {d.lift(k);}
-            on PressCancelled {d.lift(k);}
-            on LongPress {d.explain(k);}
-            on Tap {k.activate(&d,&t);}
-        {
-            Row(style:StylePreset::OVERLAY,align:AlignItems::Center,justify:JustifyContent::Center,gap:gap,
-                bg_color:${face(&d,&t,k)},border_radius:radius,
-                scale:${if d.held()==Some(k)||d.clicked()==Some(k){0.89}else if d.hot()==Some(k){1.045}else{1.0}},
-                translate_y:${if d.hot()==Some(k)&&d.held()!=Some(k){-2}else{0}},
-                animate:(bg_color=SNAPPY,scale=SNAPPY,translate_y=SNAPPY)
-            )[IgnoreHitTest]{
-                if ${!matches!(k,Q(op) if !op.icon()) && !matches!(k,Reading|ReadAs(_)|Reference(_)|Numerals(_)|Language|Beats|Bar(_)|Root(_)|Kind(_)|Commit(_))}{
-                    View(frame:icon)[Glyph{key:k,d:d.clone(),t:t.clone()},IgnoreHitTest]
+        Stack (
+            height: h,
+            width: ${ if matches!(k, Bar(_)) { (712 / d.score().count() as i32 - 6).min(w) } else { w } }
+        ) {
+            Row (
+                style: StylePreset::OVERLAY,
+                align: AlignItems::Center,
+                justify: JustifyContent::Center,
+                gap: gap,
+                bg_color: ${ face(&d, &t, k) },
+                border_radius: radius,
+                scale: ${
+                    if d.held() == Some(k) || d.clicked() == Some(k) {
+                        0.89
+                    } else if d.hot() == Some(k) {
+                        1.045
+                    } else {
+                        1.0
+                    }
+                },
+                translate_y: ${ if d.hot() == Some(k) && d.held() != Some(k) { -2 } else { 0 } },
+                animate: (bg_color = SNAPPY, scale = SNAPPY, translate_y = SNAPPY)
+            ) [
+                IgnoreHitTest,
+            ] {
+                if ${
+                    !matches!(k, Q(op) if ! op.icon())
+                        && !matches!(
+                            k, Reading | ReadAs(_) | Reference(_) | Numerals(_) | Language | Beats |
+                            Bar(_) | Root(_) | Kind(_) | Commit(_)
+                        )
+                } {
+                    View (frame: icon) [
+                        Glyph {
+                            key: k,
+                            d: d.clone(),
+                            t: t.clone(),
+                        },
+                        IgnoreHitTest,
+                    ]
                 }
-                if ${k==Rename}{
-                    Text(text:${title(&d)},width:w-icon-gap-3,height:h,capacity:256,font_size:size,
-                        paragraph:ParagraphStyle::label_start().with_overflow(TextOverflow::Ellipsis),
-                        text_color:${palette(&d).text})[IgnoreHitTest]
+                if ${ k == Rename } {
+                    Text (
+                        text: ${ title(&d) },
+                        width: w - icon - gap - 3,
+                        height: h,
+                        capacity: 256,
+                        font_size: size,
+                        paragraph: ParagraphStyle::label_start().with_overflow(TextOverflow::Ellipsis),
+                        text_color: ${ palette(&d).text }
+                    ) [
+                        IgnoreHitTest,
+                    ]
                 }
-                if ${matches!(k,Q(op) if !op.icon()) || matches!(k,Reading|ReadAs(_)|Reference(_)|Numerals(_)|Language|Harmony|Root(_)|Kind(_)|Commit(_)|Beats|Bar(_)|Demo(_)|MoreSongs|SongRust|Rust|Bundle|SongBundle|Wave)}{
-                    Text(text:${k.caption(&d)},font_size:${if matches!(k,Bar(_)) && d.score().count()>13 && k.caption(&d).len()>4{11}else{size}},capacity:32,
-                        text_color:${if matches!(k,Commit(_))&&target(&d)==d.score().chord(){palette(&d).disabled}
-                         else if k==Commit(Change::Remap){palette(&d).canvas}
-                         else if k.active(&d){palette(&d).primary}else{palette(&d).text}})[IgnoreHitTest]
+                if ${
+                    matches!(k, Q(op) if ! op.icon())
+                        || matches!(
+                            k, Reading | ReadAs(_) | Reference(_) | Numerals(_) | Language | Harmony |
+                            Root(_) | Kind(_) | Commit(_) | Beats | Bar(_) | Demo(_) | MoreSongs |
+                            SongRust | Rust | Bundle | SongBundle | Wave
+                        )
+                } {
+                    Text (
+                        text: ${ k.caption(&d) },
+                        font_size: ${
+                            if matches!(k, Bar(_)) && d.score().count() > 13 && k.caption(&d).len() > 4 {
+                                11
+                            } else {
+                                size
+                            }
+                        },
+                        capacity: 32,
+                        text_color: ${
+                            if matches!(k, Commit(_)) && target(&d) == d.score().chord() {
+                                palette(&d).disabled
+                            } else if k == Commit(Change::Remap) {
+                                palette(&d).canvas
+                            } else if k.active(&d) {
+                                palette(&d).primary
+                            } else {
+                                palette(&d).text
+                            }
+                        }
+                    ) [
+                        IgnoreHitTest,
+                    ]
                 }
             }
-        }
+        } on HoverChanged { d.point(k, event.hovered, event.x.to_int(), event.y.to_int()); } on Pressed { d.press(k, event.x.to_int(), event.y.to_int()); } on Released { d.lift(k); } on PressCancelled { d.lift(k); } on LongPress { d.explain(k); } on Tap { k.activate(&d, &t); }
     }
 }
 #[compose]
 fn dial(d: model!(Editor), t: model!(Transport), kind: Dial, w: i32, h: i32) -> Entity {
     ui! {
-        Row(frame:(w,h),border_radius:h/3,bg_color:${palette(&d).surface},align:AlignItems::Center){
-            button(d.clone(),t.clone(),Step(kind,-1),h,h)
-            Text(text:${kind.read(&d)},font_size:${if !d.portrait(){16}else if kind==Pitch && kind.read(&d).len()>=5{36}else{42}},grow:1,height:h,
-                capacity:16,paragraph:ParagraphStyle::label(),text_color:${palette(&d).text})
-            button(d.clone(),t.clone(),Step(kind,1),h,h)
+        Row (
+            frame: (w, h),
+            border_radius: h / 3,
+            bg_color: ${ palette(&d).surface },
+            align: AlignItems::Center
+        ) {
+            button (d.clone(), t.clone(), Step(kind, -1), h, h)
+            Text (
+                text: ${ kind.read(&d) },
+                font_size: ${
+                    if !d.portrait() {
+                        16
+                    } else if kind == Pitch && kind.read(&d).len() >= 5 {
+                        36
+                    } else {
+                        42
+                    }
+                },
+                grow: 1,
+                height: h,
+                capacity: 16,
+                paragraph: ParagraphStyle::label(),
+                text_color: ${ palette(&d).text }
+            )
+            button (d.clone(), t.clone(), Step(kind, 1), h, h)
         }
     }
 }
@@ -673,12 +752,32 @@ fn dial(d: model!(Editor), t: model!(Transport), kind: Dial, w: i32, h: i32) -> 
 #[compose]
 fn logo(d: model!(Editor), unit: i32) -> Entity {
     ui! {
-        Row(gap:unit,align:AlignItems::Center){
-            View(frame:(unit+1,unit*4),border_radius:unit,bg_color:${palette(&d).primary})
-            View(frame:(unit+1,unit*8),border_radius:unit,bg_color:${palette(&d).primary})
-            View(frame:(unit+1,unit*5),border_radius:unit,bg_color:${palette(&d).blue})
-            View(frame:(unit+1,unit*10),border_radius:unit,bg_color:${palette(&d).violet})
-            View(frame:(unit+1,unit*4),border_radius:unit,bg_color:${palette(&d).pink})
+        Row (gap: unit, align: AlignItems::Center) {
+            View (
+                frame: (unit + 1, unit * 4),
+                border_radius: unit,
+                bg_color: ${ palette(&d).primary }
+            )
+            View (
+                frame: (unit + 1, unit * 8),
+                border_radius: unit,
+                bg_color: ${ palette(&d).primary }
+            )
+            View (
+                frame: (unit + 1, unit * 5),
+                border_radius: unit,
+                bg_color: ${ palette(&d).blue }
+            )
+            View (
+                frame: (unit + 1, unit * 10),
+                border_radius: unit,
+                bg_color: ${ palette(&d).violet }
+            )
+            View (
+                frame: (unit + 1, unit * 4),
+                border_radius: unit,
+                bg_color: ${ palette(&d).pink }
+            )
         }
     }
 }
@@ -686,34 +785,36 @@ fn logo(d: model!(Editor), unit: i32) -> Entity {
 #[compose]
 fn header(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
-        Row(height:48,align:AlignItems::Center,gap:6){
-            logo(d.clone(),3)
-            View(width:1)
-            Text("Reflow",font_size:28,text_color:${palette(&d).text})
-            View(width:12)
-            if ${!d.focus_mode()}{
-                button(d.clone(),t.clone(),New,44,44)
-                button(d.clone(),t.clone(),Tab(Library),44,44)
-                button(d.clone(),t.clone(),Open,44,44)
-                button(d.clone(),t.clone(),Save,44,44)
-                button(d.clone(),t.clone(),Tab(Files),44,44)
-                View(frame:(1,24),bg_color:${palette(&d).line})
-                button(d.clone(),t.clone(),Undo,44,44)
-                button(d.clone(),t.clone(),Redo,44,44)
-                button(d.clone(),t.clone(),Tab(Guide),38,44)
-            }else{
-                button(d.clone(),t.clone(),Rename,324,44)
+        Row (height: 48, align: AlignItems::Center, gap: 6) {
+            logo (d.clone(), 3)
+            View (width: 1)
+            Text ("Reflow", font_size: 28, text_color: ${ palette(&d).text })
+            View (width: 12)
+            if ${ !d.focus_mode() } {
+                button (d.clone(), t.clone(), New, 44, 44)
+                button (d.clone(), t.clone(), Tab(Library), 44, 44)
+                button (d.clone(), t.clone(), Open, 44, 44)
+                button (d.clone(), t.clone(), Save, 44, 44)
+                button (d.clone(), t.clone(), Tab(Files), 44, 44)
+                View (frame: (1, 24), bg_color: ${ palette(&d).line })
+                button (d.clone(), t.clone(), Undo, 44, 44)
+                button (d.clone(), t.clone(), Redo, 44, 44)
+                button (d.clone(), t.clone(), Tab(Guide), 38, 44)
+            } else {
+                button (d.clone(), t.clone(), Rename, 324, 44)
             }
-            Spacer()
-            dial(d.clone(),t.clone(),Tempo,174,44)
-            button(d.clone(),t.clone(),Beats,56,44)
-            button(d.clone(),t.clone(),Scan,44,44)
-            View(frame:(1,24),bg_color:${palette(&d).line})
-            button(d.clone(),t.clone(),Theme,44,44)
-            if ${!d.focus_mode()}{button(d.clone(),t.clone(),Language,52,44)}
-            button(d.clone(),t.clone(),Focus,44,44)
-            View(width:4)
-            button(d.clone(),t.clone(),Play,80,48)
+            Spacer ()
+            dial (d.clone(), t.clone(), Tempo, 174, 44)
+            button (d.clone(), t.clone(), Beats, 56, 44)
+            button (d.clone(), t.clone(), Scan, 44, 44)
+            View (frame: (1, 24), bg_color: ${ palette(&d).line })
+            button (d.clone(), t.clone(), Theme, 44, 44)
+            if ${ !d.focus_mode() } {
+                button (d.clone(), t.clone(), Language, 52, 44)
+            }
+            button (d.clone(), t.clone(), Focus, 44, 44)
+            View (width: 4)
+            button (d.clone(), t.clone(), Play, 80, 48)
         }
     }
 }
@@ -730,24 +831,37 @@ pub(crate) fn title(d: &EditorHandle) -> String {
 #[compose]
 fn strip(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
-        Row(height:34,align:AlignItems::Center,gap:8){
-            button(d.clone(),t.clone(),Rename,106,34)
-            button(d.clone(),t.clone(),Harmony,96,34)
-            button(d.clone(),t.clone(),Reading,78,34)
-            Row(grow:1,height:34,gap:6,align:AlignItems::Center){
-                walk ${0..d.score().count()} with i by i {
-                    button(d.clone(),t.clone(),Bar(i),104,34)
+        Row (height: 34, align: AlignItems::Center, gap: 8) {
+            button (d.clone(), t.clone(), Rename, 106, 34)
+            button (d.clone(), t.clone(), Harmony, 96, 34)
+            button (d.clone(), t.clone(), Reading, 78, 34)
+            Row (grow: 1, height: 34, gap: 6, align: AlignItems::Center) {
+                walk ${ 0..d.score().count() } with i by i {
+                    button (d.clone(), t.clone(), Bar(i), 104, 34)
                 }
-                walk ${0..if d.score().count()<8{d.score().beats}else{0}} with beat by beat{
-                        View(grow:1,height:4,border_radius:2,bg_color:${
-                            let length=if t.direction().vertical(){crate::board::height(&d)}else{crate::score::BOARD.0};
-                            let time=if t.direction().reverse(){length-t.cursor()}else{t.cursor()};
-                            if t.running()&&time*d.score().beats as i32/length==beat as i32{palette(&d).primary}else{palette(&d).line}
-                        })
-                    }
+                walk ${ 0..if d.score().count() < 8 { d.score().beats } else { 0 } } with beat by beat {
+                    View (
+                        grow: 1,
+                        height: 4,
+                        border_radius: 2,
+                        bg_color: ${
+                            let length = if t.direction().vertical() {
+                                crate::board::height(&d)
+                            } else {
+                                crate::score::BOARD.0
+                            };
+                            let time = if t.direction().reverse() { length - t.cursor() } else { t.cursor() };
+                            if t.running() && time * d.score().beats as i32 / length == beat as i32 {
+                                palette(&d).primary
+                            } else {
+                                palette(&d).line
+                            }
+                        }
+                    )
+                }
             }
-            button(d.clone(),t.clone(),Copy,40,34)
-            button(d.clone(),t.clone(),Drop,40,34)
+            button (d.clone(), t.clone(), Copy, 40, 34)
+            button (d.clone(), t.clone(), Drop, 40, 34)
         }
     }
 }
@@ -755,10 +869,15 @@ fn strip(d: model!(Editor), t: model!(Transport)) -> Entity {
 #[compose]
 fn volume(d: model!(Editor), w: i32, h: i32) -> Entity {
     ui! {
-        Slider(frame:(w,h),min:Fixed::ZERO,max:Fixed::from_int(100),value:${Fixed::from_int(note(&d).gain as i32)},
-            track_color:${palette(&d).line},fill_color:${palette(&d).primary},thumb_color:${palette(&d).text}
-        ) on DragStarted {d.drag(d.selected());} on ValueChanged {d.gain(event.new.to_int() as u8);}
-          on DragEnded {d.release(0);} on DragCancelled {d.cancel_drag();}
+        Slider (
+            frame: (w, h),
+            min: Fixed::ZERO,
+            max: Fixed::from_int(100),
+            value: ${ Fixed::from_int(note(&d).gain as i32) },
+            track_color: ${ palette(&d).line },
+            fill_color: ${ palette(&d).primary },
+            thumb_color: ${ palette(&d).text }
+        ) on DragStarted { d.drag(d.selected()); } on ValueChanged { d.gain(event.new.to_int() as u8); } on DragEnded { d.release(0); } on DragCancelled { d.cancel_drag(); }
     }
 }
 fn drum_bank(d: &EditorHandle) -> bool {
@@ -779,12 +898,12 @@ fn voices(d: model!(Editor), t: model!(Transport), phone: bool) -> Entity {
         (40, 46, 3, 1)
     };
     ui! {
-        Row(height:h,gap:gap,align:AlignItems::Center){
-            button(d.clone(),t.clone(),Bank(false),w,h)
-            button(d.clone(),t.clone(),Bank(true),w,h)
-            View(frame:(line,h*2/3),bg_color:${palette(&d).line})
-            walk ${bank_voices(drum_bank(&d))} with i by i{
-                button(d.clone(),t.clone(),Voice(i),w,h)
+        Row (height: h, gap: gap, align: AlignItems::Center) {
+            button (d.clone(), t.clone(), Bank(false), w, h)
+            button (d.clone(), t.clone(), Bank(true), w, h)
+            View (frame: (line, h * 2 / 3), bg_color: ${ palette(&d).line })
+            walk ${ bank_voices(drum_bank(&d)) } with i by i {
+                button (d.clone(), t.clone(), Voice(i), w, h)
             }
         }
     }
@@ -793,16 +912,22 @@ fn voices(d: model!(Editor), t: model!(Transport), phone: bool) -> Entity {
 #[compose]
 fn sound_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
-        Row(grow:1,height:54,gap:4,align:AlignItems::Center){
-            dial(d.clone(),t.clone(),Pitch,146,44)
-            button(d.clone(),t.clone(),Mute,44,44)
-            volume(d.clone(),95,16)
-            Text(width:49,text:${format!("{}%",note(&d).gain)},capacity:8,font_size:15,text_color:${palette(&d).secondary})
-            Spacer()
-            voices(d.clone(),t.clone(),false)
-            Spacer()
-            button(d.clone(),t.clone(),Split(false),50,46)
-            button(d.clone(),t.clone(),Split(true),50,46)
+        Row (grow: 1, height: 54, gap: 4, align: AlignItems::Center) {
+            dial (d.clone(), t.clone(), Pitch, 146, 44)
+            button (d.clone(), t.clone(), Mute, 44, 44)
+            volume (d.clone(), 95, 16)
+            Text (
+                width: 49,
+                text: ${ format!("{}%", note(& d).gain) },
+                capacity: 8,
+                font_size: 15,
+                text_color: ${ palette(&d).secondary }
+            )
+            Spacer ()
+            voices (d.clone(), t.clone(), false)
+            Spacer ()
+            button (d.clone(), t.clone(), Split(false), 50, 46)
+            button (d.clone(), t.clone(), Split(true), 50, 46)
         }
     }
 }
@@ -810,53 +935,114 @@ fn sound_panel(d: model!(Editor), t: model!(Transport)) -> Entity {
 #[compose]
 fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
     ui! {
-        Row(height:74,padding:(10,0),gap:6,align:AlignItems::Center,border_radius:19,bg_color:${palette(&d).surface}){
-            button(d.clone(),t.clone(),Tab(Sound),36,46)
-            button(d.clone(),t.clone(),Tab(Layout),36,46)
-            button(d.clone(),t.clone(),Tab(Write),36,46)
-            button(d.clone(),t.clone(),Tab(Select),36,46)
-            button(d.clone(),t.clone(),Tab(Pane::Quick),36,46)
-            View(frame:(1,30),bg_color:${palette(&d).line})
-            match ${d.pane()}{
-                Pane::Quick=>{quick_tray(d.clone(),t.clone(),false)}
-                Pane::Select=>{batch_panel(d.clone(),t.clone(),false)}
-                Pane::Write=>{write_panel(d.clone(),t.clone(),false)}
-                Pane::Sound=>{sound_panel(d.clone(),t.clone())}
-                Pane::Library=>{
-                    Row(grow:1,align:AlignItems::Center,justify:JustifyContent::Center,gap:10){
-                        walk ${SHELVES[d.library_page()].clone()} with i by i{
-                            button(d.clone(),t.clone(),Demo(i),if i<ENCORE{185}else{146},52)
+        Row (
+            height: 74,
+            padding: (10, 0),
+            gap: 6,
+            align: AlignItems::Center,
+            border_radius: 19,
+            bg_color: ${ palette(&d).surface }
+        ) {
+            button (d.clone(), t.clone(), Tab(Sound), 36, 46)
+            button (d.clone(), t.clone(), Tab(Layout), 36, 46)
+            button (d.clone(), t.clone(), Tab(Write), 36, 46)
+            button (d.clone(), t.clone(), Tab(Select), 36, 46)
+            button (d.clone(), t.clone(), Tab(Pane::Quick), 36, 46)
+            View (frame: (1, 30), bg_color: ${ palette(&d).line })
+            match ${ d.pane() } {
+                Pane :: Quick => {
+                    quick_tray (d.clone(), t.clone(), false)
+                }
+                Pane :: Select => {
+                    batch_panel (d.clone(), t.clone(), false)
+                }
+                Pane :: Write => {
+                    write_panel (d.clone(), t.clone(), false)
+                }
+                Pane :: Sound => {
+                    sound_panel (d.clone(), t.clone())
+                }
+                Pane :: Library => {
+                    Row (
+                        grow: 1,
+                        align: AlignItems::Center,
+                        justify: JustifyContent::Center,
+                        gap: 10
+                    ) {
+                        walk ${ SHELVES[d.library_page()].clone() } with i by i {
+                            button (
+                                d.clone(),
+                                t.clone(),
+                                Demo(i),
+                                if i < ENCORE { 185 } else { 146 },
+                                52
+                            )
                         }
-                        button(d.clone(),t.clone(),MoreSongs,90,52)
+                        button (d.clone(), t.clone(), MoreSongs, 90, 52)
                     }
                 }
-                Pane::Layout=>{
-                    Row(grow:1,align:AlignItems::Center,gap:10){
-                        Text(text:${tr(&d,"大小")},capacity:12,font_size:15,text_color:${palette(&d).secondary})
-                        dial(d.clone(),t.clone(),Weight,142,44)
-                        Text(text:${tr(&d,"间距")},capacity:12,font_size:15,text_color:${palette(&d).secondary})
-                        dial(d.clone(),t.clone(),Gap,150,44)
-                        Spacer()
-                        button(d.clone(),t.clone(),Turn,52,46)
-                        button(d.clone(),t.clone(),Orbit,52,46)
-                        button(d.clone(),t.clone(),Split(false),52,46)
-                        button(d.clone(),t.clone(),Split(true),52,46)
-                        button(d.clone(),t.clone(),Delete,52,46)
+                Pane :: Layout => {
+                    Row (grow: 1, align: AlignItems::Center, gap: 10) {
+                        Text (
+                            text: ${ tr(&d, "大小") },
+                            capacity: 12,
+                            font_size: 15,
+                            text_color: ${ palette(&d).secondary }
+                        )
+                        dial (d.clone(), t.clone(), Weight, 142, 44)
+                        Text (
+                            text: ${ tr(&d, "间距") },
+                            capacity: 12,
+                            font_size: 15,
+                            text_color: ${ palette(&d).secondary }
+                        )
+                        dial (d.clone(), t.clone(), Gap, 150, 44)
+                        Spacer ()
+                        button (d.clone(), t.clone(), Turn, 52, 46)
+                        button (d.clone(), t.clone(), Orbit, 52, 46)
+                        button (d.clone(), t.clone(), Split(false), 52, 46)
+                        button (d.clone(), t.clone(), Split(true), 52, 46)
+                        button (d.clone(), t.clone(), Delete, 52, 46)
                     }
                 }
-                Pane::Files=>{
-                    Row(grow:1,align:AlignItems::Center,justify:JustifyContent::Center,gap:12){
-                        button(d.clone(),t.clone(),SongRust,152,52)
-                        button(d.clone(),t.clone(),Wave,136,52)
-                        button(d.clone(),t.clone(),Rust,136,52)
-                        button(d.clone(),t.clone(),SongBundle,210,52)
-                        button(d.clone(),t.clone(),Bundle,200,52)
+                Pane :: Files => {
+                    Row (
+                        grow: 1,
+                        align: AlignItems::Center,
+                        justify: JustifyContent::Center,
+                        gap: 12
+                    ) {
+                        button (d.clone(), t.clone(), SongRust, 152, 52)
+                        button (d.clone(), t.clone(), Wave, 136, 52)
+                        button (d.clone(), t.clone(), Rust, 136, 52)
+                        button (d.clone(), t.clone(), SongBundle, 210, 52)
+                        button (d.clone(), t.clone(), Bundle, 200, 52)
                     }
                 }
-                Pane::Guide=>{
-                    Column(grow:1,gap:6,padding:(14,0)){
-                        Text(text:${tr(&d,"1-8 写音   0 休止   - 延长   Z/X 八度   /   N 粘贴数字谱，用 | 分节")},capacity:136,font_size:16,text_color:${palette(&d).text})
-                        Text(text:${tr(&d,"B 框选   V 滑选   Shift+V 同音色   /   拖选区移动   /   Ctrl 或 Cmd + C、V 复制粘贴")},capacity:136,font_size:15,text_color:${palette(&d).secondary})
+                Pane :: Guide => {
+                    Column (grow: 1, gap: 6, padding: (14, 0)) {
+                        Text (
+                            text: ${
+                                tr(
+                                    &d,
+                                    "1-8 写音   0 休止   - 延长   Z/X 八度   /   N 粘贴数字谱，用 | 分节",
+                                )
+                            },
+                            capacity: 136,
+                            font_size: 16,
+                            text_color: ${ palette(&d).text }
+                        )
+                        Text (
+                            text: ${
+                                tr(
+                                    &d,
+                                    "B 框选   V 滑选   Shift+V 同音色   /   拖选区移动   /   Ctrl 或 Cmd + C、V 复制粘贴",
+                                )
+                            },
+                            capacity: 136,
+                            font_size: 15,
+                            text_color: ${ palette(&d).secondary }
+                        )
                     }
                 }
             }
@@ -868,43 +1054,105 @@ fn inspector(d: model!(Editor), t: model!(Transport)) -> Entity {
 #[compose]
 pub fn studio(d: model!(Editor), t: model!(Transport)) {
     ui! {
-        Column(id:"reflow-studio",bg_color:${palette(&d).canvas},padding:(40,16),row_gap:${if d.portrait(){24}else{12}},align:AlignItems::Stretch){
-            if ${d.portrait()}{phone_header(d.clone(),t.clone())}else{header(d.clone(),t.clone())}
-            if ${d.portrait()&&!d.focus_mode()}{phone_strip(d.clone(),t.clone())}
-            if ${!d.portrait()&&!d.focus_mode()}{strip(d.clone(),t.clone())}
-            board(d.clone(),t.clone())
-            if ${d.portrait()&&!d.focus_mode()}{phone_panel(d.clone(),t.clone())}
-            if ${!d.portrait()&&!d.focus_mode()}{inspector(d.clone(),t.clone())}
-            if ${d.area().is_some()}{
-                View(left:${d.area().unwrap_or_default().x},top:${d.area().unwrap_or_default().y},
-                    width:${d.area().unwrap_or_default().w},height:${d.area().unwrap_or_default().h},
-                    border_color:${palette(&d).primary},border_width:${if d.portrait(){5}else{2}},border_radius:5,
-                    bg_color:${let c=palette(&d).primary;Color::rgba(c.r,c.g,c.b,42)})[IgnoreHitTest]
+        Column (
+            id: "reflow-studio",
+            bg_color: ${ palette(&d).canvas },
+            padding: (40, 16),
+            row_gap: ${ if d.portrait() { 24 } else { 12 } },
+            align: AlignItems::Stretch
+        ) {
+            if ${ d.portrait() } {
+                phone_header (d.clone(), t.clone())
+            } else {
+                header (d.clone(), t.clone())
             }
-            walk ${crate::board::flights(&d)} with item by item{
-                flying(d.clone(),t.clone(),item)
+            if ${ d.portrait() && !d.focus_mode() } {
+                phone_strip (d.clone(), t.clone())
             }
-            walk ${d.draft().is_some().then_some(d.portrait())} with phone by phone{
-                picker(d.clone(),t.clone(),phone)
+            if ${ !d.portrait() && !d.focus_mode() } {
+                strip (d.clone(), t.clone())
             }
-            walk ${d.reading().then_some(d.portrait())} with phone by phone{
-                note_panel(d.clone(),t.clone(),phone)
+            board (d.clone(), t.clone())
+            if ${ d.portrait() && !d.focus_mode() } {
+                phone_panel (d.clone(), t.clone())
             }
-            walk ${d.tool().map(|tool|(d.portrait(),tool))} with item by item{
-                quick_panel(d.clone(),t.clone(),item.0,item.1)
+            if ${ !d.portrait() && !d.focus_mode() } {
+                inspector (d.clone(), t.clone())
             }
-            if ${d.message()!=HINT && d.draft().is_none() && !d.reading() && d.tool().is_none()}{
-                Text(left:${if d.portrait(){60}else{320}},top:${if d.portrait(){318}else{134}},width:${if d.portrait(){1080}else{560}},height:${if d.portrait(){132}else{44}},
-                    text:${tr(&d,d.message())},capacity:164,font_size:${if d.portrait(){32}else{16}},
-                    paragraph:ParagraphStyle::label(),border_radius:14,bg_color:${palette(&d).text},text_color:${palette(&d).canvas})[IgnoreHitTest]
+            if ${ d.area().is_some() } {
+                View (
+                    left: ${ d.area().unwrap_or_default().x },
+                    top: ${ d.area().unwrap_or_default().y },
+                    width: ${ d.area().unwrap_or_default().w },
+                    height: ${ d.area().unwrap_or_default().h },
+                    border_color: ${ palette(&d).primary },
+                    border_width: ${ if d.portrait() { 5 } else { 2 } },
+                    border_radius: 5,
+                    bg_color: ${
+                        let c = palette(&d).primary;
+                        Color::rgba(c.r, c.g, c.b, 42)
+                    }
+                ) [
+                    IgnoreHitTest,
+                ]
             }
-            if ${d.tip().is_some()}{
-                Text(left:${let x=d.tip().map_or(600,|v|v.1);if d.portrait(){(x-210).clamp(16,764)}else{(x-78).clamp(12,1032)}},
-                    top:${let y=d.tip().map_or(0,|v|v.2);if d.portrait(){if y<340{y+118}else{y-250}}else if y<140{y+34}else{y-64}},
-                    width:${if d.portrait(){420}else{156}},height:${if d.portrait(){104}else{36}},
-                    text:${d.tip().map_or_else(String::new,|(k,_,_)|k.label(&d,&t))},capacity:64,
-                    font_size:${if d.portrait(){40}else{16}},paragraph:ParagraphStyle::label(),border_radius:12,
-                    bg_color:${palette(&d).text},text_color:${palette(&d).canvas})[IgnoreHitTest]
+            walk ${ crate::board::flights(&d) } with item by item {
+                flying (d.clone(), t.clone(), item)
+            }
+            walk ${ d.draft().is_some().then_some(d.portrait()) } with phone by phone {
+                picker (d.clone(), t.clone(), phone)
+            }
+            walk ${ d.reading().then_some(d.portrait()) } with phone by phone {
+                note_panel (d.clone(), t.clone(), phone)
+            }
+            walk ${ d.tool().map(|tool| (d.portrait(), tool)) } with item by item {
+                quick_panel (d.clone(), t.clone(), item.0, item.1)
+            }
+            if ${ d.message() != HINT && d.draft().is_none() && !d.reading() && d.tool().is_none() } {
+                Text (
+                    left: ${ if d.portrait() { 60 } else { 320 } },
+                    top: ${ if d.portrait() { 318 } else { 134 } },
+                    width: ${ if d.portrait() { 1080 } else { 560 } },
+                    height: ${ if d.portrait() { 132 } else { 44 } },
+                    text: ${ tr(&d, d.message()) },
+                    capacity: 164,
+                    font_size: ${ if d.portrait() { 32 } else { 16 } },
+                    paragraph: ParagraphStyle::label(),
+                    border_radius: 14,
+                    bg_color: ${ palette(&d).text },
+                    text_color: ${ palette(&d).canvas }
+                ) [
+                    IgnoreHitTest,
+                ]
+            }
+            if ${ d.tip().is_some() } {
+                Text (
+                    left: ${
+                        let x = d.tip().map_or(600, |v| v.1);
+                        if d.portrait() { (x - 210).clamp(16, 764) } else { (x - 78).clamp(12, 1032) }
+                    },
+                    top: ${
+                        let y = d.tip().map_or(0, |v| v.2);
+                        if d.portrait() {
+                            if y < 340 { y + 118 } else { y - 250 }
+                        } else if y < 140 {
+                            y + 34
+                        } else {
+                            y - 64
+                        }
+                    },
+                    width: ${ if d.portrait() { 420 } else { 156 } },
+                    height: ${ if d.portrait() { 104 } else { 36 } },
+                    text: ${ d.tip().map_or_else(String::new, |(k, _, _)| k.label(&d, &t)) },
+                    capacity: 64,
+                    font_size: ${ if d.portrait() { 40 } else { 16 } },
+                    paragraph: ParagraphStyle::label(),
+                    border_radius: 12,
+                    bg_color: ${ palette(&d).text },
+                    text_color: ${ palette(&d).canvas }
+                ) [
+                    IgnoreHitTest,
+                ]
             }
         }
     };

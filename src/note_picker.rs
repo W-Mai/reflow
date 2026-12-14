@@ -46,47 +46,76 @@ pub(super) fn note_panel(d: model!(Editor), t: model!(Transport), phone: bool) -
     let half = (inner - gap) / 2;
     let key = (inner - 5 * gap) / 6;
     ui! {
-        Stack(style:StylePreset::OVERLAY){
-            View(style:StylePreset::OVERLAY,bg_color:Color::rgba(4,8,24,138))
-                on Tap {d.note_picker(false);}
-            Column(left:x,top:y,width:w,height:${2*pad+head+(h+gap)*match d.notation().mode {
-                Mode::Letters=>1,Mode::Fixed=>2,Mode::Movable=>5
-            }},padding:(pad,pad),gap:gap,align:AlignItems::Stretch,bg_color:${palette(&d).surface},border_radius:pad)
-                on Tap {}
-            {
-                Row(height:head,align:AlignItems::Center,gap:gap){
-                    Text(text:${tr(&d,"音高显示")},font_size:size,capacity:24,text_color:${palette(&d).text})
-                    Spacer()
-                    Text(text:${example(&d)},font_size:small,capacity:56,text_color:${palette(&d).primary})
-                    button(d.clone(),t.clone(),CloseReading,head,head)
+        Stack (style: StylePreset::OVERLAY) {
+            View (style: StylePreset::OVERLAY, bg_color: Color::rgba(4, 8, 24, 138)) on Tap { d.note_picker(false); }
+            Column (
+                left: x,
+                top: y,
+                width: w,
+                height: ${
+                    2 * pad + head
+                        + (h + gap)
+                            * match d.notation().mode {
+                                Mode::Letters => 1,
+                                Mode::Fixed => 2,
+                                Mode::Movable => 5,
+                            }
+                },
+                padding: (pad, pad),
+                gap: gap,
+                align: AlignItems::Stretch,
+                bg_color: ${ palette(&d).surface },
+                border_radius: pad
+            ) {
+                Row (height: head, align: AlignItems::Center, gap: gap) {
+                    Text (
+                        text: ${ tr(&d, "音高显示") },
+                        font_size: size,
+                        capacity: 24,
+                        text_color: ${ palette(&d).text }
+                    )
+                    Spacer ()
+                    Text (
+                        text: ${ example(&d) },
+                        font_size: small,
+                        capacity: 56,
+                        text_color: ${ palette(&d).primary }
+                    )
+                    button (d.clone(), t.clone(), CloseReading, head, head)
                 }
-                Row(height:h,gap:gap){
-                    button(d.clone(),t.clone(),ReadAs(Mode::Letters),third,h)
-                    button(d.clone(),t.clone(),ReadAs(Mode::Fixed),third,h)
-                    button(d.clone(),t.clone(),ReadAs(Mode::Movable),third,h)
+                Row (height: h, gap: gap) {
+                    button (d.clone(), t.clone(), ReadAs(Mode::Letters), third, h)
+                    button (d.clone(), t.clone(), ReadAs(Mode::Fixed), third, h)
+                    button (d.clone(), t.clone(), ReadAs(Mode::Movable), third, h)
                 }
-                if ${d.notation().mode!=Mode::Letters}{
-                    Row(height:h,gap:gap){
-                        button(d.clone(),t.clone(),Numerals(false),half,h)
-                        button(d.clone(),t.clone(),Numerals(true),half,h)
+                if ${ d.notation().mode != Mode::Letters } {
+                    Row (height: h, gap: gap) {
+                        button (d.clone(), t.clone(), Numerals(false), half, h)
+                        button (d.clone(), t.clone(), Numerals(true), half, h)
                     }
                 }
-                if ${d.notation().mode==Mode::Movable}{
-                    Row(height:h,gap:gap){
-                        button(d.clone(),t.clone(),Reference(Anchor::Song),half,h)
-                        button(d.clone(),t.clone(),Reference(Anchor::Chord),half,h)
+                if ${ d.notation().mode == Mode::Movable } {
+                    Row (height: h, gap: gap) {
+                        button (d.clone(), t.clone(), Reference(Anchor::Song), half, h)
+                        button (d.clone(), t.clone(), Reference(Anchor::Chord), half, h)
                     }
-                    Column(gap:gap){
-                        walk ${0..2u8} with r by r{
-                            Row(height:h,gap:gap){
-                                walk ${0..6u8} with i by i{
-                                    button(d.clone(),t.clone(),Reference(Anchor::Root(r*6+i)),key,h)
+                    Column (gap: gap) {
+                        walk ${ 0..2u8 } with r by r {
+                            Row (height: h, gap: gap) {
+                                walk ${ 0..6u8 } with i by i {
+                                    button (
+                                        d.clone(),
+                                        t.clone(),
+                                        Reference(Anchor::Root(r * 6 + i)),
+                                        key,
+                                        h
+                                    )
                                 }
                             }
                         }
                     }
                 }
-            }
+            } on Tap { }
         }
     }
 }

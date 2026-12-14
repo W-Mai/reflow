@@ -38,9 +38,11 @@ impl Score {
 #[compose]
 fn arrangement(score: Rc<Score>, clock: model!(Transport)) -> Entity {
     ui! {
-        Row(frame:(1120,338),align:AlignItems::Stretch)[Measure] {
-            walk ${core::iter::once(clock.lap())} with lap by lap {
-                part(score.clone(), lap, score.at_lap(lap).id)
+        Row (frame: (1120, 338), align: AlignItems::Stretch) [
+            Measure,
+        ] {
+            walk ${ core::iter::once(clock.lap()) } with lap by lap {
+                part (score.clone(), lap, score.at_lap(lap).id)
             }
         }
     }
@@ -53,22 +55,28 @@ fn part(score: Rc<Score>, lap: u32, id: u32) -> Entity {
     let grow = node.weight as i32;
     let gap = score.gap as i32;
     match node.content {
-        Content::Pad(s) if s.muted => ui! {Spacer(grow:grow,min_width:w,min_height:h)},
+        Content::Pad(s) if s.muted => ui! {
+            Spacer (grow: grow, min_width: w, min_height: h)
+        },
         Content::Pad(s) => {
             let color = INK[s.instrument as usize];
-            ui! {View(grow:grow,min_width:w,min_height:h,border_radius:12,bg_color:color)[Voice::new(s)]}
+            ui! {
+                View (grow: grow, min_width: w, min_height: h, border_radius: 12, bg_color: color) [
+                    Voice::new(s),
+                ]
+            }
         }
         Content::Group { column: false, .. } => ui! {
-            Row(grow:grow,min_width:w,min_height:h,gap:gap,align:AlignItems::Stretch){
-                walk ${score.at_lap(lap).find(id).unwrap().keys(lap)} with key by key {
-                    part(score.clone(),lap,(key>>8) as u32)
+            Row (grow: grow, min_width: w, min_height: h, gap: gap, align: AlignItems::Stretch) {
+                walk ${ score.at_lap(lap).find(id).unwrap().keys(lap) } with key by key {
+                    part (score.clone(), lap, (key >> 8) as u32)
                 }
             }
         },
         Content::Group { column: true, .. } => ui! {
-            Column(grow:grow,min_width:w,min_height:h,gap:gap,align:AlignItems::Stretch){
-                walk ${score.at_lap(lap).find(id).unwrap().keys(lap)} with key by key {
-                    part(score.clone(),lap,(key>>8) as u32)
+            Column (grow: grow, min_width: w, min_height: h, gap: gap, align: AlignItems::Stretch) {
+                walk ${ score.at_lap(lap).find(id).unwrap().keys(lap) } with key by key {
+                    part (score.clone(), lap, (key >> 8) as u32)
                 }
             }
         },

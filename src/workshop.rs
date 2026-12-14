@@ -141,12 +141,27 @@ fn knob(d: model!(Editor), t: model!(Transport), k: Knob, phone: bool) -> Entity
         1
     };
     ui! {
-        Column(width:w,align:AlignItems::Stretch){
-            Text(height:top,text:${knob_name(&d,k)},capacity:22,font_size:small,paragraph:ParagraphStyle::label(),text_color:${palette(&d).secondary})
-            Row(height:h,align:AlignItems::Center){
-                button(d.clone(),t.clone(),Q(Adjust(k,-amount)),h,h)
-                Text(text:${number(&d,k)},height:h,grow:1,capacity:10,font_size:sz,paragraph:ParagraphStyle::label(),text_color:${palette(&d).text})
-                button(d.clone(),t.clone(),Q(Adjust(k,amount)),h,h)
+        Column (width: w, align: AlignItems::Stretch) {
+            Text (
+                height: top,
+                text: ${ knob_name(&d, k) },
+                capacity: 22,
+                font_size: small,
+                paragraph: ParagraphStyle::label(),
+                text_color: ${ palette(&d).secondary }
+            )
+            Row (height: h, align: AlignItems::Center) {
+                button (d.clone(), t.clone(), Q(Adjust(k, -amount)), h, h)
+                Text (
+                    text: ${ number(&d, k) },
+                    height: h,
+                    grow: 1,
+                    capacity: 10,
+                    font_size: sz,
+                    paragraph: ParagraphStyle::label(),
+                    text_color: ${ palette(&d).text }
+                )
+                button (d.clone(), t.clone(), Q(Adjust(k, amount)), h, h)
             }
         }
     }
@@ -167,29 +182,37 @@ pub(super) fn quick_tray(d: model!(Editor), t: model!(Transport), phone: bool) -
     ];
     if phone {
         ui! {
-            Column(gap:30,align:AlignItems::Center){
-                Row(gap:gap){
-                    walk ${0..5usize} with i by i{
-                        button(d.clone(),t.clone(),Q(Paint(brushes[i])),w,h)
+            Column (gap: 30, align: AlignItems::Center) {
+                Row (gap: gap) {
+                    walk ${ 0..5usize } with i by i {
+                        button (d.clone(), t.clone(), Q(Paint(brushes[i])), w, h)
                     }
                 }
-                Row(gap:gap){
-                    button(d.clone(),t.clone(),Q(Open(Stamp)),tool,h)
-                    button(d.clone(),t.clone(),Q(Open(Groove)),tool,h)
-                    button(d.clone(),t.clone(),Q(Open(Vary)),tool,h)
+                Row (gap: gap) {
+                    button (d.clone(), t.clone(), Q(Open(Stamp)), tool, h)
+                    button (d.clone(), t.clone(), Q(Open(Groove)), tool, h)
+                    button (d.clone(), t.clone(), Q(Open(Vary)), tool, h)
                 }
             }
         }
     } else {
         ui! {
-            Row(grow:1,gap:gap,align:AlignItems::Center,justify:JustifyContent::Center){
-                walk ${0..5usize} with i by i{
-                    button(d.clone(),t.clone(),Q(Paint(brushes[i])),w,h)
+            Row (grow: 1, gap: gap, align: AlignItems::Center, justify: JustifyContent::Center) {
+                walk ${ 0..5usize } with i by i {
+                    button (d.clone(), t.clone(), Q(Paint(brushes[i])), w, h)
                 }
-                Text(text:${Paint(d.quick().brush).text(&d)},capacity:30,width:128,height:h,font_size:15,paragraph:ParagraphStyle::label(),text_color:${palette(&d).secondary})
-                button(d.clone(),t.clone(),Q(Open(Stamp)),tool,h)
-                button(d.clone(),t.clone(),Q(Open(Groove)),tool,h)
-                button(d.clone(),t.clone(),Q(Open(Vary)),tool,h)
+                Text (
+                    text: ${ Paint(d.quick().brush).text(&d) },
+                    capacity: 30,
+                    width: 128,
+                    height: h,
+                    font_size: 15,
+                    paragraph: ParagraphStyle::label(),
+                    text_color: ${ palette(&d).secondary }
+                )
+                button (d.clone(), t.clone(), Q(Open(Stamp)), tool, h)
+                button (d.clone(), t.clone(), Q(Open(Groove)), tool, h)
+                button (d.clone(), t.clone(), Q(Open(Vary)), tool, h)
             }
         }
     }
@@ -202,24 +225,23 @@ fn beat(d: model!(Editor), t: model!(Transport), i: u8, h: i32) -> Entity {
     let down = Signal::new(false);
     let (start, release, cancel) = (down.clone(), down.clone(), down.clone());
     ui! {
-        View(grow:1,height:h,border_radius:8,
-            scale:${if down.get(){0.84}else if hover.get(){1.07}else{1.0}},
-            bg_color:${if d.quick().pattern.at(i){palette(&d).primary}else{palette(&d).control}},
-            animate:(scale=SNAPPY,bg_color=SNAPPY))
-            on HoverChanged {over.set(event.hovered);}
-            on Pressed {start.set(true);}
-            on Released {release.set(false);}
-            on PressCancelled {cancel.set(false);}
-            on Tap {Q(Op::Step(i)).activate(&d,&t);}
+        View (
+            grow: 1,
+            height: h,
+            border_radius: 8,
+            scale: ${ if down.get() { 0.84 } else if hover.get() { 1.07 } else { 1.0 } },
+            bg_color: ${ if d.quick().pattern.at(i) { palette(&d).primary } else { palette(&d).control } },
+            animate: (scale = SNAPPY, bg_color = SNAPPY)
+        ) on HoverChanged { over.set(event.hovered); } on Pressed { start.set(true); } on Released { release.set(false); } on PressCancelled { cancel.set(false); } on Tap { Q(Op::Step(i)).activate(&d, &t); }
     }
 }
 #[compose]
 fn rhythm(d: model!(Editor), t: model!(Transport), w: i32, phone: bool) -> Entity {
     let (gap, h) = if phone { (8, 54) } else { (5, 30) };
     ui! {
-        Row(width:w,height:h,gap:gap){
-            walk ${0..d.quick().pattern.steps} with i by i{
-                beat(d.clone(),t.clone(),i,h)
+        Row (width: w, height: h, gap: gap) {
+            walk ${ 0..d.quick().pattern.steps } with i by i {
+                beat (d.clone(), t.clone(), i, h)
             }
         }
     }
@@ -256,85 +278,115 @@ pub(super) fn quick_panel(
         Variation::Wild,
     ];
     ui! {
-        Stack(style:StylePreset::OVERLAY){
-            View(style:StylePreset::OVERLAY,bg_color:Color::rgba(4,8,24,144)) on Tap {Q(Done(false)).activate(&d,&t);}
-            Column(frame:(w,height),left:(1200-w)/2,top:${(d.viewport_height()-height)/2},padding:(pad,pad),
-                bg_color:${palette(&d).surface},border_radius:pad,align:AlignItems::Stretch)
-                on Tap {}
-            {
-                Row(height:head,align:AlignItems::Center){
-                    Text(text:${Open(tool).text(&d)},capacity:36,font_size:sz,text_color:${palette(&d).text})
-                    Spacer()
-                    Text(text:${format!("{}   /   {} BPM",d.score().chord().symbol(),d.score().bpm)},capacity:36,font_size:sm,text_color:${palette(&d).primary})
+        Stack (style: StylePreset::OVERLAY) {
+            View (style: StylePreset::OVERLAY, bg_color: Color::rgba(4, 8, 24, 144)) on Tap { Q(Done(false)).activate(&d, &t); }
+            Column (
+                frame: (w, height),
+                left: (1200 - w) / 2,
+                top: ${ (d.viewport_height() - height) / 2 },
+                padding: (pad, pad),
+                bg_color: ${ palette(&d).surface },
+                border_radius: pad,
+                align: AlignItems::Stretch
+            ) {
+                Row (height: head, align: AlignItems::Center) {
+                    Text (
+                        text: ${ Open(tool).text(&d) },
+                        capacity: 36,
+                        font_size: sz,
+                        text_color: ${ palette(&d).text }
+                    )
+                    Spacer ()
+                    Text (
+                        text: ${ format!("{}   /   {} BPM", d.score().chord().symbol(), d.score().bpm) },
+                        capacity: 36,
+                        font_size: sm,
+                        text_color: ${ palette(&d).primary }
+                    )
                 }
-                Spacer()
-                if tool==Stamp{
-                    Row(gap:gap){
-                        button(d.clone(),t.clone(),Q(Layer(true)),half,h)
-                        button(d.clone(),t.clone(),Q(Layer(false)),half,h)
+                Spacer ()
+                if tool == Stamp {
+                    Row (gap: gap) {
+                        button (d.clone(), t.clone(), Q(Layer(true)), half, h)
+                        button (d.clone(), t.clone(), Q(Layer(false)), half, h)
                     }
-                    Spacer()
-                    Column(gap:gap){
-                        walk ${0..2u8} with r by r{
-                            Row(gap:gap){
-                                walk ${0..3u8} with c by c{button(d.clone(),t.clone(),Q(Shape(r*3+c)),third,h)}
+                    Spacer ()
+                    Column (gap: gap) {
+                        walk ${ 0..2u8 } with r by r {
+                            Row (gap: gap) {
+                                walk ${ 0..3u8 } with c by c {
+                                    button (d.clone(), t.clone(), Q(Shape(r * 3 + c)), third, h)
+                                }
                             }
                         }
                     }
-                    Spacer()
-                    Row(gap:gap){
-                        walk ${bank_voices(true)} with i by i{
-                            button(d.clone(),t.clone(),Q(Kit(Instrument::ALL[i])),unit,h)
+                    Spacer ()
+                    Row (gap: gap) {
+                        walk ${ bank_voices(true) } with i by i {
+                            button (d.clone(), t.clone(), Q(Kit(Instrument::ALL[i])), unit, h)
                         }
                     }
-                    Spacer()
-                    rhythm(d.clone(),t.clone(),inner,phone)
-                    Spacer()
-                    Row(gap:gap){
-                        knob(d.clone(),t.clone(),Steps,phone)
-                        knob(d.clone(),t.clone(),Hits,phone)
-                        knob(d.clone(),t.clone(),Rotate,phone)
+                    Spacer ()
+                    rhythm (d.clone(), t.clone(), inner, phone)
+                    Spacer ()
+                    Row (gap: gap) {
+                        knob (d.clone(), t.clone(), Steps, phone)
+                        knob (d.clone(), t.clone(), Hits, phone)
+                        knob (d.clone(), t.clone(), Rotate, phone)
                     }
-                }else{
-                    Row(gap:gap){
-                        button(d.clone(),t.clone(),Q(All(false)),half,h)
-                        button(d.clone(),t.clone(),Q(All(true)),half,h)
+                } else {
+                    Row (gap: gap) {
+                        button (d.clone(), t.clone(), Q(All(false)), half, h)
+                        button (d.clone(), t.clone(), Q(All(true)), half, h)
                     }
-                    Spacer()
-                    if tool==Groove{
-                        Row(gap:gap){
-                            knob(d.clone(),t.clone(),Swing,phone)
-                            knob(d.clone(),t.clone(),Human,phone)
-                            knob(d.clone(),t.clone(),Repeats,phone)
+                    Spacer ()
+                    if tool == Groove {
+                        Row (gap: gap) {
+                            knob (d.clone(), t.clone(), Swing, phone)
+                            knob (d.clone(), t.clone(), Human, phone)
+                            knob (d.clone(), t.clone(), Repeats, phone)
                         }
-                        Spacer()
-                        button(d.clone(),t.clone(),Q(Reset),inner,h)
-                    }else{
-                        Row(gap:gap){
-                            walk ${0..4usize} with i by i{
-                                button(d.clone(),t.clone(),Q(Style(styles[i])),fourth,h)
+                        Spacer ()
+                        button (d.clone(), t.clone(), Q(Reset), inner, h)
+                    } else {
+                        Row (gap: gap) {
+                            walk ${ 0..4usize } with i by i {
+                                button (d.clone(), t.clone(), Q(Style(styles[i])), fourth, h)
                             }
                         }
-                        Spacer()
-                        Row(height:h,gap:gap,align:AlignItems::Center){
-                            Text(text:${pair(&d,("锁定","Lock"))},capacity:12,font_size:sm,text_color:${palette(&d).secondary})
-                            Spacer()
-                            walk ${0..3u8} with i by i{button(d.clone(),t.clone(),Q(Lock(i)),fourth,h)}
+                        Spacer ()
+                        Row (height: h, gap: gap, align: AlignItems::Center) {
+                            Text (
+                                text: ${ pair(&d, ("锁定", "Lock")) },
+                                capacity: 12,
+                                font_size: sm,
+                                text_color: ${ palette(&d).secondary }
+                            )
+                            Spacer ()
+                            walk ${ 0..3u8 } with i by i {
+                                button (d.clone(), t.clone(), Q(Lock(i)), fourth, h)
+                            }
                         }
-                        Spacer()
-                        button(d.clone(),t.clone(),Q(Shuffle),inner,h)
+                        Spacer ()
+                        button (d.clone(), t.clone(), Q(Shuffle), inner, h)
                     }
                 }
-                Spacer()
-                Text(text:${hint(&d,tool)},capacity:126,font_size:sm,height:info,paragraph:ParagraphStyle::label(),
-                    text_color:${if d.problem().is_some(){palette(&d).coral}else{palette(&d).secondary}})
-                Spacer()
-                Row(gap:gap){
-                    button(d.clone(),t.clone(),Q(Listen),h,h)
-                    button(d.clone(),t.clone(),Q(Done(false)),confirm,h)
-                    button(d.clone(),t.clone(),Q(Done(true)),confirm,h)
+                Spacer ()
+                Text (
+                    text: ${ hint(&d, tool) },
+                    capacity: 126,
+                    font_size: sm,
+                    height: info,
+                    paragraph: ParagraphStyle::label(),
+                    text_color: ${ if d.problem().is_some() { palette(&d).coral } else { palette(&d).secondary } }
+                )
+                Spacer ()
+                Row (gap: gap) {
+                    button (d.clone(), t.clone(), Q(Listen), h, h)
+                    button (d.clone(), t.clone(), Q(Done(false)), confirm, h)
+                    button (d.clone(), t.clone(), Q(Done(true)), confirm, h)
                 }
-            }
+            } on Tap { }
         }
     }
 }

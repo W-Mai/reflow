@@ -47,10 +47,16 @@ impl Recording {
 #[compose]
 fn widgets() {
     ui! {
-        Row(width:Dimension::FULL,height:Dimension::FULL,align:AlignItems::Stretch) [Measure] {
-            Button("One",width:120) [Voice::note(60)]
-            Spacer()
-            Text("Two",width:120) [Voice::note(67)]
+        Row (width: Dimension::FULL, height: Dimension::FULL, align: AlignItems::Stretch) [
+            Measure,
+        ] {
+            Button ("One", width: 120) [
+                Voice::note(60),
+            ]
+            Spacer ()
+            Text ("Two", width: 120) [
+                Voice::note(67),
+            ]
         }
     };
 }

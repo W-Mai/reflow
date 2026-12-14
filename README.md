@@ -168,10 +168,16 @@ use reflow::music::{Measure, Voice};
 #[compose]
 fn interval() {
     ui! {
-        Row (frame: (360, 80), align: AlignItems::Stretch) [Measure] {
-            Button ("One", width: 120) [Voice::note(60)]
+        Row (frame: (360, 80), align: AlignItems::Stretch) [
+            Measure,
+        ] {
+            Button ("One", width: 120) [
+                Voice::note(60),
+            ]
             Spacer ()
-            Text ("Two", width: 120) [Voice::note(67)]
+            Text ("Two", width: 120) [
+                Voice::note(67),
+            ]
         }
     };
 }

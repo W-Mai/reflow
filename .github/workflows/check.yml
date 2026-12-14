@@ -18,9 +18,13 @@ jobs:
         run: |
           rustup component add rustfmt clippy
           rustup target add wasm32-unknown-unknown
-      - name: Check the score editor and both audio backends
+      - name: Check Rust and Mirui formatting
         run: |
           cargo fmt --check
+          cargo install xrune-fmt --version 1.10.1 --locked
+          bash tools/check-xrune.sh
+      - name: Check the score editor and both audio backends
+        run: |
           cargo test --locked
           cargo test --locked --all-features
           cargo check --locked --no-default-features
