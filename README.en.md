@@ -1,10 +1,15 @@
-# Reflow · 排练
+<h1 align="center">
+  <a href="https://benign.host/reflow/"><img src="docs/logo.svg" width="112" alt="Play Reflow online"></a><br>
+  Reflow <sub><sup>排练</sup></sub>
+</h1>
 
-**0.6.0-dev.1 local preview** · [Two-bar Rust score](docs/C-to-G.rs) · [Quick compose](docs/quick-compose.md) · [Quick start](docs/release-0.6.0-dev.1.md) · [Rust and MirVM](CRATE.md) · [Portrait layout](docs/studio-phone.png) · [13-second walkthrough](docs/controls.mp4) · [Focus mode](docs/studio-focus.png)
+<p align="center"><a href="https://crates.io/crates/mirui-reflow/0.6.0"><strong>mirui-reflow 0.6.0</strong></a> · <a href="https://docs.rs/mirui-reflow/0.6.0/reflow/">docs.rs</a> · <a href="examples/first_song.rs">Rust example</a></p>
 
-The online studio and downloads below are the published **0.5.0** version. This branch accepts only current RS and MIRX projects. It leaves older drafts untouched.
+[Two-bar Rust score](docs/C-to-G.rs) · [Quick compose](docs/quick-compose.md) · [Quick start](docs/release-0.6.0.md) · [Rust and MirVM](CRATE.md) · [Portrait layout](docs/studio-phone.png) · [13-second walkthrough](docs/controls.mp4) · [Focus mode](docs/studio-focus.png)
 
-[Drum pack](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Drums.zip) · [Listen to all five drum tracks](https://benign.host/reflow/audio/drums.mp3) · [Rust SDK](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-SDK.zip)
+The Rust crate and source build use the **0.6.0** RS and MIRX formats. The online studio and downloads below are **0.5.0**. Open projects in the matching studio version.
+
+[Drum pack](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Drums.zip) · [Listen to all five drum tracks](https://benign.host/reflow/audio/drums.mp3) · [0.5.0 SDK](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-SDK.zip)
 
 **[▶ Play online](https://benign.host/reflow/)** · [Get the offline edition](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Offline.zip) · [Watch 33 seconds](https://benign.host/reflow/preview.mp4) · [Play the original four tracks](https://benign.host/reflow/audio/reflow.mp3) · [Release notes](https://github.com/W-Mai/reflow/releases/tag/v0.5.0) · [简体中文](README.md)
 
@@ -12,7 +17,7 @@ Lay out an interface and listen to it play. A pad starts when the playhead reach
 
 ![Four percussion rows in Palm Trick and the five drum studies](docs/drums-en.png)
 
-**Start playing**　Open `Reflow.html` from the local preview or [build it locally](#files-and-building). Select **EN** and choose **Frame Skip**. Listen for the half-time groove in bar 5 and the break kicking back in at bar 9. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
+**Start playing**　Open `Reflow.html` from the matching offline package or [build it locally](#files-and-building). Select **EN** and choose **Frame Skip**. Listen for the half-time groove in bar 5 and the break kicking back in at bar 9. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
 
 **Mirui Community Edition** · **14 instruments** · **14 editable scores** · **English / 简体中文**
 
@@ -113,6 +118,26 @@ Drop an RS or MIRX file into Reflow or choose Open to resume editing chords, mut
 
 [SDK and integration](CRATE.md) · [Rust bar](tests/fixtures/bar.rs) · [Render to WAV](examples/play_bar/main.rs) · [Compile from RS](examples/compile_bar.rs)
 
+### Use Reflow from crates.io
+
+The package is [`mirui-reflow`](https://crates.io/crates/mirui-reflow/0.6.0). Import it as `reflow`. This example uses `compiler` (which includes MirVM) and `render` to create a WAV without opening a window or audio device.
+
+```sh
+cargo new --bin reflow-demo
+cd reflow-demo
+cargo add mirui-reflow@=0.6.0 --rename reflow --no-default-features --features compiler,render
+```
+
+Copy [first_song.rs](examples/first_song.rs) into `src/main.rs` and run `cargo run`. It writes `song.rs`, `song.mirx` and `song.wav` and checks both renderers for identical note timing and PCM output.
+
+```text
+2 bars · 6 notes · 108 BPM · 142222 frames · Rust and MirVM match
+```
+
+[API reference](https://docs.rs/mirui-reflow/0.6.0/reflow/) · [Features and live Mirui integration](CRATE.md)
+
+### Build the web studio
+
 Use a Rust toolchain supporting the 2024 edition, Python 3 and a POSIX shell.
 
 ```sh
@@ -126,10 +151,12 @@ Open `target/reflow.html`. The file embeds fonts, samples, code and third-party 
 
 Run `python3 tools/release.py` to build a static site in `dist/pages/` and the offline edition, soundtrack, preview and SHA-256 checksums in `dist/releases/`. This command only prepares local files.
 
-In a clean checkout, run `python3 tools/sdk.py bar.mirx` to package the crate and a standalone example host under `dist/0.6.0-dev.1/sdk/`. Pass additional MIRX exports with unique names to include them.
+In a clean checkout, run `python3 tools/sdk.py bar.mirx` to package the crate and a standalone example host under `dist/0.6.0/sdk/`. Pass additional MIRX exports with unique names to include them.
 
 ## Credits
 
 The web player blends piano, nylon guitar, electric bass, cello and electric guitar recordings with synthesized zither, electric piano and drums. The recordings come from N. P. Brosowsky’s [tonejs-instruments collection](https://github.com/nbrosowsky/tonejs-instruments), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They were trimmed, mixed to mono, resampled, level-matched and faded. See the [original artists and processing notes](assets/Instruments-CC-BY.txt). The bank is included. To rebuild it, run `python3 tools/pack.py` with NumPy, curl and FFmpeg installed.
 
 Built with the Mirui 0.61.2 community library. Geist and a Noto Sans SC subset provide the interface type. [Licenses](assets).
+
+Reflow source is available under either [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Recordings and fonts retain their own licenses in [assets](assets).

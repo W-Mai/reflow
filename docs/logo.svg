@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="排练 · Reflow">
+  <title>排练 · Reflow</title>
+  <defs>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#17233d"/>
+      <stop offset=".55" stop-color="#090c16"/>
+      <stop offset="1" stop-color="#211932"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#445982"/>
+      <stop offset=".5" stop-color="#242b43"/>
+      <stop offset="1" stop-color="#5c4373"/>
+    </linearGradient>
+  </defs>
+  <rect x="11" y="11" width="106" height="106" rx="26" fill="url(#ink)" stroke="url(#edge)"/>
+  <!-- The five voices in the studio header and loading screen. -->
+  <g transform="translate(28 30.25) scale(2.25)" stroke-width="4" stroke-linecap="round">
+    <path stroke="#69daff" d="M2 11v8M9 5v20"/>
+    <path stroke="#83a8ff" d="M16 9.5v11"/>
+    <path stroke="#b59bff" d="M23 2v26"/>
+    <path stroke="#f586e3" d="M30 11v8"/>
+  </g>
+</svg>

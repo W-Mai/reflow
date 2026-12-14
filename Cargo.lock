@@ -227,7 +227,7 @@ dependencies = [
 
 [[package]]
 name = "mirui-reflow"
-version = "0.6.0-dev.1"
+version = "0.6.0"
 dependencies = [
  "ab_glyph_rasterizer",
  "mircc",

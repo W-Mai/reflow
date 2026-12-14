@@ -1,10 +1,15 @@
-# 排练 · Reflow
+<h1 align="center">
+  <a href="https://benign.host/reflow/"><img src="docs/logo.svg" width="112" alt="在线演奏《排练》"></a><br>
+  排练 <sub><sup>Reflow</sup></sub>
+</h1>
 
-**0.6.0-dev.1 本地预览** · [两小节 Rust 乐谱](docs/C-to-G.rs) · [快编](docs/quick-compose.md) · [上手指南](docs/release-0.6.0-dev.1.md) · [Rust 与 MirVM 接入](CRATE.md) · [手机版](docs/studio-phone.png) · [13 秒操作实录](docs/controls.mp4) · [专注模式](docs/studio-focus.png)
+<p align="center"><a href="https://crates.io/crates/mirui-reflow/0.6.0"><strong>mirui-reflow 0.6.0</strong></a> · <a href="https://docs.rs/mirui-reflow/0.6.0/reflow/">docs.rs</a> · <a href="examples/first_song.rs">Rust 示例</a></p>
 
-下方在线版与下载均为已发布的 **0.5.0**。本分支只打开新版 RS 和 MIRX 工程，不迁移旧文件或旧草稿。
+[两小节 Rust 乐谱](docs/C-to-G.rs) · [快编](docs/quick-compose.md) · [上手指南](docs/release-0.6.0.md) · [Rust 与 MirVM 接入](CRATE.md) · [手机版](docs/studio-phone.png) · [13 秒操作实录](docs/controls.mp4) · [专注模式](docs/studio-focus.png)
 
-[下载鼓曲包](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Drums.zip) · [五首鼓曲连听](https://benign.host/reflow/audio/drums.mp3) · [下载 Rust SDK](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-SDK.zip)
+**0.6.0** 的 Rust 库和源码构建使用新版 RS / MIRX 工程。下方在线工作室和离线下载仍为 **0.5.0**，请使用同版工作室打开工程。
+
+[下载鼓曲包](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Drums.zip) · [五首鼓曲连听](https://benign.host/reflow/audio/drums.mp3) · [0.5.0 SDK](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-SDK.zip)
 
 **[▶ 在线演奏](https://benign.host/reflow/)** · [下载离线版](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Offline.zip) · [看 33 秒实录](https://benign.host/reflow/preview.mp4) · [原版四首连听](https://benign.host/reflow/audio/reflow.mp3) · [发行说明](https://github.com/W-Mai/reflow/releases/tag/v0.5.0) · [English](README.en.md)
 
@@ -12,7 +17,7 @@
 
 ![《鬼手》的四行鼓谱和五首可编辑的鼓曲](docs/drums.png)
 
-**开始演奏**　[从源码构建](#本地构建)，或解压本地预览包后打开 `Reflow.html`。点 **碎帧**，听第 5 小节突然切入半速律动，第 9 小节再冲回双倍密度。也可以点 **新建**，从一个音开始。
+**开始演奏**　[从源码构建](#本地构建)，或解压同版离线包后打开 `Reflow.html`。点 **碎帧**，听第 5 小节突然切入半速律动，第 9 小节再冲回双倍密度。也可以点 **新建**，从一个音开始。
 
 鼠标停在图标上，或在触屏上长按，就能看到名称。点播放键旁的四角图标或按 **F** 进入专注模式，按 **Esc** 返回。点太阳或月亮切换外观，也可以按 **T**。桌面按 **[** 或 **]** 逐个试听音块，竖屏用底部的左右箭头。
 
@@ -131,9 +136,27 @@
 
 [SDK 与宿主接入](CRATE.md) · [Rust 实际导出](tests/fixtures/bar.rs) · [WAV 渲染器示例](examples/play_bar/main.rs) · [从 RS 编译整曲或小节](examples/compile_bar.rs)
 
+## 从 crates.io 生成第一首曲子
+
+包名是 [`mirui-reflow`](https://crates.io/crates/mirui-reflow/0.6.0)，代码里用 `reflow`。下面的示例启用 `compiler`（包含 MirVM）和 `render`，无需窗口或音频设备。
+
+```sh
+cargo new --bin reflow-demo
+cd reflow-demo
+cargo add mirui-reflow@=0.6.0 --rename reflow --no-default-features --features compiler,render
+```
+
+把 [first_song.rs](examples/first_song.rs) 的内容复制到 `src/main.rs`，运行 `cargo run`。程序会写出 `song.rs`、`song.mirx` 和 `song.wav`，并核对两条渲染路径的音符时间和音频数据。
+
+```text
+2 bars · 6 notes · 108 BPM · 142222 frames · Rust and MirVM match
+```
+
+[API 文档](https://docs.rs/mirui-reflow/0.6.0/reflow/) · [功能开关与实时播放](CRATE.md)
+
 ## 在自己的 Mirui 应用中演奏
 
-本地包名为 `mirui-reflow`，Rust 库名是 `reflow`。尚未发布到 crates.io，请按[本地接入指南](CRATE.md)配置路径。
+实时宿主还需要直接依赖 `mirui`。配置见[库接入指南](CRATE.md)。
 
 宿主安装默认控件、系统、时钟和 `AudioPlugin` 后，调用一次 `let clock = reflow::music::install(&mut app);`。将下面的组合挂到根节点，并在用户交互时调用 `clock.start()`。
 
@@ -173,8 +196,10 @@ cargo test --locked --all-features
 
 运行 `python3 tools/release.py` 会重新构建并生成 `dist/pages/` 静态站点和 `dist/releases/` 离线包、原声包、实录及 SHA-256 校验文件。整个打包过程在本地完成。
 
-在干净工作区运行 `python3 tools/sdk.py bar.mirx`，可将本地 crate、路径依赖示例和 MIRX 文件打包到 `dist/0.6.0-dev.1/sdk/`。可一次传入多个不同文件名的模块。
+在干净工作区运行 `python3 tools/sdk.py bar.mirx`，可将本地 crate、路径依赖示例和 MIRX 文件打包到 `dist/0.6.0/sdk/`。可一次传入多个不同文件名的模块。
 
 仓库已包含处理过的采样。需要重建时，准备好 NumPy、curl 和 FFmpeg，运行 `python3 tools/pack.py`。
 
 网页使用社区版 Mirui 0.61.2 的 WebCanvas 和 WebAudio，字体使用 Geist MIRX 和 Noto Sans SC 中文子集。授权文件随 [assets](assets) 保留。新增汉字时，安装 Python 的 fonttools 后，用 `python3 tools/subset.py <字体文件路径>` 重新生成子集。当前字源为 @fontsource/noto-sans-sc 的 `noto-sans-sc-chinese-simplified-500-normal.woff`。
+
+Reflow 源码可选 [MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE) 许可。采样和字体保留各自的授权，见 [assets](assets)。

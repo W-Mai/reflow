@@ -1,15 +1,20 @@
 [package]
 name = "mirui-reflow"
 edition = "2024"
-version = "0.6.0-dev.1"
+version = "0.6.0"
 description = "A bilingual Mirui instrument that plays the geometry of a user interface"
 repository = "https://github.com/W-Mai/reflow"
 homepage = "https://benign.host/reflow/"
 readme = "CRATE.md"
+documentation = "https://docs.rs/mirui-reflow/0.6.0/reflow/"
+license = "MIT OR Apache-2.0"
 keywords = ["mirui", "mirvm", "music", "sequencer", "audio"]
 categories = ["multimedia::audio", "gui"]
-include = ["src/**", "assets/**", "tests/**", "examples/**", "docs/C-to-G.rs", "Cargo.toml", "Cargo.lock", "CRATE.md"]
-publish = false
+include = ["src/**", "assets/**", "tests/**", "examples/**", "docs/C-to-G.rs", "Cargo.toml", "Cargo.lock", "CRATE.md", "LICENSE-MIT", "LICENSE-APACHE"]
+publish = ["crates-io"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [features]
 default = ["studio"]
@@ -55,4 +60,8 @@ required-features = ["compiler"]
 
 [[example]]
 name = "render_songs"
+required-features = ["compiler", "render"]
+
+[[example]]
+name = "first_song"
 required-features = ["compiler", "render"]

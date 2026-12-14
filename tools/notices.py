@@ -1,4 +1,4 @@
-"""Bundle third-party notices from the exact crates selected by Cargo.lock."""
+"""Bundle Reflow licenses and third-party notices from the exact crates selected by Cargo.lock."""
 import json
 import subprocess
 from pathlib import Path
@@ -37,6 +37,7 @@ def notices():
         if (root / "LICENSE-UNICODE").is_file():
             include(name, root / "LICENSE-UNICODE")
 
-    return "Reflow · Third-party notices\n" + "".join(
+    licenses = "\n".join(Path(f"LICENSE-{kind}").read_text(encoding="utf-8") for kind in ("MIT", "APACHE"))
+    return "Reflow · MIT OR Apache-2.0\n\n" + licenses + "\nReflow · Third-party notices\n" + "".join(
         "\n" + ", ".join(names) + "\n\n" + body + "\n" for body, names in groups.items()
     )

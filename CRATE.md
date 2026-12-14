@@ -4,6 +4,24 @@
 
 Reflow turns Mirui layout geometry into music. An editor, a MirVM module and a Rust component can play the same bar.
 
+## 从 crates.io 开始 / Start with crates.io
+
+[mirui-reflow 0.6.0](https://crates.io/crates/mirui-reflow/0.6.0) · [API](https://docs.rs/mirui-reflow/0.6.0/reflow/) · [完整示例 / Complete example](https://github.com/W-Mai/reflow/blob/main/examples/first_song.rs)
+
+```sh
+cargo new --bin reflow-demo
+cd reflow-demo
+cargo add mirui-reflow@=0.6.0 --rename reflow --no-default-features --features compiler,render
+```
+
+将 [first_song.rs](https://github.com/W-Mai/reflow/blob/main/examples/first_song.rs) 复制到 `src/main.rs`，运行 `cargo run`。两小节的 C → G 会生成 `song.rs`、`song.mirx` 和 `song.wav`。示例会核对原生 Rust 和 MirVM 的音符时间与 WAV 字节。
+
+Copy [first_song.rs](https://github.com/W-Mai/reflow/blob/main/examples/first_song.rs) to `src/main.rs` and run `cargo run`. The two-bar C to G progression produces an editable RS, a playable MIRX and a stereo WAV. Both renderers must agree on timing and audio.
+
+```text
+2 bars · 6 notes · 108 BPM · 142222 frames · Rust and MirVM match
+```
+
 ## 一份可编辑的 Rust 乐谱 / A playable Rust score
 
 工作室的工程文件是一条 `reflow::song!` 声明。整曲和单小节共用语法。下面的声明既可单独存成 `.rs` 拖回工作室，也可以作为 Rust 模块编译，得到 `score()`。
@@ -11,7 +29,6 @@ Reflow turns Mirui layout geometry into music. An editor, a MirVM module and a R
 Save the `reflow::song!` declaration in its own `.rs` file. Drop it into the studio or compile it as a module. The macro defines a function named `score()`.
 
 ```rust
-# mod demo {
 reflow::song! {
     Song("折返", bpm: 112) {
         Bar(C, Major) {
@@ -22,14 +39,6 @@ reflow::song! {
         }
     }
 }
-# }
-# fn main() -> Result<(), String> {
-# use reflow::score::Score;
-# let song = demo::score();
-# assert_eq!(song.count(), 2);
-# assert_eq!(Score::from_rust(&song.to_rust()?)?, song);
-# Ok(())
-# }
 ```
 
 默认从左向右扫谱。`Row` 让音符依次发声，`Column` 让音符同时发声，`grow` 决定分到的空间。把第一小节的 `Row` 换成 `Column`，就能把分解和弦变成齐奏。`Rest` 记住静音前的音色和音高。省略 `id` 时，读谱器会在小节内分配编号。
@@ -49,9 +58,9 @@ By default the playhead travels right. Change the first `Row` to a `Column` to h
 | `song.mirx` · `bar.mirx` | 同一份源码加可演奏模块。拖入编辑，按住 Alt / Option 拖入试听。 | Drop to edit. Alt/Option-drop to preview or download a WAV. |
 | `bar.wav` | 双击听，或拖入编曲软件。 | Play the audio in a media player or DAW. |
 
-解压 SDK，先听 `player/song.wav` 的 C → G，再听 `player/sample.wav` 的 G。前两条播放命令直接读取文件，最后一条编译 `player/src/bar.rs`。从 SDK 根目录运行，使用支持 Rust 2024 的工具链。首次构建可能需要联网下载依赖。
+使用源码仓库的 `python3 tools/sdk.py` 构建并解压同版 SDK，先听 `player/song.wav` 的 C → G，再听 `player/sample.wav` 的 G。前两条播放命令直接读取文件，最后一条编译 `player/src/bar.rs`。从 SDK 根目录运行，使用支持 Rust 2024 的工具链。首次构建可能需要联网下载依赖。
 
-Listen to `player/song.wav` for both bars or `player/sample.wav` for G alone. Run these commands from the extracted SDK directory with a Rust 2024 toolchain. The first two renders read files at runtime. The last one uses the compiled `player/src/bar.rs` module.
+Build the matching SDK with `python3 tools/sdk.py` in the repository and extract it. Listen to `player/song.wav` for both bars or `player/sample.wav` for G alone. Run these commands from the extracted SDK directory with a Rust 2024 toolchain. The first two renders read files at runtime. The last one uses the compiled `player/src/bar.rs` module.
 
 ```sh
 cd player
@@ -62,13 +71,14 @@ cargo run --locked --no-default-features -- --rust bar.wav
 
 ## 作为库接入 / Use as a library
 
-本地预览版未发布到 crates.io。将 `path` 指向 SDK 中的库目录或本地仓库。直接操作 Mirui 组件时还要添加 `mirui` 依赖。
+包名为 `mirui-reflow`，Rust 导入名为 `reflow`。以下配置适合播放 MIRX 和离线渲染。实时接入自己的 Mirui 应用时再添加 `mirui`。编译 MIRX 时把 `mirvm` 换成 `compiler`。
 
-Point `path` at the extracted SDK library or your checkout. Add Mirui for a live host. This preview is local only.
+The registry package is `mirui-reflow`. The Rust crate is `reflow`. Use this configuration to play MIRX and render audio. Add `mirui` for a live host. Replace `mirvm` with `compiler` to build MIRX files.
 
 ```toml
 [dependencies]
-reflow = { package = "mirui-reflow", path = "../mirui-reflow-0.6.0-dev.1", default-features = false, features = ["mirvm", "render"] }
+reflow = { package = "mirui-reflow", version = "=0.6.0", default-features = false, features = ["mirvm", "render"] }
+# Live hosts only
 mirui = { version = "=0.61.2", default-features = false, features = ["audio", "std", "quad-aa"] }
 ```
 
@@ -180,6 +190,8 @@ let fixed = Notation { mode: Mode::Fixed, ..view };
 assert_eq!(fixed.label(&score, score.chord(), 67, true), "Sol4");
 ```
 
-## 来源 / Credits
+## 授权与来源 / Licensing and credits
 
-Third-party notices are included under `assets/`. See `assets/Instruments-CC-BY.txt` for recording credits. A source license for Reflow itself has not yet been selected.
+Reflow 源码采用 `MIT OR Apache-2.0` 双许可。采样和字体保留原授权。
+
+Reflow source is licensed under your choice of MIT or Apache-2.0. Both `LICENSE-MIT` and `LICENSE-APACHE` ship with the crate. See `assets/Instruments-CC-BY.txt` for CC BY 3.0 sample credits and `assets/UI-Geist-OFL.txt` and `assets/NotoSansSC-OFL.txt` for font licenses.
