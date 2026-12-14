@@ -3,21 +3,21 @@
   Reflow <sub><sup>排练</sup></sub>
 </h1>
 
-<p align="center"><a href="https://crates.io/crates/mirui-reflow/0.6.0"><strong>mirui-reflow 0.6.0</strong></a> · <a href="https://docs.rs/mirui-reflow/0.6.0/reflow/">docs.rs</a> · <a href="examples/first_song.rs">Rust example</a></p>
-
-[Two-bar Rust score](docs/C-to-G.rs) · [Quick compose](docs/quick-compose.md) · [Quick start](docs/release-0.6.0.md) · [Rust and MirVM](CRATE.md) · [Portrait layout](docs/studio-phone.png) · [13-second walkthrough](docs/controls.mp4) · [Focus mode](docs/studio-focus.png)
-
-The Rust crate and source build use the **0.6.0** RS and MIRX formats. The online studio and downloads below are **0.5.0**. Open projects in the matching studio version.
-
-[Drum pack](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Drums.zip) · [Listen to all five drum tracks](https://benign.host/reflow/audio/drums.mp3) · [0.5.0 SDK](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-SDK.zip)
-
-**[▶ Play online](https://benign.host/reflow/)** · [Get the offline edition](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Offline.zip) · [Watch 33 seconds](https://benign.host/reflow/preview.mp4) · [Play the original four tracks](https://benign.host/reflow/audio/reflow.mp3) · [Release notes](https://github.com/W-Mai/reflow/releases/tag/v0.5.0) · [简体中文](README.md)
+**[▶ Play online](https://benign.host/reflow/)** · [Download Reflow 0.6.0](https://github.com/W-Mai/reflow/releases/download/v0.6.0/Reflow-0.6.0-Offline.zip) · [Watch 33 seconds](https://benign.host/reflow/preview.mp4) · [Release notes](https://github.com/W-Mai/reflow/releases/tag/v0.6.0) · [简体中文](README.md)
 
 Lay out an interface and listen to it play. A pad starts when the playhead reaches its edge. Its length along the scan sets the note duration. Rotate the scan and a melody can become a chord.
 
+**Try a four-bar remix.** Download [Slipstream.mirx](https://github.com/W-Mai/reflow/releases/download/v0.6.0/Slipstream.mirx) and drop it into the studio. Press **Q** to loop a bar, then draw a new melody across the bottom row. [Quick compose guide](docs/quick-compose.md)
+
+[Five editable drum tracks](https://github.com/W-Mai/reflow/releases/download/v0.6.0/Reflow-0.6.0-Drums.zip) · [Drum medley](https://benign.host/reflow/audio/drums.mp3) · [Original four tracks](https://benign.host/reflow/audio/reflow.mp3) · [14-track soundtrack](https://github.com/W-Mai/reflow/releases/download/v0.6.0/Reflow-0.6.0-Soundtrack.zip) · [Rust SDK](https://github.com/W-Mai/reflow/releases/download/v0.6.0/Reflow-0.6.0-SDK.zip)
+
+<p align="center"><a href="https://crates.io/crates/mirui-reflow/0.6.0"><strong>mirui-reflow 0.6.0</strong></a> · <a href="https://docs.rs/mirui-reflow/0.6.0/reflow/">docs.rs</a> · <a href="examples/first_song.rs">Rust example</a></p>
+
+[Two-bar Rust score](docs/C-to-G.rs) · [Quick start](docs/release-0.6.0.md) · [Rust and MirVM](CRATE.md) · [Portrait layout](docs/studio-phone.png) · [13-second walkthrough](docs/controls.mp4) · [Focus mode](docs/studio-focus.png)
+
 ![Four percussion rows in Palm Trick and the five drum studies](docs/drums-en.png)
 
-**Start playing**　Open `Reflow.html` from the matching offline package or [build it locally](#files-and-building). Select **EN** and choose **Frame Skip**. Listen for the half-time groove in bar 5 and the break kicking back in at bar 9. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
+**Start playing**　[Open the studio](https://benign.host/reflow/) or unzip the offline edition and open `Reflow.html`. Select **EN** and choose **Frame Skip**. Listen for the half-time groove in bar 5 and the break kicking back in at bar 9. Hover or hold a control to see its name. The sun or moon changes the theme. The four corners beside Play open Focus mode. Press **F** to toggle it and **Esc** to return.
 
 **Mirui Community Edition** · **14 instruments** · **14 editable scores** · **English / 简体中文**
 

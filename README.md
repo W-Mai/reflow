@@ -3,21 +3,21 @@
   排练 <sub><sup>Reflow</sup></sub>
 </h1>
 
-<p align="center"><a href="https://crates.io/crates/mirui-reflow/0.6.0"><strong>mirui-reflow 0.6.0</strong></a> · <a href="https://docs.rs/mirui-reflow/0.6.0/reflow/">docs.rs</a> · <a href="examples/first_song.rs">Rust 示例</a></p>
-
-[两小节 Rust 乐谱](docs/C-to-G.rs) · [快编](docs/quick-compose.md) · [上手指南](docs/release-0.6.0.md) · [Rust 与 MirVM 接入](CRATE.md) · [手机版](docs/studio-phone.png) · [13 秒操作实录](docs/controls.mp4) · [专注模式](docs/studio-focus.png)
-
-**0.6.0** 的 Rust 库和源码构建使用新版 RS / MIRX 工程。下方在线工作室和离线下载仍为 **0.5.0**，请使用同版工作室打开工程。
-
-[下载鼓曲包](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Drums.zip) · [五首鼓曲连听](https://benign.host/reflow/audio/drums.mp3) · [0.5.0 SDK](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-SDK.zip)
-
-**[▶ 在线演奏](https://benign.host/reflow/)** · [下载离线版](https://github.com/W-Mai/reflow/releases/download/v0.5.0/Reflow-0.5.0-Offline.zip) · [看 33 秒实录](https://benign.host/reflow/preview.mp4) · [原版四首连听](https://benign.host/reflow/audio/reflow.mp3) · [发行说明](https://github.com/W-Mai/reflow/releases/tag/v0.5.0) · [English](README.en.md)
+**[▶ 在线演奏](https://benign.host/reflow/)** · [下载 0.6.0 离线版](https://github.com/W-Mai/reflow/releases/download/v0.6.0/Reflow-0.6.0-Offline.zip) · [看 33 秒实录](https://benign.host/reflow/preview.mp4) · [发行说明](https://github.com/W-Mai/reflow/releases/tag/v0.6.0) · [English](README.en.md)
 
 把界面当乐谱。音块的边缘决定何时起音，沿扫描方向的长度决定它占几拍。把一行变成一列，就能把旋律变成和弦。
 
+**从四小节开始改编。** 下载 [Slipstream.mirx](https://github.com/W-Mai/reflow/releases/download/v0.6.0/Slipstream.mirx)，拖进工作室。按 **Q** 循环当前小节，选音符笔，在最下一行画一条新旋律。[查看快编指南](docs/quick-compose.md)
+
+[五首可编辑鼓曲](https://github.com/W-Mai/reflow/releases/download/v0.6.0/Reflow-0.6.0-Drums.zip) · [鼓曲连听](https://benign.host/reflow/audio/drums.mp3) · [原版四首连听](https://benign.host/reflow/audio/reflow.mp3) · [十四首原声带](https://github.com/W-Mai/reflow/releases/download/v0.6.0/Reflow-0.6.0-Soundtrack.zip) · [Rust SDK](https://github.com/W-Mai/reflow/releases/download/v0.6.0/Reflow-0.6.0-SDK.zip)
+
+<p align="center"><a href="https://crates.io/crates/mirui-reflow/0.6.0"><strong>mirui-reflow 0.6.0</strong></a> · <a href="https://docs.rs/mirui-reflow/0.6.0/reflow/">docs.rs</a> · <a href="examples/first_song.rs">Rust 示例</a></p>
+
+[两小节 Rust 乐谱](docs/C-to-G.rs) · [上手指南](docs/release-0.6.0.md) · [Rust 与 MirVM 接入](CRATE.md) · [手机版](docs/studio-phone.png) · [13 秒操作实录](docs/controls.mp4) · [专注模式](docs/studio-focus.png)
+
 ![《鬼手》的四行鼓谱和五首可编辑的鼓曲](docs/drums.png)
 
-**开始演奏**　[从源码构建](#本地构建)，或解压同版离线包后打开 `Reflow.html`。点 **碎帧**，听第 5 小节突然切入半速律动，第 9 小节再冲回双倍密度。也可以点 **新建**，从一个音开始。
+**开始演奏**　[打开在线工作室](https://benign.host/reflow/)，或解压离线包后打开 `Reflow.html`。点 **碎帧**，听第 5 小节突然切入半速律动，第 9 小节再冲回双倍密度。也可以点 **新建**，从一个音开始。
 
 鼠标停在图标上，或在触屏上长按，就能看到名称。点播放键旁的四角图标或按 **F** 进入专注模式，按 **Esc** 返回。点太阳或月亮切换外观，也可以按 **T**。桌面按 **[** 或 **]** 逐个试听音块，竖屏用底部的左右箭头。
 
